@@ -1,0 +1,18 @@
+#!/usr/bin/env sh
+set -eu
+
+base="${BASE_URL:-http://localhost:18000}"
+
+curl_json() {
+  curl -sS -H 'Content-Type: application/json' "$@"
+  echo
+}
+
+curl_json -X POST "$base/users" -d '{"userID":"u1","nickname":"Alice"}'
+curl_json -X POST "$base/users" -d '{"userID":"u2","nickname":"Bob"}'
+curl_json -X POST "$base/products" -d '{"productID":"p1","name":"Keyboard","price":19900}'
+curl_json -X POST "$base/inventory" -d '{"productID":"p1","quantity":10}'
+curl_json -X POST "$base/orders" -d '{"userID":"u1","items":[{"productID":"p1","quantity":2}]}'
+
+echo "Use the returned orderID, then run:"
+echo "curl -X POST $base/payments/{orderID}/pay"

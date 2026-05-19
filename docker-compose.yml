@@ -1,0 +1,156 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: minimall
+      MYSQL_DATABASE: minimall
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pminimall"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  nats:
+    image: nats:2.10-alpine
+    command: ["-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+  registry-service:
+    build:
+      context: .
+      args:
+        TARGET: registry-service
+    environment:
+      ADDR: ":8080"
+    ports:
+      - "18080:8080"
+
+  user-service:
+    build:
+      context: .
+      args:
+        TARGET: user-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      registry-service:
+        condition: service_started
+    environment: &service-env
+      ADDR: ":8080"
+      REGISTRY_URL: "http://registry-service:8080"
+      MYSQL_DSN: "root:minimall@tcp(mysql:3306)/minimall?parseTime=true"
+
+  product-service:
+    build:
+      context: .
+      args:
+        TARGET: product-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      registry-service:
+        condition: service_started
+    environment: *service-env
+
+  inventory-service:
+    build:
+      context: .
+      args:
+        TARGET: inventory-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      registry-service:
+        condition: service_started
+    environment: *service-env
+
+  payment-service:
+    build:
+      context: .
+      args:
+        TARGET: payment-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      nats:
+        condition: service_started
+      registry-service:
+        condition: service_started
+    environment:
+      <<: *service-env
+      NATS_URL: "nats://nats:4222"
+
+  order-service:
+    build:
+      context: .
+      args:
+        TARGET: order-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      registry-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+    environment: *service-env
+
+  notification-service:
+    build:
+      context: .
+      args:
+        TARGET: notification-service
+    depends_on:
+      nats:
+        condition: service_started
+      registry-service:
+        condition: service_started
+    environment:
+      <<: *service-env
+      NATS_URL: "nats://nats:4222"
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        TARGET: api-gateway
+    depends_on:
+      registry-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+    environment:
+      ADDR: ":8080"
+      REGISTRY_URL: "http://registry-service:8080"
+    ports:
+      - "18000:8080"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./deployments/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "19090:9090"
+    depends_on:
+      - api-gateway
+      - user-service
+      - order-service
+      - payment-service
+      - notification-service
