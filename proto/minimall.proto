@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package minimall;
+
+import "google/protobuf/struct.proto";
+
+// This lab intentionally uses Struct messages as a teaching-friendly protobuf
+// envelope. It lets the project focus on microservice architecture before
+// introducing generated service-specific request/response types.
+service UserService {
+  rpc CreateUser(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc GetUser(google.protobuf.Struct) returns (google.protobuf.Struct);
+}
+
+service ProductService {
+  rpc CreateProduct(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc GetProduct(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc ListProducts(google.protobuf.Struct) returns (google.protobuf.Struct);
+}
+
+service InventoryService {
+  rpc SetStock(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc GetStock(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc DeductStock(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc RollbackStock(google.protobuf.Struct) returns (google.protobuf.Struct);
+}
+
+service OrderService {
+  rpc CreateOrder(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc GetOrder(google.protobuf.Struct) returns (google.protobuf.Struct);
+}
+
+service PaymentService {
+  rpc CreatePayment(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc PayOrder(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc GetPayment(google.protobuf.Struct) returns (google.protobuf.Struct);
+}
+
+service AnalyticsService {
+  rpc Overview(google.protobuf.Struct) returns (google.protobuf.Struct);
+}

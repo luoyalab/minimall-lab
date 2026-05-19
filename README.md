@@ -127,4 +127,4 @@ go run github.com/magefile/mage up
 go run github.com/magefile/mage down
 ```
 
-The lab uses protobuf `structpb.Struct` for gRPC payloads to keep the focus on architecture. A later iteration can replace this with generated business-specific `.proto` files.
+The lab uses protobuf `structpb.Struct` for gRPC payloads to keep the focus on architecture. See `proto/minimall.proto` for the current contract. A later iteration can replace this with generated business-specific request/response types.
