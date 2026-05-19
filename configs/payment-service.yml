@@ -1,0 +1,17 @@
+service:
+  name: payment-service
+http:
+  addr: ":8080"
+  publicURL: "http://payment-service:8080"
+grpc:
+  addr: ":9090"
+  publicURL: "payment-service:9090"
+etcd:
+  endpoints: ["etcd:2379"]
+  ttl: 10
+mysql:
+  paymentDSN: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
+nats:
+  url: "nats://nats:4222"
+outbox:
+  enabled: true

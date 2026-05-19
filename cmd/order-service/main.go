@@ -1,169 +1,164 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"database/sql"
+	"encoding/json"
 	"log"
 	"net/http"
-	"strings"
-	"time"
 
+	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
 )
 
-type createOrderRequest struct {
-	UserID string          `json:"userID"`
-	Items  []kit.OrderItem `json:"items"`
-}
+const (
+	OrderCreated        = "CREATED"
+	OrderStockLocked    = "STOCK_LOCKED"
+	OrderPaymentPending = "PAYMENT_PENDING"
+)
 
 func main() {
-	const service = "order-service"
-	addr := kit.Env("ADDR", ":8080")
-	publicURL := kit.Env("PUBLIC_URL", "http://order-service:8080")
-	registry := kit.Env("REGISTRY_URL", "http://registry-service:8080")
-	mysqlDSN := kit.Env("MYSQL_DSN", "root:minimall@tcp(mysql:3306)/minimall?parseTime=true")
-	metrics := kit.NewMetrics(service)
-	discovery := kit.NewDiscovery(registry)
-	client := kit.NewServiceClient(discovery)
-	mux := http.NewServeMux()
-	db, err := kit.OpenMySQL(mysqlDSN)
+	cfg, err := kit.LoadConfig("configs/order-service.yml")
 	if err != nil {
-		log.Fatalf("connect mysql: %v", err)
+		log.Fatal(err)
+	}
+	logger := kit.InitLogger(cfg.Service.Name)
+	metrics := kit.NewMetrics(cfg.Service.Name)
+	db, err := kit.OpenMySQL(cfg.MySQL.OrderDSN)
+	if err != nil {
+		logger.Error("connect mysql", "error", err)
+		return
 	}
 	defer db.Close()
 	if err := kit.InitMySQLSchema(db); err != nil {
-		log.Fatalf("init schema: %v", err)
+		logger.Error("init schema", "error", err)
+		return
 	}
-
-	if err := discovery.Register(service, publicURL); err != nil {
-		log.Printf("registry unavailable at startup: %v", err)
+	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
+	if err != nil {
+		logger.Error("connect etcd", "error", err)
+		return
 	}
-
-	mux.HandleFunc("/orders", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
+	defer discovery.Close()
+	grpcClient := kit.NewGRPCClient(discovery)
+	bus, err := kit.NewEventBus(cfg.NATS.URL)
+	if err != nil {
+		logger.Error("connect nats", "error", err)
+		return
+	}
+	defer bus.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	kit.StartOutboxPublisher(ctx, db, bus, logger, metrics)
+	if err := discovery.Register(ctx, cfg.Service.Name, cfg.GRPC.PublicURL); err != nil {
+		logger.Error("register service", "error", err)
+		return
+	}
+	go func() {
+		if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, http.NewServeMux()); err != nil {
+			logger.Error("http server stopped", "error", err)
+			cancel()
 		}
-		var req createOrderRequest
-		if err := kit.DecodeJSON(r, &req); err != nil {
-			kit.WriteError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		if req.UserID == "" || len(req.Items) == 0 {
-			kit.WriteError(w, http.StatusBadRequest, "userID and items are required")
-			return
-		}
-		var user kit.User
-		if err := client.Get("user-service", "/users/"+req.UserID, &user); err != nil {
-			kit.WriteError(w, http.StatusBadRequest, "invalid user: "+err.Error())
-			return
-		}
-
-		enriched := make([]kit.OrderItem, 0, len(req.Items))
-		var amount int64
-		deducted := make([]kit.OrderItem, 0, len(req.Items))
-		for _, item := range req.Items {
-			if item.ProductID == "" || item.Quantity <= 0 {
-				kit.WriteError(w, http.StatusBadRequest, "each item needs productID and positive quantity")
-				return
-			}
-			var product kit.Product
-			if err := client.Get("product-service", "/products/"+item.ProductID, &product); err != nil {
-				rollback(client, deducted)
-				kit.WriteError(w, http.StatusBadRequest, "invalid product: "+err.Error())
-				return
-			}
-			if err := client.Post("inventory-service", "/inventory/"+item.ProductID+"?action=deduct", item, nil); err != nil {
-				rollback(client, deducted)
-				kit.WriteError(w, http.StatusConflict, "inventory deduct failed: "+err.Error())
-				return
-			}
-			deducted = append(deducted, item)
-			line := kit.OrderItem{ProductID: item.ProductID, Quantity: item.Quantity, Price: product.Price}
-			enriched = append(enriched, line)
-			amount += product.Price * int64(item.Quantity)
-		}
-
-		orderID := fmt.Sprintf("ord-%d", time.Now().UnixNano())
-		order := kit.Order{OrderID: orderID, UserID: req.UserID, Items: enriched, Amount: amount, Status: "CREATED"}
-		tx, err := db.Begin()
-		if err != nil {
-			rollback(client, deducted)
-			kit.WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		if _, err := tx.Exec(`INSERT INTO orders(order_id, user_id, amount, status) VALUES(?, ?, ?, ?)`,
-			order.OrderID, order.UserID, order.Amount, order.Status); err != nil {
-			_ = tx.Rollback()
-			rollback(client, deducted)
-			kit.WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		for _, item := range enriched {
-			if _, err := tx.Exec(`INSERT INTO order_items(order_id, product_id, quantity, price) VALUES(?, ?, ?, ?)`,
-				order.OrderID, item.ProductID, item.Quantity, item.Price); err != nil {
-				_ = tx.Rollback()
-				rollback(client, deducted)
-				kit.WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-		}
-		if err := tx.Commit(); err != nil {
-			rollback(client, deducted)
-			kit.WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-
-		var payment kit.Payment
-		if err := client.Post("payment-service", "/payments", map[string]any{
-			"orderID": order.OrderID,
-			"amount":  order.Amount,
-		}, &payment); err != nil {
-			rollback(client, deducted)
-			kit.WriteError(w, http.StatusBadGateway, "payment creation failed: "+err.Error())
-			return
-		}
-
-		metrics.Inc("minimall_orders_created_total")
-		kit.WriteJSON(w, http.StatusCreated, map[string]any{"order": order, "payment": payment})
+	}()
+	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, metrics, func(server *grpc.Server) {
+		kit.RegisterStructService(server, "order-service", map[string]kit.StructHandler{
+			"CreateOrder": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				userID := kit.String(in["userID"])
+				if _, err := grpcClient.Call(ctx, "user-service", "GetUser", map[string]any{"userID": userID}); err != nil {
+					return nil, err
+				}
+				rawItems, _ := in["items"].([]any)
+				orderID := kit.NewID("ord")
+				var amount int64
+				var items []map[string]any
+				var deducted []map[string]any
+				for _, raw := range rawItems {
+					item := raw.(map[string]any)
+					productID, quantity := kit.String(item["productID"]), kit.Int(item["quantity"])
+					product, err := grpcClient.Call(ctx, "product-service", "GetProduct", map[string]any{"productID": productID})
+					if err != nil {
+						rollback(ctx, grpcClient, deducted)
+						return nil, err
+					}
+					if _, err := grpcClient.Call(ctx, "inventory-service", "DeductStock", map[string]any{"productID": productID, "quantity": quantity}); err != nil {
+						rollback(ctx, grpcClient, deducted)
+						return nil, err
+					}
+					price := kit.Int64(product["price"])
+					amount += price * int64(quantity)
+					line := map[string]any{"productID": productID, "quantity": quantity, "price": price}
+					items = append(items, line)
+					deducted = append(deducted, line)
+				}
+				tx, err := db.Begin()
+				if err != nil {
+					rollback(ctx, grpcClient, deducted)
+					return nil, err
+				}
+				status := OrderStockLocked
+				if _, err := tx.Exec(`INSERT INTO orders(order_id, user_id, amount, status) VALUES(?, ?, ?, ?)`, orderID, userID, amount, status); err != nil {
+					_ = tx.Rollback()
+					rollback(ctx, grpcClient, deducted)
+					return nil, err
+				}
+				for _, item := range items {
+					if _, err := tx.Exec(`INSERT INTO order_items(order_id, product_id, quantity, price) VALUES(?, ?, ?, ?)`,
+						orderID, item["productID"], item["quantity"], item["price"]); err != nil {
+						_ = tx.Rollback()
+						rollback(ctx, grpcClient, deducted)
+						return nil, err
+					}
+				}
+				payload, _ := json.Marshal(map[string]any{"orderID": orderID, "userID": userID, "amount": amount, "status": status})
+				if _, err := tx.Exec(`INSERT INTO outbox_events(subject, event_type, payload) VALUES(?, ?, ?)`, "order.events", "OrderCreated", string(payload)); err != nil {
+					_ = tx.Rollback()
+					return nil, err
+				}
+				if err := tx.Commit(); err != nil {
+					rollback(ctx, grpcClient, deducted)
+					return nil, err
+				}
+				payment, err := grpcClient.Call(ctx, "payment-service", "CreatePayment", map[string]any{"orderID": orderID, "amount": amount})
+				if err != nil {
+					return nil, err
+				}
+				_, _ = db.Exec(`UPDATE orders SET status = ? WHERE order_id = ?`, OrderPaymentPending, orderID)
+				metrics.Inc("minimall_orders_created_total")
+				return map[string]any{"orderID": orderID, "userID": userID, "amount": amount, "status": OrderPaymentPending, "items": items, "payment": payment}, nil
+			},
+			"GetOrder": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				orderID := kit.String(in["orderID"])
+				var userID, status string
+				var amount int64
+				if err := db.QueryRow(`SELECT user_id, amount, status FROM orders WHERE order_id = ?`, orderID).Scan(&userID, &amount, &status); err != nil {
+					return nil, err
+				}
+				rows, err := db.Query(`SELECT product_id, quantity, price FROM order_items WHERE order_id = ?`, orderID)
+				if err != nil {
+					return nil, err
+				}
+				defer rows.Close()
+				var items []any
+				for rows.Next() {
+					var productID string
+					var quantity int
+					var price int64
+					if err := rows.Scan(&productID, &quantity, &price); err != nil {
+						return nil, err
+					}
+					items = append(items, map[string]any{"productID": productID, "quantity": quantity, "price": price})
+				}
+				return map[string]any{"orderID": orderID, "userID": userID, "amount": amount, "status": status, "items": items}, nil
+			},
+		})
 	})
-
-	mux.HandleFunc("/orders/", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
-		}
-		id := strings.TrimPrefix(r.URL.Path, "/orders/")
-		var order kit.Order
-		err := db.QueryRow(`SELECT order_id, user_id, amount, status FROM orders WHERE order_id = ?`, id).
-			Scan(&order.OrderID, &order.UserID, &order.Amount, &order.Status)
-		if err != nil {
-			kit.WriteError(w, http.StatusNotFound, "order not found")
-			return
-		}
-		rows, err := db.Query(`SELECT product_id, quantity, price FROM order_items WHERE order_id = ? ORDER BY product_id`, id)
-		if err != nil {
-			kit.WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var item kit.OrderItem
-			if err := rows.Scan(&item.ProductID, &item.Quantity, &item.Price); err != nil {
-				kit.WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-			order.Items = append(order.Items, item)
-		}
-		kit.WriteJSON(w, http.StatusOK, order)
-	})
-
-	if err := kit.Serve(service, addr, metrics, mux); err != nil {
-		log.Fatal(err)
+	if err != nil && err != sql.ErrNoRows {
+		logger.Error("grpc server stopped", "error", err)
 	}
 }
 
-func rollback(client *kit.ServiceClient, items []kit.OrderItem) {
+func rollback(ctx context.Context, client *kit.GRPCClient, items []map[string]any) {
 	for _, item := range items {
-		_ = client.Post("inventory-service", "/inventory/"+item.ProductID+"?action=rollback", item, nil)
+		_, _ = client.Call(ctx, "inventory-service", "RollbackStock", item)
 	}
 }

@@ -1,74 +1,75 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
-	"strings"
 
+	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
 )
 
 func main() {
-	const service = "user-service"
-	addr := kit.Env("ADDR", ":8080")
-	publicURL := kit.Env("PUBLIC_URL", "http://user-service:8080")
-	registry := kit.Env("REGISTRY_URL", "http://registry-service:8080")
-	mysqlDSN := kit.Env("MYSQL_DSN", "root:minimall@tcp(mysql:3306)/minimall?parseTime=true")
-	metrics := kit.NewMetrics(service)
-	mux := http.NewServeMux()
-	db, err := kit.OpenMySQL(mysqlDSN)
+	cfg, err := kit.LoadConfig("configs/user-service.yml")
 	if err != nil {
-		log.Fatalf("connect mysql: %v", err)
+		log.Fatal(err)
+	}
+	logger := kit.InitLogger(cfg.Service.Name)
+	metrics := kit.NewMetrics(cfg.Service.Name)
+	db, err := kit.OpenMySQL(cfg.MySQL.UserDSN)
+	if err != nil {
+		logger.Error("connect mysql", "error", err)
+		return
 	}
 	defer db.Close()
 	if err := kit.InitMySQLSchema(db); err != nil {
-		log.Fatalf("init schema: %v", err)
+		logger.Error("init schema", "error", err)
+		return
 	}
-
-	if err := kit.NewDiscovery(registry).Register(service, publicURL); err != nil {
-		log.Printf("registry unavailable at startup: %v", err)
+	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
+	if err != nil {
+		logger.Error("connect etcd", "error", err)
+		return
 	}
+	defer discovery.Close()
 
-	mux.HandleFunc("/users", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := discovery.Register(ctx, cfg.Service.Name, cfg.GRPC.PublicURL); err != nil {
+		logger.Error("register service", "error", err)
+		return
+	}
+	go func() {
+		mux := http.NewServeMux()
+		if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, mux); err != nil {
+			logger.Error("http server stopped", "error", err)
+			cancel()
 		}
-		var user kit.User
-		if err := kit.DecodeJSON(r, &user); err != nil {
-			kit.WriteError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		if user.UserID == "" || user.Nickname == "" {
-			kit.WriteError(w, http.StatusBadRequest, "userID and nickname are required")
-			return
-		}
-		_, err := db.Exec(`INSERT INTO users(user_id, nickname) VALUES(?, ?)
-			ON DUPLICATE KEY UPDATE nickname = VALUES(nickname)`, user.UserID, user.Nickname)
-		if err != nil {
-			kit.WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		metrics.Inc("minimall_users_created_total")
-		kit.WriteJSON(w, http.StatusCreated, user)
+	}()
+	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, metrics, func(server *grpc.Server) {
+		kit.RegisterStructService(server, "user-service", map[string]kit.StructHandler{
+			"CreateUser": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				userID, nickname := kit.String(in["userID"]), kit.String(in["nickname"])
+				_, err := db.Exec(`INSERT INTO users(user_id, nickname) VALUES(?, ?)
+					ON DUPLICATE KEY UPDATE nickname = VALUES(nickname)`, userID, nickname)
+				if err != nil {
+					return nil, err
+				}
+				metrics.Inc("minimall_users_created_total")
+				logger.Info("user upserted", "trace_id", kit.TraceID(ctx), "user_id", userID)
+				return map[string]any{"userID": userID, "nickname": nickname}, nil
+			},
+			"GetUser": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				userID := kit.String(in["userID"])
+				var nickname string
+				if err := db.QueryRow(`SELECT nickname FROM users WHERE user_id = ?`, userID).Scan(&nickname); err != nil {
+					return nil, err
+				}
+				return map[string]any{"userID": userID, "nickname": nickname}, nil
+			},
+		})
 	})
-
-	mux.HandleFunc("/users/", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
-		}
-		id := strings.TrimPrefix(r.URL.Path, "/users/")
-		var user kit.User
-		err := db.QueryRow(`SELECT user_id, nickname FROM users WHERE user_id = ?`, id).Scan(&user.UserID, &user.Nickname)
-		if err != nil {
-			kit.WriteError(w, http.StatusNotFound, "user not found")
-			return
-		}
-		kit.WriteJSON(w, http.StatusOK, user)
-	})
-
-	if err := kit.Serve(service, addr, metrics, mux); err != nil {
-		log.Fatal(err)
+	if err != nil {
+		logger.Error("grpc server stopped", "error", err)
 	}
 }

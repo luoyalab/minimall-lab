@@ -1,98 +1,107 @@
 package main
 
 import (
-	"io"
+	"context"
 	"log"
 	"net/http"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"minimall-lab/internal/kit"
 )
 
 func main() {
-	const service = "api-gateway"
-	addr := kit.Env("ADDR", ":8080")
-	publicURL := kit.Env("PUBLIC_URL", "http://api-gateway:8080")
-	registry := kit.Env("REGISTRY_URL", "http://registry-service:8080")
-	metrics := kit.NewMetrics(service)
-	discovery := kit.NewDiscovery(registry)
-	client := kit.NewServiceClient(discovery)
-	mux := http.NewServeMux()
-
-	if err := discovery.Register(service, publicURL); err != nil {
-		log.Printf("registry unavailable at startup: %v", err)
-	}
-
-	mux.HandleFunc("/users", proxyPost(client, "user-service", "/users"))
-	mux.HandleFunc("/users/", proxyGetPrefix(client, "user-service", "/users/"))
-	mux.HandleFunc("/products", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			var out []kit.Product
-			if err := client.Get("product-service", "/products", &out); err != nil {
-				kit.WriteError(w, http.StatusBadGateway, err.Error())
-				return
-			}
-			kit.WriteJSON(w, http.StatusOK, out)
-		case http.MethodPost:
-			proxyPost(client, "product-service", "/products")(w, r)
-		default:
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-		}
-	})
-	mux.HandleFunc("/products/", proxyGetPrefix(client, "product-service", "/products/"))
-	mux.HandleFunc("/inventory", proxyPost(client, "inventory-service", "/inventory"))
-	mux.HandleFunc("/inventory/", proxyGetPrefix(client, "inventory-service", "/inventory/"))
-	mux.HandleFunc("/orders", proxyPost(client, "order-service", "/orders"))
-	mux.HandleFunc("/orders/", proxyGetPrefix(client, "order-service", "/orders/"))
-	mux.HandleFunc("/payments/", func(w http.ResponseWriter, r *http.Request) {
-		path := r.URL.Path
-		if strings.HasSuffix(path, "/pay") {
-			proxyPost(client, "payment-service", path)(w, r)
-			return
-		}
-		proxyGetPrefix(client, "payment-service", "/payments/")(w, r)
-	})
-
-	if err := kit.Serve(service, addr, metrics, mux); err != nil {
+	cfg, err := kit.LoadConfig("configs/api-gateway.yml")
+	if err != nil {
 		log.Fatal(err)
 	}
-}
+	logger := kit.InitLogger(cfg.Service.Name)
+	metrics := kit.NewMetrics(cfg.Service.Name)
+	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
+	if err != nil {
+		logger.Error("connect etcd", "error", err)
+		return
+	}
+	defer discovery.Close()
+	client := kit.NewGRPCClient(discovery)
+	if err := discovery.Register(context.Background(), cfg.Service.Name, cfg.HTTP.PublicURL); err != nil {
+		logger.Warn("register gateway", "error", err)
+	}
 
-func proxyPost(client *kit.ServiceClient, service, path string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
+	gin.SetMode(gin.ReleaseMode)
+	r := gin.New()
+	r.Use(gin.Recovery(), func(c *gin.Context) {
+		traceID := c.GetHeader("X-Trace-ID")
+		if traceID == "" {
+			traceID = kit.NewID("trace")
 		}
-		var payload map[string]any
-		if err := kit.DecodeJSON(r, &payload); err != nil {
-			if err != io.EOF {
-				kit.WriteError(w, http.StatusBadRequest, err.Error())
-				return
-			}
-			payload = map[string]any{}
-		}
-		var out any
-		if err := client.Post(service, path, payload, &out); err != nil {
-			kit.WriteError(w, http.StatusBadGateway, err.Error())
-			return
-		}
-		kit.WriteJSON(w, http.StatusOK, out)
+		c.Header("X-Trace-ID", traceID)
+		c.Request = c.Request.WithContext(kit.WithTraceID(c.Request.Context(), traceID))
+		metrics.Inc("minimall_requests_total")
+		c.Next()
+	})
+	r.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"service": cfg.Service.Name, "status": "ok"}) })
+	r.GET("/metrics", gin.WrapH(metrics.Handler()))
+
+	r.POST("/users", callJSON(client, "user-service", "CreateUser"))
+	r.GET("/users/:userID", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "user-service", "GetUser", map[string]any{"userID": c.Param("userID")})
+		respond(c, out, err)
+	})
+	r.POST("/products", callJSON(client, "product-service", "CreateProduct"))
+	r.GET("/products", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "product-service", "ListProducts", nil)
+		respond(c, out, err)
+	})
+	r.GET("/products/:productID", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "product-service", "GetProduct", map[string]any{"productID": c.Param("productID")})
+		respond(c, out, err)
+	})
+	r.POST("/inventory", callJSON(client, "inventory-service", "SetStock"))
+	r.GET("/inventory/:productID", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "inventory-service", "GetStock", map[string]any{"productID": c.Param("productID")})
+		respond(c, out, err)
+	})
+	r.POST("/orders", callJSON(client, "order-service", "CreateOrder"))
+	r.GET("/orders/:orderID", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "order-service", "GetOrder", map[string]any{"orderID": c.Param("orderID")})
+		respond(c, out, err)
+	})
+	r.POST("/payments/:orderID/pay", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "payment-service", "PayOrder", map[string]any{"orderID": c.Param("orderID")})
+		respond(c, out, err)
+	})
+	r.GET("/payments/:paymentID", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "payment-service", "GetPayment", map[string]any{"paymentID": c.Param("paymentID")})
+		respond(c, out, err)
+	})
+	r.GET("/admin/overview", func(c *gin.Context) {
+		out, err := client.Call(c.Request.Context(), "analytics-service", "Overview", nil)
+		respond(c, out, err)
+	})
+
+	logger.Info("api gateway listening", "addr", cfg.HTTP.Addr)
+	if err := r.Run(cfg.HTTP.Addr); err != nil && !strings.Contains(err.Error(), "Server closed") {
+		logger.Error("api gateway stopped", "error", err)
 	}
 }
 
-func proxyGetPrefix(client *kit.ServiceClient, service, prefix string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
+func callJSON(client *kit.GRPCClient, service, method string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var in map[string]any
+		if err := c.ShouldBindJSON(&in); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		var out any
-		if err := client.Get(service, r.URL.Path, &out); err != nil {
-			kit.WriteError(w, http.StatusBadGateway, err.Error())
-			return
-		}
-		kit.WriteJSON(w, http.StatusOK, out)
+		out, err := client.Call(c.Request.Context(), service, method, in)
+		respond(c, out, err)
 	}
+}
+
+func respond(c *gin.Context, out map[string]any, err error) {
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, out)
 }

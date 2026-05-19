@@ -5,7 +5,6 @@ scrape_configs:
   - job_name: minimall
     static_configs:
       - targets:
-          - registry-service:8080
           - api-gateway:8080
           - user-service:8080
           - product-service:8080
@@ -13,3 +12,4 @@ scrape_configs:
           - order-service:8080
           - payment-service:8080
           - notification-service:8080
+          - analytics-service:8080

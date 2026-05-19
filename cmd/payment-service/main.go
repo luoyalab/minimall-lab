@@ -1,136 +1,120 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"encoding/json"
 	"log"
 	"net/http"
-	"strings"
-	"time"
 
+	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
 )
 
-type createPaymentRequest struct {
-	OrderID string `json:"orderID"`
-	Amount  int64  `json:"amount"`
-}
-
 func main() {
-	const service = "payment-service"
-	addr := kit.Env("ADDR", ":8080")
-	publicURL := kit.Env("PUBLIC_URL", "http://payment-service:8080")
-	registry := kit.Env("REGISTRY_URL", "http://registry-service:8080")
-	natsURL := kit.Env("NATS_URL", "nats://nats:4222")
-	mysqlDSN := kit.Env("MYSQL_DSN", "root:minimall@tcp(mysql:3306)/minimall?parseTime=true")
-	metrics := kit.NewMetrics(service)
-	discovery := kit.NewDiscovery(registry)
-	bus, err := kit.NewEventBus(natsURL)
+	cfg, err := kit.LoadConfig("configs/payment-service.yml")
 	if err != nil {
-		log.Fatalf("connect nats: %v", err)
+		log.Fatal(err)
 	}
-	defer bus.Close()
-	mux := http.NewServeMux()
-	db, err := kit.OpenMySQL(mysqlDSN)
+	logger := kit.InitLogger(cfg.Service.Name)
+	metrics := kit.NewMetrics(cfg.Service.Name)
+	db, err := kit.OpenMySQL(cfg.MySQL.PaymentDSN)
 	if err != nil {
-		log.Fatalf("connect mysql: %v", err)
+		logger.Error("connect mysql", "error", err)
+		return
 	}
 	defer db.Close()
 	if err := kit.InitMySQLSchema(db); err != nil {
-		log.Fatalf("init schema: %v", err)
+		logger.Error("init schema", "error", err)
+		return
 	}
-
-	if err := discovery.Register(service, publicURL); err != nil {
-		log.Printf("registry unavailable at startup: %v", err)
+	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
+	if err != nil {
+		logger.Error("connect etcd", "error", err)
+		return
 	}
-
-	mux.HandleFunc("/payments", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
+	defer discovery.Close()
+	bus, err := kit.NewEventBus(cfg.NATS.URL)
+	if err != nil {
+		logger.Error("connect nats", "error", err)
+		return
+	}
+	defer bus.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	kit.StartOutboxPublisher(ctx, db, bus, logger, metrics)
+	if err := discovery.Register(ctx, cfg.Service.Name, cfg.GRPC.PublicURL); err != nil {
+		logger.Error("register service", "error", err)
+		return
+	}
+	go func() {
+		if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, http.NewServeMux()); err != nil {
+			logger.Error("http server stopped", "error", err)
+			cancel()
 		}
-		var req createPaymentRequest
-		if err := kit.DecodeJSON(r, &req); err != nil {
-			kit.WriteError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		if req.OrderID == "" || req.Amount <= 0 {
-			kit.WriteError(w, http.StatusBadRequest, "orderID and positive amount are required")
-			return
-		}
-		payment := kit.Payment{
-			PaymentID: fmt.Sprintf("pay-%d", time.Now().UnixNano()),
-			OrderID:   req.OrderID,
-			Amount:    req.Amount,
-			Status:    "PENDING",
-		}
-		_, err := db.Exec(`INSERT INTO payments(payment_id, order_id, amount, status) VALUES(?, ?, ?, ?)`,
-			payment.PaymentID, payment.OrderID, payment.Amount, payment.Status)
-		if err != nil {
-			kit.WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		metrics.Inc("minimall_payments_created_total")
-		publish(bus, "order.events", "PaymentCreated", map[string]any{
-			"paymentID": payment.PaymentID,
-			"orderID":   payment.OrderID,
-			"amount":    payment.Amount,
+	}()
+	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, metrics, func(server *grpc.Server) {
+		kit.RegisterStructService(server, "payment-service", map[string]kit.StructHandler{
+			"CreatePayment": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				paymentID := kit.NewID("pay")
+				orderID, amount := kit.String(in["orderID"]), kit.Int64(in["amount"])
+				tx, err := db.Begin()
+				if err != nil {
+					return nil, err
+				}
+				if _, err := tx.Exec(`INSERT INTO payments(payment_id, order_id, amount, status) VALUES(?, ?, ?, ?)`, paymentID, orderID, amount, "PENDING"); err != nil {
+					_ = tx.Rollback()
+					return nil, err
+				}
+				payload, _ := json.Marshal(map[string]any{"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": "PENDING"})
+				if _, err := tx.Exec(`INSERT INTO outbox_events(subject, event_type, payload) VALUES(?, ?, ?)`, "order.events", "PaymentCreated", string(payload)); err != nil {
+					_ = tx.Rollback()
+					return nil, err
+				}
+				if err := tx.Commit(); err != nil {
+					return nil, err
+				}
+				metrics.Inc("minimall_payments_created_total")
+				return map[string]any{"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": "PENDING"}, nil
+			},
+			"PayOrder": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				orderID := kit.String(in["orderID"])
+				tx, err := db.Begin()
+				if err != nil {
+					return nil, err
+				}
+				var paymentID string
+				var amount int64
+				if err := tx.QueryRow(`SELECT payment_id, amount FROM payments WHERE order_id = ? FOR UPDATE`, orderID).Scan(&paymentID, &amount); err != nil {
+					_ = tx.Rollback()
+					return nil, err
+				}
+				if _, err := tx.Exec(`UPDATE payments SET status = ? WHERE payment_id = ?`, "PAID", paymentID); err != nil {
+					_ = tx.Rollback()
+					return nil, err
+				}
+				payload, _ := json.Marshal(map[string]any{"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": "PAID"})
+				if _, err := tx.Exec(`INSERT INTO outbox_events(subject, event_type, payload) VALUES(?, ?, ?)`, "order.events", "PaymentSucceeded", string(payload)); err != nil {
+					_ = tx.Rollback()
+					return nil, err
+				}
+				if err := tx.Commit(); err != nil {
+					return nil, err
+				}
+				metrics.Inc("minimall_payments_succeeded_total")
+				return map[string]any{"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": "PAID"}, nil
+			},
+			"GetPayment": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				paymentID := kit.String(in["paymentID"])
+				var orderID, status string
+				var amount int64
+				if err := db.QueryRow(`SELECT order_id, amount, status FROM payments WHERE payment_id = ?`, paymentID).Scan(&orderID, &amount, &status); err != nil {
+					return nil, err
+				}
+				return map[string]any{"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": status}, nil
+			},
 		})
-		kit.WriteJSON(w, http.StatusCreated, payment)
 	})
-
-	mux.HandleFunc("/payments/", func(w http.ResponseWriter, r *http.Request) {
-		rest := strings.TrimPrefix(r.URL.Path, "/payments/")
-		if strings.HasSuffix(rest, "/pay") {
-			orderID := strings.TrimSuffix(rest, "/pay")
-			if r.Method != http.MethodPost {
-				kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-				return
-			}
-			var payment kit.Payment
-			err := db.QueryRow(`SELECT payment_id, order_id, amount, status FROM payments WHERE order_id = ?`, orderID).
-				Scan(&payment.PaymentID, &payment.OrderID, &payment.Amount, &payment.Status)
-			if err != nil {
-				kit.WriteError(w, http.StatusNotFound, "payment not found for order")
-				return
-			}
-			payment.Status = "PAID"
-			if _, err := db.Exec(`UPDATE payments SET status = ? WHERE payment_id = ?`, payment.Status, payment.PaymentID); err != nil {
-				kit.WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-			metrics.Inc("minimall_payments_succeeded_total")
-			publish(bus, "order.events", "PaymentSucceeded", map[string]any{
-				"paymentID": payment.PaymentID,
-				"orderID":   payment.OrderID,
-				"amount":    payment.Amount,
-			})
-			kit.WriteJSON(w, http.StatusOK, payment)
-			return
-		}
-		if r.Method != http.MethodGet {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
-		}
-		var payment kit.Payment
-		err := db.QueryRow(`SELECT payment_id, order_id, amount, status FROM payments WHERE payment_id = ?`, rest).
-			Scan(&payment.PaymentID, &payment.OrderID, &payment.Amount, &payment.Status)
-		if err != nil {
-			kit.WriteError(w, http.StatusNotFound, "payment not found")
-			return
-		}
-		kit.WriteJSON(w, http.StatusOK, payment)
-	})
-
-	if err := kit.Serve(service, addr, metrics, mux); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func publish(bus *kit.EventBus, subject, typ string, payload map[string]any) {
-	if err := bus.Publish(subject, kit.Event{
-		Type:    typ,
-		Payload: payload,
-	}); err != nil {
-		log.Printf("publish %s failed: %v", typ, err)
+	if err != nil {
+		logger.Error("grpc server stopped", "error", err)
 	}
 }

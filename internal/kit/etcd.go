@@ -1,0 +1,69 @@
+package kit
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	clientv3 "go.etcd.io/etcd/client/v3"
+)
+
+type EtcdDiscovery struct {
+	client *clientv3.Client
+	prefix string
+	ttl    int64
+}
+
+func NewEtcdDiscovery(cfg EtcdConfig) (*EtcdDiscovery, error) {
+	if len(cfg.Endpoints) == 0 {
+		cfg.Endpoints = []string{"localhost:2379"}
+	}
+	if cfg.TTL == 0 {
+		cfg.TTL = 10
+	}
+	cli, err := clientv3.New(clientv3.Config{
+		Endpoints:   cfg.Endpoints,
+		DialTimeout: 5 * time.Second,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &EtcdDiscovery{client: cli, prefix: "/minimall/services", ttl: cfg.TTL}, nil
+}
+
+func (d *EtcdDiscovery) Close() error {
+	return d.client.Close()
+}
+
+func (d *EtcdDiscovery) Register(ctx context.Context, name, address string) error {
+	lease, err := d.client.Grant(ctx, d.ttl)
+	if err != nil {
+		return err
+	}
+	key := fmt.Sprintf("%s/%s/%s", d.prefix, name, strings.ReplaceAll(address, "/", "_"))
+	if _, err := d.client.Put(ctx, key, address, clientv3.WithLease(lease.ID)); err != nil {
+		return err
+	}
+	ch, err := d.client.KeepAlive(ctx, lease.ID)
+	if err != nil {
+		return err
+	}
+	go func() {
+		for range ch {
+		}
+	}()
+	return nil
+}
+
+func (d *EtcdDiscovery) Resolve(ctx context.Context, name string) (string, error) {
+	key := fmt.Sprintf("%s/%s/", d.prefix, name)
+	resp, err := d.client.Get(ctx, key, clientv3.WithPrefix())
+	if err != nil {
+		return "", err
+	}
+	if len(resp.Kvs) == 0 {
+		return "", fmt.Errorf("service %s not found", name)
+	}
+	return string(resp.Kvs[0].Value), nil
+}

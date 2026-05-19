@@ -1,43 +1,45 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
-	"time"
 
 	"minimall-lab/internal/kit"
 )
 
 func main() {
-	const service = "notification-service"
-	addr := kit.Env("ADDR", ":8080")
-	publicURL := kit.Env("PUBLIC_URL", "http://notification-service:8080")
-	registry := kit.Env("REGISTRY_URL", "http://registry-service:8080")
-	natsURL := kit.Env("NATS_URL", "nats://nats:4222")
-	metrics := kit.NewMetrics(service)
-	mux := http.NewServeMux()
-
-	if err := kit.NewDiscovery(registry).Register(service, publicURL); err != nil {
-		log.Printf("registry unavailable at startup: %v", err)
-	}
-
-	bus, err := kit.NewEventBus(natsURL)
+	cfg, err := kit.LoadConfig("configs/notification-service.yml")
 	if err != nil {
-		log.Fatalf("connect nats: %v", err)
+		log.Fatal(err)
+	}
+	logger := kit.InitLogger(cfg.Service.Name)
+	metrics := kit.NewMetrics(cfg.Service.Name)
+	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
+	if err != nil {
+		logger.Error("connect etcd", "error", err)
+		return
+	}
+	defer discovery.Close()
+	bus, err := kit.NewEventBus(cfg.NATS.URL)
+	if err != nil {
+		logger.Error("connect nats", "error", err)
+		return
 	}
 	defer bus.Close()
-
-	if _, err := bus.Subscribe("order.events", service, func(event kit.Event) {
-		metrics.Inc("minimall_notifications_total")
-		log.Printf("notification received: type=%s payload=%v", event.Type, event.Payload)
-	}); err != nil {
-		log.Fatalf("subscribe nats: %v", err)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := discovery.Register(ctx, cfg.Service.Name, cfg.HTTP.PublicURL); err != nil {
+		logger.Warn("register service", "error", err)
 	}
-
-	// Give NATS queue subscription a moment to flush before the HTTP server blocks.
-	time.Sleep(100 * time.Millisecond)
-
-	if err := kit.Serve(service, addr, metrics, mux); err != nil {
-		log.Fatal(err)
+	if _, err := bus.Subscribe("order.events", "notification-service", func(event kit.Event) {
+		metrics.Inc("minimall_notifications_total")
+		logger.Info("send notification", "event_type", event.Type, "payload", event.Payload)
+	}); err != nil {
+		logger.Error("subscribe nats", "error", err)
+		return
+	}
+	if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, http.NewServeMux()); err != nil {
+		logger.Error("http server stopped", "error", err)
 	}
 }

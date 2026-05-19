@@ -1,0 +1,8 @@
+service:
+  name: api-gateway
+http:
+  addr: ":8080"
+  publicURL: "http://api-gateway:8080"
+etcd:
+  endpoints: ["etcd:2379"]
+  ttl: 10

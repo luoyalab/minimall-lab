@@ -1,6 +1,6 @@
-SERVICES := registry-service user-service product-service inventory-service order-service payment-service notification-service api-gateway
+SERVICES := user-service product-service inventory-service order-service payment-service notification-service analytics-service api-gateway
 
-.PHONY: build test up down logs ps tidy
+.PHONY: build test up down logs ps tidy mage
 
 build:
 	go build ./...
@@ -22,3 +22,6 @@ logs:
 
 ps:
 	docker compose ps
+
+mage:
+	go run github.com/magefile/mage

@@ -1,139 +1,100 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"log"
 	"net/http"
-	"strings"
 
+	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
 )
 
-type stockRequest struct {
-	ProductID string `json:"productID"`
-	Quantity  int    `json:"quantity"`
-}
-
 func main() {
-	const service = "inventory-service"
-	addr := kit.Env("ADDR", ":8080")
-	publicURL := kit.Env("PUBLIC_URL", "http://inventory-service:8080")
-	registry := kit.Env("REGISTRY_URL", "http://registry-service:8080")
-	mysqlDSN := kit.Env("MYSQL_DSN", "root:minimall@tcp(mysql:3306)/minimall?parseTime=true")
-	metrics := kit.NewMetrics(service)
-	mux := http.NewServeMux()
-	db, err := kit.OpenMySQL(mysqlDSN)
+	cfg, err := kit.LoadConfig("configs/inventory-service.yml")
 	if err != nil {
-		log.Fatalf("connect mysql: %v", err)
+		log.Fatal(err)
+	}
+	logger := kit.InitLogger(cfg.Service.Name)
+	metrics := kit.NewMetrics(cfg.Service.Name)
+	db, err := kit.OpenMySQL(cfg.MySQL.InventoryDSN)
+	if err != nil {
+		logger.Error("connect mysql", "error", err)
+		return
 	}
 	defer db.Close()
 	if err := kit.InitMySQLSchema(db); err != nil {
-		log.Fatalf("init schema: %v", err)
+		logger.Error("init schema", "error", err)
+		return
 	}
-
-	if err := kit.NewDiscovery(registry).Register(service, publicURL); err != nil {
-		log.Printf("registry unavailable at startup: %v", err)
+	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
+	if err != nil {
+		logger.Error("connect etcd", "error", err)
+		return
 	}
-
-	mux.HandleFunc("/inventory", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
+	defer discovery.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := discovery.Register(ctx, cfg.Service.Name, cfg.GRPC.PublicURL); err != nil {
+		logger.Error("register service", "error", err)
+		return
+	}
+	go func() {
+		if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, http.NewServeMux()); err != nil {
+			logger.Error("http server stopped", "error", err)
+			cancel()
 		}
-		var req stockRequest
-		if err := kit.DecodeJSON(r, &req); err != nil {
-			kit.WriteError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		if req.ProductID == "" || req.Quantity < 0 {
-			kit.WriteError(w, http.StatusBadRequest, "productID and non-negative quantity are required")
-			return
-		}
-		_, err := db.Exec(`INSERT INTO inventory(product_id, quantity) VALUES(?, ?)
-			ON DUPLICATE KEY UPDATE quantity = VALUES(quantity)`, req.ProductID, req.Quantity)
-		if err != nil {
-			kit.WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		kit.WriteJSON(w, http.StatusOK, req)
-	})
-
-	mux.HandleFunc("/inventory/", func(w http.ResponseWriter, r *http.Request) {
-		productID := strings.TrimPrefix(r.URL.Path, "/inventory/")
-		switch r.Method {
-		case http.MethodGet:
-			var quantity int
-			err := db.QueryRow(`SELECT quantity FROM inventory WHERE product_id = ?`, productID).Scan(&quantity)
-			if err == sql.ErrNoRows {
-				kit.WriteJSON(w, http.StatusOK, map[string]any{"productID": productID, "quantity": 0})
-				return
-			}
-			if err != nil {
-				kit.WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-			kit.WriteJSON(w, http.StatusOK, map[string]any{"productID": productID, "quantity": quantity})
-		case http.MethodPost:
-			action := r.URL.Query().Get("action")
-			var req stockRequest
-			if err := kit.DecodeJSON(r, &req); err != nil {
-				kit.WriteError(w, http.StatusBadRequest, err.Error())
-				return
-			}
-			if req.Quantity <= 0 {
-				kit.WriteError(w, http.StatusBadRequest, "positive quantity is required")
-				return
-			}
-			switch action {
-			case "deduct":
+	}()
+	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, metrics, func(server *grpc.Server) {
+		kit.RegisterStructService(server, "inventory-service", map[string]kit.StructHandler{
+			"SetStock": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				productID, qty := kit.String(in["productID"]), kit.Int(in["quantity"])
+				_, err := db.Exec(`INSERT INTO inventory(product_id, quantity) VALUES(?, ?)
+					ON DUPLICATE KEY UPDATE quantity = VALUES(quantity)`, productID, qty)
+				return map[string]any{"productID": productID, "quantity": qty}, err
+			},
+			"GetStock": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				productID := kit.String(in["productID"])
+				var qty int
+				err := db.QueryRow(`SELECT quantity FROM inventory WHERE product_id = ?`, productID).Scan(&qty)
+				if err == sql.ErrNoRows {
+					return map[string]any{"productID": productID, "quantity": 0}, nil
+				}
+				return map[string]any{"productID": productID, "quantity": qty}, err
+			},
+			"DeductStock": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				productID, qty := kit.String(in["productID"]), kit.Int(in["quantity"])
 				tx, err := db.Begin()
 				if err != nil {
-					kit.WriteError(w, http.StatusInternalServerError, err.Error())
-					return
+					return nil, err
 				}
-				var quantity int
-				err = tx.QueryRow(`SELECT quantity FROM inventory WHERE product_id = ? FOR UPDATE`, productID).Scan(&quantity)
-				if err != nil {
+				var current int
+				if err := tx.QueryRow(`SELECT quantity FROM inventory WHERE product_id = ? FOR UPDATE`, productID).Scan(&current); err != nil {
 					_ = tx.Rollback()
-					kit.WriteError(w, http.StatusNotFound, "inventory not found")
-					return
+					return nil, err
 				}
-				if quantity < req.Quantity {
+				if current < qty {
 					_ = tx.Rollback()
-					kit.WriteError(w, http.StatusConflict, "insufficient inventory")
-					return
+					return nil, sql.ErrNoRows
 				}
-				quantity -= req.Quantity
-				if _, err := tx.Exec(`UPDATE inventory SET quantity = ? WHERE product_id = ?`, quantity, productID); err != nil {
+				current -= qty
+				if _, err := tx.Exec(`UPDATE inventory SET quantity = ? WHERE product_id = ?`, current, productID); err != nil {
 					_ = tx.Rollback()
-					kit.WriteError(w, http.StatusInternalServerError, err.Error())
-					return
-				}
-				if err := tx.Commit(); err != nil {
-					kit.WriteError(w, http.StatusInternalServerError, err.Error())
-					return
+					return nil, err
 				}
 				metrics.Inc("minimall_inventory_deduct_total")
-				kit.WriteJSON(w, http.StatusOK, map[string]any{"productID": productID, "quantity": quantity})
-			case "rollback":
+				return map[string]any{"productID": productID, "quantity": current}, tx.Commit()
+			},
+			"RollbackStock": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				productID, qty := kit.String(in["productID"]), kit.Int(in["quantity"])
 				_, err := db.Exec(`INSERT INTO inventory(product_id, quantity) VALUES(?, ?)
-					ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)`, productID, req.Quantity)
-				if err != nil {
-					kit.WriteError(w, http.StatusInternalServerError, err.Error())
-					return
-				}
+					ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)`, productID, qty)
 				metrics.Inc("minimall_inventory_rollback_total")
-				kit.WriteJSON(w, http.StatusOK, map[string]any{"productID": productID})
-			default:
-				kit.WriteError(w, http.StatusBadRequest, "action must be deduct or rollback")
-				return
-			}
-		default:
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-		}
+				return map[string]any{"productID": productID}, err
+			},
+		})
 	})
-
-	if err := kit.Serve(service, addr, metrics, mux); err != nil {
-		log.Fatal(err)
+	if err != nil {
+		logger.Error("grpc server stopped", "error", err)
 	}
 }

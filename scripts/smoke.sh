@@ -16,3 +16,5 @@ curl_json -X POST "$base/orders" -d '{"userID":"u1","items":[{"productID":"p1","
 
 echo "Use the returned orderID, then run:"
 echo "curl -X POST $base/payments/{orderID}/pay"
+echo "Then check:"
+echo "curl $base/admin/overview"

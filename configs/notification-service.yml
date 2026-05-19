@@ -1,0 +1,10 @@
+service:
+  name: notification-service
+http:
+  addr: ":8080"
+  publicURL: "http://notification-service:8080"
+etcd:
+  endpoints: ["etcd:2379"]
+  ttl: 10
+nats:
+  url: "nats://nats:4222"

@@ -1,92 +1,91 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
-	"strings"
 
+	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
 )
 
 func main() {
-	const service = "product-service"
-	addr := kit.Env("ADDR", ":8080")
-	publicURL := kit.Env("PUBLIC_URL", "http://product-service:8080")
-	registry := kit.Env("REGISTRY_URL", "http://registry-service:8080")
-	mysqlDSN := kit.Env("MYSQL_DSN", "root:minimall@tcp(mysql:3306)/minimall?parseTime=true")
-	metrics := kit.NewMetrics(service)
-	mux := http.NewServeMux()
-	db, err := kit.OpenMySQL(mysqlDSN)
+	cfg, err := kit.LoadConfig("configs/product-service.yml")
 	if err != nil {
-		log.Fatalf("connect mysql: %v", err)
+		log.Fatal(err)
+	}
+	logger := kit.InitLogger(cfg.Service.Name)
+	metrics := kit.NewMetrics(cfg.Service.Name)
+	db, err := kit.OpenMySQL(cfg.MySQL.ProductDSN)
+	if err != nil {
+		logger.Error("connect mysql", "error", err)
+		return
 	}
 	defer db.Close()
 	if err := kit.InitMySQLSchema(db); err != nil {
-		log.Fatalf("init schema: %v", err)
+		logger.Error("init schema", "error", err)
+		return
 	}
-
-	if err := kit.NewDiscovery(registry).Register(service, publicURL); err != nil {
-		log.Printf("registry unavailable at startup: %v", err)
+	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
+	if err != nil {
+		logger.Error("connect etcd", "error", err)
+		return
 	}
-
-	mux.HandleFunc("/products", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodPost:
-			var product kit.Product
-			if err := kit.DecodeJSON(r, &product); err != nil {
-				kit.WriteError(w, http.StatusBadRequest, err.Error())
-				return
-			}
-			if product.ProductID == "" || product.Name == "" || product.Price <= 0 {
-				kit.WriteError(w, http.StatusBadRequest, "productID, name and positive price are required")
-				return
-			}
-			_, err := db.Exec(`INSERT INTO products(product_id, name, price) VALUES(?, ?, ?)
-				ON DUPLICATE KEY UPDATE name = VALUES(name), price = VALUES(price)`, product.ProductID, product.Name, product.Price)
-			if err != nil {
-				kit.WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-			metrics.Inc("minimall_products_created_total")
-			kit.WriteJSON(w, http.StatusCreated, product)
-		case http.MethodGet:
-			rows, err := db.Query(`SELECT product_id, name, price FROM products ORDER BY product_id`)
-			if err != nil {
-				kit.WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-			defer rows.Close()
-			var products []kit.Product
-			for rows.Next() {
-				var p kit.Product
-				if err := rows.Scan(&p.ProductID, &p.Name, &p.Price); err != nil {
-					kit.WriteError(w, http.StatusInternalServerError, err.Error())
-					return
+	defer discovery.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := discovery.Register(ctx, cfg.Service.Name, cfg.GRPC.PublicURL); err != nil {
+		logger.Error("register service", "error", err)
+		return
+	}
+	go func() {
+		if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, http.NewServeMux()); err != nil {
+			logger.Error("http server stopped", "error", err)
+			cancel()
+		}
+	}()
+	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, metrics, func(server *grpc.Server) {
+		kit.RegisterStructService(server, "product-service", map[string]kit.StructHandler{
+			"CreateProduct": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				productID, name := kit.String(in["productID"]), kit.String(in["name"])
+				price := kit.Int64(in["price"])
+				_, err := db.Exec(`INSERT INTO products(product_id, name, price) VALUES(?, ?, ?)
+					ON DUPLICATE KEY UPDATE name = VALUES(name), price = VALUES(price)`, productID, name, price)
+				if err != nil {
+					return nil, err
 				}
-				products = append(products, p)
-			}
-			kit.WriteJSON(w, http.StatusOK, products)
-		default:
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-		}
+				metrics.Inc("minimall_products_created_total")
+				return map[string]any{"productID": productID, "name": name, "price": price}, nil
+			},
+			"GetProduct": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				productID := kit.String(in["productID"])
+				var name string
+				var price int64
+				if err := db.QueryRow(`SELECT name, price FROM products WHERE product_id = ?`, productID).Scan(&name, &price); err != nil {
+					return nil, err
+				}
+				return map[string]any{"productID": productID, "name": name, "price": price}, nil
+			},
+			"ListProducts": func(ctx context.Context, in map[string]any) (map[string]any, error) {
+				rows, err := db.Query(`SELECT product_id, name, price FROM products ORDER BY product_id`)
+				if err != nil {
+					return nil, err
+				}
+				defer rows.Close()
+				var products []any
+				for rows.Next() {
+					var id, name string
+					var price int64
+					if err := rows.Scan(&id, &name, &price); err != nil {
+						return nil, err
+					}
+					products = append(products, map[string]any{"productID": id, "name": name, "price": price})
+				}
+				return map[string]any{"products": products}, nil
+			},
+		})
 	})
-
-	mux.HandleFunc("/products/", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			kit.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
-			return
-		}
-		id := strings.TrimPrefix(r.URL.Path, "/products/")
-		var product kit.Product
-		err := db.QueryRow(`SELECT product_id, name, price FROM products WHERE product_id = ?`, id).Scan(&product.ProductID, &product.Name, &product.Price)
-		if err != nil {
-			kit.WriteError(w, http.StatusNotFound, "product not found")
-			return
-		}
-		kit.WriteJSON(w, http.StatusOK, product)
-	})
-
-	if err := kit.Serve(service, addr, metrics, mux); err != nil {
-		log.Fatal(err)
+	if err != nil {
+		logger.Error("grpc server stopped", "error", err)
 	}
 }

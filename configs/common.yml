@@ -1,0 +1,12 @@
+etcd: &etcd
+  endpoints: ["etcd:2379"]
+  ttl: 10
+mysql: &mysql
+  userDSN: "root:minimall@tcp(mysql:3306)/user_db?parseTime=true"
+  productDSN: "root:minimall@tcp(mysql:3306)/product_db?parseTime=true"
+  inventoryDSN: "root:minimall@tcp(mysql:3306)/inventory_db?parseTime=true"
+  orderDSN: "root:minimall@tcp(mysql:3306)/order_db?parseTime=true"
+  paymentDSN: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
+  readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true"
+nats: &nats
+  url: "nats://nats:4222"

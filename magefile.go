@@ -1,0 +1,61 @@
+//go:build mage
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+)
+
+var services = []string{
+	"user-service",
+	"product-service",
+	"inventory-service",
+	"order-service",
+	"payment-service",
+	"notification-service",
+	"analytics-service",
+	"api-gateway",
+}
+
+func Build() error {
+	for _, service := range services {
+		if err := run("go", "build", "./cmd/"+service); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func Test() error {
+	return run("go", "test", "./...")
+}
+
+func Tidy() error {
+	return run("go", "mod", "tidy")
+}
+
+func Up() error {
+	return run("docker", "compose", "up", "--build")
+}
+
+func Down() error {
+	return run("docker", "compose", "down", "-v")
+}
+
+func Logs() error {
+	return run("docker", "compose", "logs", "-f")
+}
+
+func Proto() {
+	fmt.Println("This lab uses protobuf structpb as a teaching-friendly gRPC payload. Add generated .proto files in the next iteration.")
+}
+
+func run(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.Stdin = os.Stdin
+	return cmd.Run()
+}

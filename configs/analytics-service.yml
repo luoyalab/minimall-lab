@@ -1,0 +1,17 @@
+service:
+  name: analytics-service
+http:
+  addr: ":8080"
+  publicURL: "http://analytics-service:8080"
+grpc:
+  addr: ":9090"
+  publicURL: "analytics-service:9090"
+etcd:
+  endpoints: ["etcd:2379"]
+  ttl: 10
+mysql:
+  readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true"
+nats:
+  url: "nats://nats:4222"
+readModel:
+  enabled: true

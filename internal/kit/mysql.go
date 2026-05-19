@@ -68,6 +68,23 @@ func InitMySQLSchema(db *sql.DB) error {
 			status VARCHAR(32) NOT NULL,
 			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 		)`,
+		`CREATE TABLE IF NOT EXISTS outbox_events (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			subject VARCHAR(128) NOT NULL,
+			event_type VARCHAR(128) NOT NULL,
+			payload JSON NOT NULL,
+			published TINYINT NOT NULL DEFAULT 0,
+			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			published_at TIMESTAMP NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS order_read_model (
+			order_id VARCHAR(64) PRIMARY KEY,
+			user_id VARCHAR(64) NOT NULL,
+			amount BIGINT NOT NULL,
+			status VARCHAR(32) NOT NULL,
+			payment_id VARCHAR(64) NULL,
+			updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+		)`,
 	}
 	for _, stmt := range stmts {
 		if _, err := db.Exec(stmt); err != nil {

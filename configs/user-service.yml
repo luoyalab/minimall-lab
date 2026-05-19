@@ -1,0 +1,13 @@
+service:
+  name: user-service
+http:
+  addr: ":8080"
+  publicURL: "http://user-service:8080"
+grpc:
+  addr: ":9090"
+  publicURL: "user-service:9090"
+etcd:
+  endpoints: ["etcd:2379"]
+  ttl: 10
+mysql:
+  userDSN: "root:minimall@tcp(mysql:3306)/user_db?parseTime=true"

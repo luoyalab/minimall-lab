@@ -3,14 +3,23 @@ services:
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: minimall
-      MYSQL_DATABASE: minimall
     ports:
       - "3307:3306"
+    volumes:
+      - ./deployments/mysql-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pminimall"]
       interval: 5s
       timeout: 3s
-      retries: 20
+      retries: 30
+
+  etcd:
+    image: bitnami/etcd:3.5
+    environment:
+      ALLOW_NONE_AUTHENTICATION: "yes"
+      ETCD_ADVERTISE_CLIENT_URLS: "http://etcd:2379"
+    ports:
+      - "12379:2379"
 
   nats:
     image: nats:2.10-alpine
@@ -19,126 +28,51 @@ services:
       - "4222:4222"
       - "8222:8222"
 
-  registry-service:
-    build:
-      context: .
-      args:
-        TARGET: registry-service
-    environment:
-      ADDR: ":8080"
-    ports:
-      - "18080:8080"
-
   user-service:
-    build:
-      context: .
-      args:
-        TARGET: user-service
-    depends_on:
-      mysql:
-        condition: service_healthy
-      registry-service:
-        condition: service_started
-    environment: &service-env
-      ADDR: ":8080"
-      REGISTRY_URL: "http://registry-service:8080"
-      MYSQL_DSN: "root:minimall@tcp(mysql:3306)/minimall?parseTime=true"
+    build: { context: ., args: { TARGET: user-service } }
+    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_started } }
 
   product-service:
-    build:
-      context: .
-      args:
-        TARGET: product-service
-    depends_on:
-      mysql:
-        condition: service_healthy
-      registry-service:
-        condition: service_started
-    environment: *service-env
+    build: { context: ., args: { TARGET: product-service } }
+    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_started } }
 
   inventory-service:
-    build:
-      context: .
-      args:
-        TARGET: inventory-service
-    depends_on:
-      mysql:
-        condition: service_healthy
-      registry-service:
-        condition: service_started
-    environment: *service-env
+    build: { context: ., args: { TARGET: inventory-service } }
+    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_started } }
 
   payment-service:
-    build:
-      context: .
-      args:
-        TARGET: payment-service
-    depends_on:
-      mysql:
-        condition: service_healthy
-      nats:
-        condition: service_started
-      registry-service:
-        condition: service_started
-    environment:
-      <<: *service-env
-      NATS_URL: "nats://nats:4222"
+    build: { context: ., args: { TARGET: payment-service } }
+    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_started } }
 
   order-service:
-    build:
-      context: .
-      args:
-        TARGET: order-service
+    build: { context: ., args: { TARGET: order-service } }
     depends_on:
-      mysql:
-        condition: service_healthy
-      registry-service:
-        condition: service_started
-      user-service:
-        condition: service_started
-      product-service:
-        condition: service_started
-      inventory-service:
-        condition: service_started
-      payment-service:
-        condition: service_started
-    environment: *service-env
+      mysql: { condition: service_healthy }
+      nats: { condition: service_started }
+      etcd: { condition: service_started }
+      user-service: { condition: service_started }
+      product-service: { condition: service_started }
+      inventory-service: { condition: service_started }
+      payment-service: { condition: service_started }
+
+  analytics-service:
+    build: { context: ., args: { TARGET: analytics-service } }
+    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_started } }
 
   notification-service:
-    build:
-      context: .
-      args:
-        TARGET: notification-service
-    depends_on:
-      nats:
-        condition: service_started
-      registry-service:
-        condition: service_started
-    environment:
-      <<: *service-env
-      NATS_URL: "nats://nats:4222"
+    build: { context: ., args: { TARGET: notification-service } }
+    depends_on: { nats: { condition: service_started }, etcd: { condition: service_started } }
 
   api-gateway:
-    build:
-      context: .
-      args:
-        TARGET: api-gateway
+    build: { context: ., args: { TARGET: api-gateway } }
     depends_on:
-      registry-service:
-        condition: service_started
-      user-service:
-        condition: service_started
-      product-service:
-        condition: service_started
-      inventory-service:
-        condition: service_started
-      order-service:
-        condition: service_started
-      payment-service:
-        condition: service_started
-    environment:
-      ADDR: ":8080"
-      REGISTRY_URL: "http://registry-service:8080"
+      etcd: { condition: service_started }
+      user-service: { condition: service_started }
+      product-service: { condition: service_started }
+      inventory-service: { condition: service_started }
+      order-service: { condition: service_started }
+      payment-service: { condition: service_started }
+      analytics-service: { condition: service_started }
     ports:
       - "18000:8080"
 
@@ -154,3 +88,4 @@ services:
       - order-service
       - payment-service
       - notification-service
+      - analytics-service
