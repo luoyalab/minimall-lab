@@ -1,9 +1,7 @@
 package main
 
 import (
-	"context"
 	"log/slog"
-	"net/http"
 
 	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
@@ -11,54 +9,23 @@ import (
 )
 
 func main() {
-	cfg, err := kit.LoadConfig("configs/user-service.yml")
-	if err != nil {
-		slog.Error("load config", "error", err)
-		return
-	}
-	logger := kit.InitLogger(cfg.Service.Name)
-	metrics := kit.NewMetrics(cfg.Service.Name)
-	db, err := kit.OpenMySQL(cfg.MySQL.UserDSN)
-	if err != nil {
-		logger.Error("connect mysql", "error", err)
-		return
-	}
-	defer db.Close()
-	if err := kit.InitMySQLSchema(db); err != nil {
-		logger.Error("init schema", "error", err)
-		return
-	}
-	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
-	if err != nil {
-		logger.Error("connect etcd", "error", err)
-		return
-	}
-	defer discovery.Close()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	if err := discovery.Register(ctx, cfg.Service.Name, cfg.GRPC.PublicURL); err != nil {
-		logger.Error("register service", "error", err)
-		return
-	}
-
-	handler := user.NewHandler(user.NewService(user.NewMySQLRepository(db)))
-
-	go func() {
-		mux := http.NewServeMux()
-		if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, mux); err != nil {
-			logger.Error("http server stopped", "error", err)
-			cancel()
-		}
-	}()
-
-	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, func(server *grpc.Server) {
-		kit.RegisterStructService(server, "user-service", map[string]kit.StructHandler{
-			"CreateUser": handler.CreateUser,
-			"GetUser":    handler.GetUser,
-		})
+	app, err := kit.Bootstrap(kit.AppOptions{
+		ConfigPath: "configs/user-service.yml",
+		DSN:        func(c kit.MySQLConfig) string { return c.UserDSN },
 	})
 	if err != nil {
-		logger.Error("grpc server stopped", "error", err)
+		slog.Error("bootstrap", "error", err)
+		return
+	}
+	defer app.Close()
+
+	if err := app.Serve(func(s *grpc.Server) {
+		h := user.NewHandler(user.NewService(user.NewMySQLRepository(app.DB)))
+		kit.RegisterStructService(s, "user-service", map[string]kit.StructHandler{
+			"CreateUser": h.CreateUser,
+			"GetUser":    h.GetUser,
+		})
+	}); err != nil {
+		slog.Error("serve", "error", err)
 	}
 }

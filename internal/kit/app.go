@@ -1,0 +1,147 @@
+package kit
+
+import (
+	"context"
+	"database/sql"
+	"log/slog"
+	"net/http"
+
+	"google.golang.org/grpc"
+)
+
+type App struct {
+	Config    Config
+	Logger    *slog.Logger
+	Metrics   *Metrics
+	DB        *sql.DB
+	Discovery *EtcdDiscovery
+	Bus       *EventBus
+	Client    ServiceClient
+
+	ctx    context.Context
+	cancel context.CancelFunc
+}
+
+type AppOptions struct {
+	ConfigPath string
+	DSN        func(MySQLConfig) string // picks the right DSN for this service
+}
+
+func Bootstrap(opts AppOptions) (*App, error) {
+	cfg, err := LoadConfig(opts.ConfigPath)
+	if err != nil {
+		return nil, err
+	}
+	logger := InitLogger(cfg.Service.Name)
+	metrics := NewMetrics(cfg.Service.Name)
+
+	ctx, cancel := context.WithCancel(context.Background())
+
+	app := &App{
+		Config:  cfg,
+		Logger:  logger,
+		Metrics: metrics,
+		ctx:     ctx,
+		cancel:  cancel,
+	}
+
+	// MySQL
+	if opts.DSN != nil {
+		dsn := opts.DSN(cfg.MySQL)
+		if dsn != "" {
+			db, err := OpenMySQL(dsn)
+			if err != nil {
+				cancel()
+				return nil, err
+			}
+			if err := InitMySQLSchema(db); err != nil {
+				db.Close()
+				cancel()
+				return nil, err
+			}
+			app.DB = db
+		}
+	}
+
+	// etcd
+	if len(cfg.Etcd.Endpoints) > 0 {
+		discovery, err := NewEtcdDiscovery(cfg.Etcd)
+		if err != nil {
+			app.cleanup()
+			return nil, err
+		}
+		app.Discovery = discovery
+		app.Client = NewGRPCClient(discovery)
+	}
+
+	// NATS
+	if cfg.NATS.URL != "" {
+		bus, err := NewEventBus(cfg.NATS.URL)
+		if err != nil {
+			app.cleanup()
+			return nil, err
+		}
+		app.Bus = bus
+
+		// Outbox publisher
+		if cfg.Outbox.Enabled && app.DB != nil {
+			StartOutboxPublisher(ctx, app.DB, app.Bus, app.Logger, app.Metrics)
+		}
+	}
+
+	return app, nil
+}
+
+func (a *App) Register() error {
+	if a.Discovery == nil {
+		return nil
+	}
+	addr := a.Config.GRPC.PublicURL
+	if addr == "" {
+		addr = a.Config.HTTP.PublicURL
+	}
+	return a.Discovery.Register(a.ctx, a.Config.Service.Name, addr)
+}
+
+func (a *App) Serve(register func(*grpc.Server)) error {
+	if err := a.Register(); err != nil {
+		return err
+	}
+
+	go func() {
+		if err := Serve(a.Config.Service.Name, a.Config.HTTP.Addr, a.Metrics, http.NewServeMux()); err != nil {
+			a.Logger.Error("http server stopped", "error", err)
+			a.cancel()
+		}
+	}()
+
+	if a.Config.GRPC.Addr == "" {
+		<-a.ctx.Done()
+		return a.ctx.Err()
+	}
+
+	err := ServeGRPC(a.ctx, a.Config.Service.Name, a.Config.GRPC.Addr, register)
+	if err != nil {
+		a.Logger.Error("grpc server stopped", "error", err)
+	}
+	return nil
+}
+
+func (a *App) Context() context.Context { return a.ctx }
+
+func (a *App) Close() {
+	a.cancel()
+	a.cleanup()
+}
+
+func (a *App) cleanup() {
+	if a.Bus != nil {
+		a.Bus.Close()
+	}
+	if a.Discovery != nil {
+		a.Discovery.Close()
+	}
+	if a.DB != nil {
+		a.DB.Close()
+	}
+}
