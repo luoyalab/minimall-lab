@@ -2,7 +2,7 @@ package kit
 
 import (
 	"encoding/json"
-	"log"
+	"log/slog"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -41,13 +41,14 @@ func (b *EventBus) Publish(subject string, event Event) error {
 	return b.conn.Publish(subject, data)
 }
 
-func (b *EventBus) Subscribe(subject, queue string, handler func(Event)) (*nats.Subscription, error) {
-	return b.conn.QueueSubscribe(subject, queue, func(msg *nats.Msg) {
+func (b *EventBus) Subscribe(subject, queue string, handler func(Event)) error {
+	_, err := b.conn.QueueSubscribe(subject, queue, func(msg *nats.Msg) {
 		var event Event
 		if err := json.Unmarshal(msg.Data, &event); err != nil {
-			log.Printf("drop invalid event on %s: %v", subject, err)
+			slog.Warn("drop invalid event", "subject", subject, "error", err)
 			return
 		}
 		handler(event)
 	})
+	return err
 }

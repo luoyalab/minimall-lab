@@ -1,0 +1,19 @@
+# Compiled binaries
+/user-service
+/product-service
+/inventory-service
+/order-service
+/payment-service
+/notification-service
+/analytics-service
+/api-gateway
+/registry-service
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

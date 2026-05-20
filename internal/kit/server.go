@@ -2,7 +2,7 @@ package kit
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -24,7 +24,7 @@ func Serve(service, addr string, metrics *Metrics, mux *http.ServeMux) error {
 
 	errc := make(chan error, 1)
 	go func() {
-		log.Printf("%s listening on %s", service, addr)
+		slog.Info("http server listening", "service", service, "addr", addr)
 		errc <- srv.ListenAndServe()
 	}()
 
@@ -37,7 +37,7 @@ func Serve(service, addr string, metrics *Metrics, mux *http.ServeMux) error {
 		}
 		return err
 	case sig := <-sigs:
-		log.Printf("%s shutting down: %s", service, sig)
+		slog.Info("shutting down", "service", service, "signal", sig)
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return srv.Shutdown(ctx)

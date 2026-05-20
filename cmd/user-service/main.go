@@ -2,17 +2,19 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
+	"minimall-lab/internal/user"
 )
 
 func main() {
 	cfg, err := kit.LoadConfig("configs/user-service.yml")
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("load config", "error", err)
+		return
 	}
 	logger := kit.InitLogger(cfg.Service.Name)
 	metrics := kit.NewMetrics(cfg.Service.Name)
@@ -39,6 +41,9 @@ func main() {
 		logger.Error("register service", "error", err)
 		return
 	}
+
+	handler := user.NewHandler(user.NewService(user.NewMySQLRepository(db)))
+
 	go func() {
 		mux := http.NewServeMux()
 		if err := kit.Serve(cfg.Service.Name, cfg.HTTP.Addr, metrics, mux); err != nil {
@@ -46,27 +51,11 @@ func main() {
 			cancel()
 		}
 	}()
-	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, metrics, func(server *grpc.Server) {
+
+	err = kit.ServeGRPC(ctx, cfg.Service.Name, cfg.GRPC.Addr, func(server *grpc.Server) {
 		kit.RegisterStructService(server, "user-service", map[string]kit.StructHandler{
-			"CreateUser": func(ctx context.Context, in map[string]any) (map[string]any, error) {
-				userID, nickname := kit.String(in["userID"]), kit.String(in["nickname"])
-				_, err := db.Exec(`INSERT INTO users(user_id, nickname) VALUES(?, ?)
-					ON DUPLICATE KEY UPDATE nickname = VALUES(nickname)`, userID, nickname)
-				if err != nil {
-					return nil, err
-				}
-				metrics.Inc("minimall_users_created_total")
-				logger.Info("user upserted", "trace_id", kit.TraceID(ctx), "user_id", userID)
-				return map[string]any{"userID": userID, "nickname": nickname}, nil
-			},
-			"GetUser": func(ctx context.Context, in map[string]any) (map[string]any, error) {
-				userID := kit.String(in["userID"])
-				var nickname string
-				if err := db.QueryRow(`SELECT nickname FROM users WHERE user_id = ?`, userID).Scan(&nickname); err != nil {
-					return nil, err
-				}
-				return map[string]any{"userID": userID, "nickname": nickname}, nil
-			},
+			"CreateUser": handler.CreateUser,
+			"GetUser":    handler.GetUser,
 		})
 	})
 	if err != nil {

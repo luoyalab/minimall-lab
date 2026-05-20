@@ -3,11 +3,19 @@ package kit
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
+	"runtime/debug"
+	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/structpb"
+
+	"minimall-lab/internal/kit/errors"
 )
 
 type StructHandler func(context.Context, map[string]any) (map[string]any, error)
@@ -58,6 +66,35 @@ func RegisterStructService(server *grpc.Server, service string, methods map[stri
 	server.RegisterService(&desc, nil)
 }
 
+// ServerInterceptors returns a chained unary interceptor for gRPC servers.
+func ServerInterceptors(service string) grpc.UnaryServerInterceptor {
+	trace := UnaryTraceServerInterceptor(service)
+	errConv := errors.UnaryServerErrorInterceptor()
+	logging := UnaryServerLoggingInterceptor(service)
+	recovery := UnaryPanicRecoveryInterceptor()
+	return chainInterceptors(recovery, trace, logging, errConv)
+}
+
+// ClientInterceptors returns a chained unary interceptor for gRPC clients.
+func ClientInterceptors() grpc.UnaryClientInterceptor {
+	return errors.UnaryClientErrorInterceptor()
+}
+
+func chainInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		build := func(i int, next grpc.UnaryHandler) grpc.UnaryHandler {
+			return func(ctx context.Context, req any) (any, error) {
+				return interceptors[i](ctx, req, info, next)
+			}
+		}
+		chain := handler
+		for i := len(interceptors) - 1; i >= 0; i-- {
+			chain = build(i, chain)
+		}
+		return chain(ctx, req)
+	}
+}
+
 func UnaryTraceServerInterceptor(service string) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		traceID := ""
@@ -74,12 +111,55 @@ func UnaryTraceServerInterceptor(service string) grpc.UnaryServerInterceptor {
 	}
 }
 
-func ServeGRPC(ctx context.Context, service, addr string, metrics *Metrics, register func(*grpc.Server)) error {
+func UnaryServerLoggingInterceptor(service string) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		start := time.Now()
+		resp, err := handler(ctx, req)
+		duration := time.Since(start)
+		code := codes.OK
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				code = st.Code()
+			} else {
+				code = codes.Internal
+			}
+		}
+		level := slog.LevelInfo
+		if err != nil {
+			level = slog.LevelError
+		}
+		slog.Default().LogAttrs(ctx, level, "grpc request",
+			slog.String("method", info.FullMethod),
+			slog.String("service", service),
+			slog.Duration("duration", duration),
+			slog.String("code", code.String()),
+		)
+		return resp, err
+	}
+}
+
+func UnaryPanicRecoveryInterceptor() grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Default().Error("grpc panic recovered",
+					"method", info.FullMethod,
+					"panic", r,
+					"stack", string(debug.Stack()),
+				)
+				err = status.Error(codes.Internal, "internal server error")
+			}
+		}()
+		return handler(ctx, req)
+	}
+}
+
+func ServeGRPC(ctx context.Context, service, addr string, register func(*grpc.Server)) error {
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
-	server := grpc.NewServer(grpc.UnaryInterceptor(UnaryTraceServerInterceptor(service)))
+	server := grpc.NewServer(grpc.UnaryInterceptor(ServerInterceptors(service)))
 	register(server)
 	errc := make(chan error, 1)
 	go func() {
@@ -107,7 +187,10 @@ func (c *GRPCClient) Call(ctx context.Context, service, method string, in map[st
 	if err != nil {
 		return nil, err
 	}
-	conn, err := grpc.DialContext(ctx, addr, grpc.WithInsecure())
+	conn, err := grpc.DialContext(ctx, addr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(ClientInterceptors()),
+	)
 	if err != nil {
 		return nil, err
 	}

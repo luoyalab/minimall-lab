@@ -2,18 +2,20 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"minimall-lab/internal/kit"
+	"minimall-lab/internal/kit/errors"
 )
 
 func main() {
 	cfg, err := kit.LoadConfig("configs/api-gateway.yml")
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("load config", "error", err)
+		return
 	}
 	logger := kit.InitLogger(cfg.Service.Name)
 	metrics := kit.NewMetrics(cfg.Service.Name)
@@ -100,8 +102,25 @@ func callJSON(client *kit.GRPCClient, service, method string) gin.HandlerFunc {
 
 func respond(c *gin.Context, out map[string]any, err error) {
 	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		code := http.StatusBadGateway
+		if ce, ok := err.(errors.CodeError); ok {
+			code = errorCodeToHTTP(ce.Code())
+		}
+		c.JSON(code, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, out)
+}
+
+func errorCodeToHTTP(c int) int {
+	switch {
+	case c >= 10001 && c <= 19999:
+		return http.StatusNotFound
+	case c >= 20001 && c <= 29999:
+		return http.StatusNotFound
+	case c >= 40001:
+		return http.StatusConflict
+	default:
+		return http.StatusInternalServerError
+	}
 }

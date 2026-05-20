@@ -2,76 +2,97 @@ package kit
 
 import (
 	"flag"
-	"os"
+	"fmt"
+	"strings"
 
-	"gopkg.in/yaml.v3"
+	"github.com/spf13/viper"
 )
 
 type Config struct {
-	Service   ServiceConfig   `yaml:"service"`
-	HTTP      HTTPConfig      `yaml:"http"`
-	GRPC      GRPCConfig      `yaml:"grpc"`
-	Etcd      EtcdConfig      `yaml:"etcd"`
-	MySQL     MySQLConfig     `yaml:"mysql"`
-	NATS      NATSConfig      `yaml:"nats"`
-	Outbox    OutboxConfig    `yaml:"outbox"`
-	ReadModel ReadModelConfig `yaml:"readModel"`
+	Service   ServiceConfig   `mapstructure:"service"`
+	HTTP      HTTPConfig      `mapstructure:"http"`
+	GRPC      GRPCConfig      `mapstructure:"grpc"`
+	Etcd      EtcdConfig      `mapstructure:"etcd"`
+	MySQL     MySQLConfig     `mapstructure:"mysql"`
+	NATS      NATSConfig      `mapstructure:"nats"`
+	Outbox    OutboxConfig    `mapstructure:"outbox"`
+	ReadModel ReadModelConfig `mapstructure:"readModel"`
 }
 
 type ServiceConfig struct {
-	Name string `yaml:"name"`
+	Name string `mapstructure:"name"`
 }
 
 type HTTPConfig struct {
-	Addr      string `yaml:"addr"`
-	PublicURL string `yaml:"publicURL"`
+	Addr      string `mapstructure:"addr"`
+	PublicURL string `mapstructure:"publicURL"`
 }
 
 type GRPCConfig struct {
-	Addr      string `yaml:"addr"`
-	PublicURL string `yaml:"publicURL"`
+	Addr      string `mapstructure:"addr"`
+	PublicURL string `mapstructure:"publicURL"`
 }
 
 type EtcdConfig struct {
-	Endpoints []string `yaml:"endpoints"`
-	TTL       int64    `yaml:"ttl"`
+	Endpoints []string `mapstructure:"endpoints"`
+	TTL       int64    `mapstructure:"ttl"`
 }
 
 type MySQLConfig struct {
-	UserDSN      string `yaml:"userDSN"`
-	ProductDSN   string `yaml:"productDSN"`
-	InventoryDSN string `yaml:"inventoryDSN"`
-	OrderDSN     string `yaml:"orderDSN"`
-	PaymentDSN   string `yaml:"paymentDSN"`
-	ReadDSN      string `yaml:"readDSN"`
+	UserDSN      string `mapstructure:"userDSN"`
+	ProductDSN   string `mapstructure:"productDSN"`
+	InventoryDSN string `mapstructure:"inventoryDSN"`
+	OrderDSN     string `mapstructure:"orderDSN"`
+	PaymentDSN   string `mapstructure:"paymentDSN"`
+	ReadDSN      string `mapstructure:"readDSN"`
 }
 
 type NATSConfig struct {
-	URL string `yaml:"url"`
+	URL string `mapstructure:"url"`
 }
 
 type OutboxConfig struct {
-	Enabled bool `yaml:"enabled"`
+	Enabled bool `mapstructure:"enabled"`
 }
 
 type ReadModelConfig struct {
-	Enabled bool `yaml:"enabled"`
+	Enabled bool `mapstructure:"enabled"`
 }
 
 func LoadConfig(defaultPath string) (Config, error) {
 	var path string
-	flag.StringVar(&path, "c", defaultPath, "config file")
+	flag.StringVar(&path, "c", defaultPath, "config file path")
 	flag.Parse()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return Config{}, err
+
+	v := viper.New()
+	v.SetConfigFile(path)
+	v.SetEnvPrefix("MINIMALL")
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	v.AutomaticEnv()
+
+	if err := v.ReadInConfig(); err != nil {
+		return Config{}, fmt.Errorf("read config %s: %w", path, err)
 	}
+
 	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return Config{}, err
+	if err := v.Unmarshal(&cfg); err != nil {
+		return Config{}, fmt.Errorf("unmarshal config: %w", err)
 	}
+
 	if cfg.Etcd.TTL == 0 {
 		cfg.Etcd.TTL = 10
 	}
+
+	if err := cfg.Validate(); err != nil {
+		return Config{}, err
+	}
+
 	return cfg, nil
+}
+
+func (c Config) Validate() error {
+	if c.Service.Name == "" {
+		return fmt.Errorf("service.name is required")
+	}
+	return nil
 }
