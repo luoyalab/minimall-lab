@@ -72,7 +72,8 @@ func ServerInterceptors(service string) grpc.UnaryServerInterceptor {
 	errConv := errors.UnaryServerErrorInterceptor()
 	logging := UnaryServerLoggingInterceptor(service)
 	recovery := UnaryPanicRecoveryInterceptor()
-	return chainInterceptors(recovery, trace, logging, errConv)
+	ratelimit := UnaryRateLimitInterceptor(100, 200)
+	return chainInterceptors(recovery, ratelimit, trace, logging, errConv)
 }
 
 // ClientInterceptors returns a chained unary interceptor for gRPC clients.
@@ -176,36 +177,51 @@ func ServeGRPC(ctx context.Context, service, addr string, register func(*grpc.Se
 
 type GRPCClient struct {
 	discovery *EtcdDiscovery
+	breaker   *CircuitBreaker
 }
 
 func NewGRPCClient(discovery *EtcdDiscovery) *GRPCClient {
-	return &GRPCClient{discovery: discovery}
+	return &GRPCClient{
+		discovery: discovery,
+		breaker:   NewCircuitBreaker(),
+	}
 }
 
 func (c *GRPCClient) Call(ctx context.Context, service, method string, in map[string]any) (map[string]any, error) {
-	addr, err := c.discovery.Resolve(ctx, service)
+	type callResult struct {
+		out map[string]any
+		err error
+	}
+	result, err := c.breaker.Execute(service, func() (any, error) {
+		addr, err := c.discovery.Resolve(ctx, service)
+		if err != nil {
+			return callResult{}, err
+		}
+		conn, err := grpc.DialContext(ctx, addr,
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
+			grpc.WithUnaryInterceptor(ClientInterceptors()),
+		)
+		if err != nil {
+			return callResult{}, err
+		}
+		defer conn.Close()
+		req, err := MapToStruct(in)
+		if err != nil {
+			return callResult{}, err
+		}
+		if tid := TraceID(ctx); tid != "" {
+			ctx = metadata.AppendToOutgoingContext(ctx, "x-trace-id", tid)
+		}
+		var out structpb.Struct
+		fullMethod := fmt.Sprintf("/minimall.%s/%s", service, method)
+		if err := conn.Invoke(ctx, fullMethod, req, &out); err != nil {
+			return callResult{}, err
+		}
+		return callResult{out: StructToMap(&out)}, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	conn, err := grpc.DialContext(ctx, addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithUnaryInterceptor(ClientInterceptors()),
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer conn.Close()
-	req, err := MapToStruct(in)
-	if err != nil {
-		return nil, err
-	}
-	if tid := TraceID(ctx); tid != "" {
-		ctx = metadata.AppendToOutgoingContext(ctx, "x-trace-id", tid)
-	}
-	var out structpb.Struct
-	fullMethod := fmt.Sprintf("/minimall.%s/%s", service, method)
-	if err := conn.Invoke(ctx, fullMethod, req, &out); err != nil {
-		return nil, err
-	}
-	return StructToMap(&out), nil
+	r := result.(callResult)
+	return r.out, r.err
 }

@@ -1,55 +1,65 @@
 package kit
 
 import (
-	"fmt"
 	"net/http"
-	"sort"
-	"strings"
-	"sync"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 type Metrics struct {
-	service  string
-	mu       sync.Mutex
-	counters map[string]int64
+	service         string
+	requestsTotal   prometheus.Counter
+	registry        *prometheus.Registry
+	counters        map[string]prometheus.Counter
 }
 
 func NewMetrics(service string) *Metrics {
-	return &Metrics{service: service, counters: make(map[string]int64)}
+	reg := prometheus.NewRegistry()
+	requestsTotal := prometheus.NewCounter(prometheus.CounterOpts{
+		Name:        "minimall_requests_total",
+		Help:        "Total number of HTTP requests.",
+		ConstLabels: prometheus.Labels{"service": service},
+	})
+	reg.MustRegister(requestsTotal)
+	return &Metrics{
+		service:       service,
+		requestsTotal: requestsTotal,
+		registry:      reg,
+		counters:      make(map[string]prometheus.Counter),
+	}
 }
 
 func (m *Metrics) Inc(name string) {
 	m.Add(name, 1)
 }
 
-func (m *Metrics) Add(name string, delta int64) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.counters[name] += delta
+func (m *Metrics) Add(name string, delta float64) {
+	counter, ok := m.counters[name]
+	if !ok {
+		counter = prometheus.NewCounter(prometheus.CounterOpts{
+			Name:        name,
+			Help:        "Auto-registered counter for " + name,
+			ConstLabels: prometheus.Labels{"service": m.service},
+		})
+		m.registry.MustRegister(counter)
+		m.counters[name] = counter
+	}
+	counter.Add(delta)
 }
 
 func (m *Metrics) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/metrics" && r.URL.Path != "/healthz" {
-			m.Inc("minimall_requests_total")
+			m.requestsTotal.Inc()
 		}
 		next.ServeHTTP(w, r)
 	})
 }
 
 func (m *Metrics) Handler() http.HandlerFunc {
+	h := promhttp.HandlerFor(m.registry, promhttp.HandlerOpts{})
 	return func(w http.ResponseWriter, r *http.Request) {
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-		keys := make([]string, 0, len(m.counters))
-		for k := range m.counters {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			name := strings.TrimSpace(k)
-			_, _ = fmt.Fprintf(w, "%s{service=%q} %d\n", name, m.service, m.counters[k])
-		}
+		h.ServeHTTP(w, r)
 	}
 }
