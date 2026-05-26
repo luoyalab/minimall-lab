@@ -43,18 +43,33 @@ func (b *EventBus) Close() {
 	}
 }
 
-func (b *EventBus) Publish(subject string, event Event) error {
-	event.Topic = subject
-	data, err := json.Marshal(event)
+func (b *EventBus) Ready() error {
+	if b == nil || b.conn == nil {
+		return fmt.Errorf("nats: connection is not initialized")
+	}
+	if !b.conn.IsConnected() {
+		return fmt.Errorf("nats: connection is not ready")
+	}
+	return nil
+}
+
+func (b *EventBus) Publish(subject string, msg BusMessage) error {
+	if b == nil || b.conn == nil {
+		return fmt.Errorf("nats: connection is not initialized")
+	}
+	data, err := json.Marshal(msg)
 	if err != nil {
 		return err
 	}
-	return b.conn.Publish(subject, data)
+	if err := b.conn.Publish(subject, data); err != nil {
+		return err
+	}
+	return b.conn.FlushTimeout(2 * time.Second)
 }
 
-func (b *EventBus) Subscribe(subject, queue string, handler func(Event)) error {
+func (b *EventBus) Subscribe(subject, queue string, handler func(BusMessage)) error {
 	_, err := b.conn.QueueSubscribe(subject, queue, func(msg *nats.Msg) {
-		var event Event
+		var event BusMessage
 		if err := json.Unmarshal(msg.Data, &event); err != nil {
 			slog.Warn("drop invalid event", "subject", subject, "error", err)
 			return

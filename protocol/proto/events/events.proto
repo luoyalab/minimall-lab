@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package minimall.v1;
+
+option go_package = "minimall-protocol/gen/go/pb;pb";
+
+// Async integration contracts (NATS / outbox). Not RPC services.
+
+message OrderCreatedEvent {
+  string order_id = 1;
+  string user_id = 2;
+  int64 amount = 3;
+  string status = 4;
+}
+
+message PaymentCreatedEvent {
+  string payment_id = 1;
+  string order_id = 2;
+  int64 amount = 3;
+  string status = 4;
+}
+
+message PaymentSucceededEvent {
+  string payment_id = 1;
+  string order_id = 2;
+  int64 amount = 3;
+  string status = 4;
+}

@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/payment"
 	"minimall-lab/migrations"
@@ -22,13 +23,9 @@ func main() {
 	}
 	defer app.Close()
 
+	svc := payment.NewService(payment.NewMySQLRepository(app.DB))
 	if err := app.Serve(func(s *grpc.Server) {
-		h := payment.NewHandler(payment.NewService(payment.NewMySQLRepository(app.DB), app.Bus))
-		kit.RegisterMapService(s, kit.ServicePayment, map[string]kit.StructHandler{
-			"CreatePayment": h.CreatePayment,
-			"PayOrder":      h.PayOrder,
-			"GetPayment":    h.GetPayment,
-		})
+		pb.RegisterPaymentServiceServer(s, payment.NewGRPCServer(svc))
 	}); err != nil {
 		slog.Error("serve", "error", err)
 	}

@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/user"
 	"minimall-lab/migrations"
@@ -22,12 +23,9 @@ func main() {
 	}
 	defer app.Close()
 
+	svc := user.NewService(user.NewMySQLRepository(app.DB))
 	if err := app.Serve(func(s *grpc.Server) {
-		h := user.NewHandler(user.NewService(user.NewMySQLRepository(app.DB)))
-		kit.RegisterMapService(s, kit.ServiceUser, map[string]kit.StructHandler{
-			"CreateUser": h.CreateUser,
-			"GetUser":    h.GetUser,
-		})
+		pb.RegisterUserServiceServer(s, user.NewGRPCServer(svc))
 	}); err != nil {
 		slog.Error("serve", "error", err)
 	}

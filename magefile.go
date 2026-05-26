@@ -20,8 +20,11 @@ var services = []string{
 }
 
 func Build() error {
+	if err := os.MkdirAll("bin", 0o755); err != nil {
+		return err
+	}
 	for _, service := range services {
-		if err := run("go", "build", "./cmd/"+service); err != nil {
+		if err := run("go", "build", "-o", "bin/"+service, "./cmd/"+service); err != nil {
 			return err
 		}
 	}
@@ -37,11 +40,11 @@ func Tidy() error {
 }
 
 func Up() error {
-	return run("docker", "compose", "up", "--build")
+	return run("docker", "compose", "up", "--build", "--remove-orphans")
 }
 
 func Down() error {
-	return run("docker", "compose", "down", "-v")
+	return run("docker", "compose", "down", "-v", "--remove-orphans")
 }
 
 func Logs() error {
@@ -51,6 +54,7 @@ func Logs() error {
 func Proto() {
 	files := []string{
 		"protocol/proto/common/common.proto",
+		"protocol/proto/events/events.proto",
 		"protocol/proto/user/user.proto",
 		"protocol/proto/product/product.proto",
 		"protocol/proto/inventory/inventory.proto",

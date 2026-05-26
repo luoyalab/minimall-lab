@@ -4,8 +4,10 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/order"
+	"minimall-lab/internal/order/client"
 	"minimall-lab/migrations"
 )
 
@@ -22,21 +24,30 @@ func main() {
 	}
 	defer app.Close()
 
-	repo := order.NewMySQLRepository(app.DB)
-	svc := order.NewService(repo,
-		order.NewUserClient(app.Client),
-		order.NewProductClient(app.Client),
-		order.NewInventoryClient(app.Client),
-		order.NewPaymentClient(app.Client),
-		app.Bus,
-	)
+	users, err := client.NewUser(app.RPC)
+	if err != nil {
+		slog.Error("user client", "error", err)
+		return
+	}
+	products, err := client.NewProduct(app.RPC)
+	if err != nil {
+		slog.Error("product client", "error", err)
+		return
+	}
+	inventory, err := client.NewInventory(app.RPC)
+	if err != nil {
+		slog.Error("inventory client", "error", err)
+		return
+	}
+	payments, err := client.NewPayment(app.RPC)
+	if err != nil {
+		slog.Error("payment client", "error", err)
+		return
+	}
 
+	svc := order.NewService(order.NewMySQLRepository(app.DB), users, products, inventory, payments)
 	if err := app.Serve(func(s *grpc.Server) {
-		h := order.NewHandler(svc)
-		kit.RegisterMapService(s, kit.ServiceOrder, map[string]kit.StructHandler{
-			"CreateOrder": h.CreateOrder,
-			"GetOrder":    h.GetOrder,
-		})
+		pb.RegisterOrderServiceServer(s, order.NewGRPCServer(svc))
 	}); err != nil {
 		slog.Error("serve", "error", err)
 	}

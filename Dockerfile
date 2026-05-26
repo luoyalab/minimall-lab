@@ -1,6 +1,7 @@
 FROM golang:1.23-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum* ./
+COPY protocol/go.mod protocol/go.sum* ./protocol/
 RUN go mod download
 COPY . .
 ARG TARGET

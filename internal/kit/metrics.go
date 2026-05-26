@@ -2,6 +2,7 @@ package kit
 
 import (
 	"net/http"
+	"sync"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -11,6 +12,7 @@ type Metrics struct {
 	service       string
 	requestsTotal prometheus.Counter
 	registry      *prometheus.Registry
+	mu            sync.Mutex
 	counters      map[string]prometheus.Counter
 }
 
@@ -35,6 +37,12 @@ func (m *Metrics) Inc(name string) {
 }
 
 func (m *Metrics) Add(name string, delta float64) {
+	if name == "minimall_requests_total" {
+		m.requestsTotal.Add(delta)
+		return
+	}
+
+	m.mu.Lock()
 	counter, ok := m.counters[name]
 	if !ok {
 		counter = prometheus.NewCounter(prometheus.CounterOpts{
@@ -45,12 +53,13 @@ func (m *Metrics) Add(name string, delta float64) {
 		m.registry.MustRegister(counter)
 		m.counters[name] = counter
 	}
+	m.mu.Unlock()
 	counter.Add(delta)
 }
 
 func (m *Metrics) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/metrics" && r.URL.Path != "/healthz" {
+		if r.URL.Path != "/metrics" && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
 			m.requestsTotal.Inc()
 		}
 		next.ServeHTTP(w, r)

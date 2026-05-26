@@ -1,0 +1,79 @@
+package client
+
+import (
+	"context"
+
+	"minimall-lab/internal/kit"
+	pb "minimall-protocol/gen/go/pb"
+)
+
+type User struct {
+	users pb.UserServiceClient
+}
+
+func NewUser(pool *kit.RPCPool) (User, error) {
+	conn, err := pool.Conn(context.Background(), kit.ServiceUser)
+	if err != nil {
+		return User{}, err
+	}
+	return User{users: pb.NewUserServiceClient(conn)}, nil
+}
+
+func (c User) GetUser(ctx context.Context, userID string) error {
+	_, err := c.users.GetUser(ctx, &pb.GetUserRequest{UserId: userID})
+	return err
+}
+
+type Product struct {
+	products pb.ProductServiceClient
+}
+
+func NewProduct(pool *kit.RPCPool) (Product, error) {
+	conn, err := pool.Conn(context.Background(), kit.ServiceProduct)
+	if err != nil {
+		return Product{}, err
+	}
+	return Product{products: pb.NewProductServiceClient(conn)}, nil
+}
+
+func (c Product) GetProduct(ctx context.Context, productID string) (*pb.Product, error) {
+	return c.products.GetProduct(ctx, &pb.GetProductRequest{ProductId: productID})
+}
+
+type Inventory struct {
+	stock pb.InventoryServiceClient
+}
+
+func NewInventory(pool *kit.RPCPool) (Inventory, error) {
+	conn, err := pool.Conn(context.Background(), kit.ServiceInventory)
+	if err != nil {
+		return Inventory{}, err
+	}
+	return Inventory{stock: pb.NewInventoryServiceClient(conn)}, nil
+}
+
+func (c Inventory) DeductStock(ctx context.Context, productID string, quantity int32) error {
+	_, err := c.stock.DeductStock(ctx, &pb.StockMutationRequest{ProductId: productID, Quantity: quantity})
+	return err
+}
+
+func (c Inventory) RollbackStock(ctx context.Context, productID string, quantity int32) error {
+	_, err := c.stock.RollbackStock(ctx, &pb.StockMutationRequest{ProductId: productID, Quantity: quantity})
+	return err
+}
+
+type Payment struct {
+	payments pb.PaymentServiceClient
+}
+
+func NewPayment(pool *kit.RPCPool) (Payment, error) {
+	conn, err := pool.Conn(context.Background(), kit.ServicePayment)
+	if err != nil {
+		return Payment{}, err
+	}
+	return Payment{payments: pb.NewPaymentServiceClient(conn)}, nil
+}
+
+func (c Payment) CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error) {
+	return c.payments.CreatePayment(ctx, &pb.CreatePaymentRequest{OrderId: orderID, Amount: amount})
+}

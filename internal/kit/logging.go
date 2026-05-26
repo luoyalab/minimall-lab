@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+
+	"google.golang.org/grpc/metadata"
 )
 
 type traceKey struct{}
@@ -17,6 +19,15 @@ func WithTraceID(ctx context.Context, traceID string) context.Context {
 func TraceID(ctx context.Context) string {
 	if v, ok := ctx.Value(traceKey{}).(string); ok {
 		return v
+	}
+	return ""
+}
+
+func TraceIDFromIncoming(ctx context.Context) string {
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		if vals := md.Get("x-trace-id"); len(vals) > 0 {
+			return vals[0]
+		}
 	}
 	return ""
 }

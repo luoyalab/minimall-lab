@@ -4,7 +4,11 @@ import (
 	"context"
 	"log/slog"
 
+	"google.golang.org/protobuf/encoding/protojson"
+
+	"minimall-lab/internal/events"
 	"minimall-lab/internal/kit"
+	pb "minimall-protocol/gen/go/pb"
 )
 
 type Service struct {
@@ -18,33 +22,31 @@ func NewService(repo Repository, subscriber kit.EventSubscriber, logger *slog.Lo
 }
 
 func (s *Service) Start() error {
-	return s.subscriber.Subscribe(kit.SubjectOrderEvents, kit.ServiceAnalytics, func(event kit.Event) {
+	return s.subscriber.Subscribe(events.SubjectOrderEvents, kit.ServiceAnalytics, func(msg kit.BusMessage) {
 		ctx := context.Background()
-		switch event.Type {
-		case kit.EventTypeOrderCreated:
-			if err := s.repo.UpsertReadModel(ctx,
-				kit.String(event.Payload["orderID"]),
-				kit.String(event.Payload["userID"]),
-				kit.String(event.Payload["status"]),
-				kit.Int64(event.Payload["amount"]),
-			); err != nil {
+		switch msg.Type {
+		case events.TypeOrderCreated:
+			var e pb.OrderCreatedEvent
+			if err := protojson.Unmarshal(msg.Payload, &e); err != nil {
+				s.logger.Warn("decode order created event", "error", err)
+				return
+			}
+			if err := s.repo.UpsertReadModel(ctx, e.OrderId, e.UserId, e.Status, e.Amount); err != nil {
 				s.logger.Warn("update read model failed", "error", err)
 			}
-		case kit.EventTypePaymentSucceeded:
-			if err := s.repo.UpdatePaymentStatus(ctx,
-				kit.String(event.Payload["orderID"]),
-				kit.String(event.Payload["paymentID"]),
-			); err != nil {
+		case events.TypePaymentSucceeded:
+			var e pb.PaymentSucceededEvent
+			if err := protojson.Unmarshal(msg.Payload, &e); err != nil {
+				s.logger.Warn("decode payment succeeded event", "error", err)
+				return
+			}
+			if err := s.repo.UpdatePaymentStatus(ctx, e.OrderId, e.PaymentId); err != nil {
 				s.logger.Warn("mark paid read model failed", "error", err)
 			}
 		}
 	})
 }
 
-func (s *Service) Overview(ctx context.Context) (map[string]any, error) {
-	total, paid, revenue, err := s.repo.Overview(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"totalOrders": total, "paidOrders": paid, "revenue": revenue}, nil
+func (s *Service) Overview(ctx context.Context) (int64, int64, int64, error) {
+	return s.repo.Overview(ctx)
 }

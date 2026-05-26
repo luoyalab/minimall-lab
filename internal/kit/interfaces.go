@@ -1,22 +1,13 @@
 package kit
 
-import "context"
-
-// EventPublisher is the interface for publishing domain events.
+// EventPublisher publishes integration messages to the message bus.
 type EventPublisher interface {
-	Publish(subject string, event Event) error
+	Publish(subject string, msg BusMessage) error
 }
 
-// EventSubscriber is the interface for subscribing to domain events.
+// EventSubscriber consumes integration messages from the message bus.
 type EventSubscriber interface {
-	Subscribe(subject, queue string, handler func(Event)) error
+	Subscribe(subject, queue string, handler func(BusMessage)) error
 }
 
-// ServiceClient abstracts inter-service gRPC calls.
-type ServiceClient interface {
-	Call(ctx context.Context, service, method string, in map[string]any) (map[string]any, error)
-}
-
-// ensure implementations
 var _ EventPublisher = (*EventBus)(nil)
-var _ ServiceClient = (*GRPCClient)(nil)

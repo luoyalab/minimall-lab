@@ -6,6 +6,9 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"google.golang.org/grpc"
 )
@@ -17,7 +20,7 @@ type App struct {
 	DB        *sql.DB
 	Discovery *EtcdDiscovery
 	Bus       *EventBus
-	Client    ServiceClient
+	RPC       *RPCPool
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -39,7 +42,7 @@ func Bootstrap(opts AppOptions) (*App, error) {
 	logger := InitLogger(cfg.Service.Name)
 	metrics := NewMetrics(cfg.Service.Name)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	app := &App{
 		Config:  cfg,
@@ -83,7 +86,7 @@ func Bootstrap(opts AppOptions) (*App, error) {
 			return nil, err
 		}
 		app.Discovery = discovery
-		app.Client = NewGRPCClient(discovery)
+		app.RPC = NewRPCPool(discovery)
 	}
 
 	// NATS
@@ -120,7 +123,9 @@ func (a *App) Serve(register func(*grpc.Server)) error {
 	}
 
 	go func() {
-		if err := Serve(a.Config.Service.Name, a.Config.HTTP.Addr, a.Metrics, http.NewServeMux()); err != nil {
+		mux := http.NewServeMux()
+		RegisterHealthHandlers(mux, a.Config.Service.Name, a.Metrics, a.ReadinessStatus)
+		if err := ServeHTTP(a.ctx, a.Config.Service.Name, a.Config.HTTP.Addr, a.Metrics, mux); err != nil && err != context.Canceled {
 			a.Logger.Error("http server stopped", "error", err)
 			a.cancel()
 		}
@@ -139,6 +144,28 @@ func (a *App) Serve(register func(*grpc.Server)) error {
 
 func (a *App) Context() context.Context { return a.ctx }
 
+func (a *App) ReadinessStatus(ctx context.Context) map[string]error {
+	checks := make(map[string]error)
+	if a.DB != nil {
+		checks["mysql"] = a.DB.PingContext(ctx)
+	}
+	if len(a.Config.Etcd.Endpoints) > 0 {
+		if a.Discovery == nil {
+			checks["etcd"] = dependencyMissing("etcd")
+		} else {
+			checks["etcd"] = a.Discovery.Ready(ctx)
+		}
+	}
+	if a.Config.NATS.URL != "" {
+		if a.Bus == nil {
+			checks["nats"] = dependencyMissing("nats")
+		} else {
+			checks["nats"] = a.Bus.Ready()
+		}
+	}
+	return checks
+}
+
 func (a *App) Close() {
 	a.cancel()
 	a.cleanup()
@@ -147,6 +174,9 @@ func (a *App) Close() {
 func (a *App) cleanup() {
 	if a.Bus != nil {
 		a.Bus.Close()
+	}
+	if a.RPC != nil {
+		_ = a.RPC.Close()
 	}
 	if a.Discovery != nil {
 		a.Discovery.Close()

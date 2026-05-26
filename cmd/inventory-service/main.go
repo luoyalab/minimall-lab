@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/inventory"
 	"minimall-lab/internal/kit"
 	"minimall-lab/migrations"
@@ -22,14 +23,9 @@ func main() {
 	}
 	defer app.Close()
 
+	svc := inventory.NewService(inventory.NewMySQLRepository(app.DB))
 	if err := app.Serve(func(s *grpc.Server) {
-		h := inventory.NewHandler(inventory.NewService(inventory.NewMySQLRepository(app.DB)))
-		kit.RegisterMapService(s, kit.ServiceInventory, map[string]kit.StructHandler{
-			"SetStock":      h.SetStock,
-			"GetStock":      h.GetStock,
-			"DeductStock":   h.DeductStock,
-			"RollbackStock": h.RollbackStock,
-		})
+		pb.RegisterInventoryServiceServer(s, inventory.NewGRPCServer(svc))
 	}); err != nil {
 		slog.Error("serve", "error", err)
 	}

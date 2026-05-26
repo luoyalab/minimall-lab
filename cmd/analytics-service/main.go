@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/analytics"
 	"minimall-lab/internal/kit"
 	"minimall-lab/migrations"
@@ -24,15 +25,12 @@ func main() {
 
 	svc := analytics.NewService(analytics.NewMySQLRepository(app.DB), app.Bus, app.Logger)
 	if err := svc.Start(); err != nil {
-		app.Logger.Error("subscribe nats", "error", err)
+		slog.Error("analytics consumer", "error", err)
 		return
 	}
 
 	if err := app.Serve(func(s *grpc.Server) {
-		h := analytics.NewHandler(svc)
-		kit.RegisterMapService(s, kit.ServiceAnalytics, map[string]kit.StructHandler{
-			"Overview": h.Overview,
-		})
+		pb.RegisterAnalyticsServiceServer(s, analytics.NewGRPCServer(svc))
 	}); err != nil {
 		slog.Error("serve", "error", err)
 	}

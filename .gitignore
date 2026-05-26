@@ -1,13 +1,5 @@
 # Compiled binaries
-/user-service
-/product-service
-/inventory-service
-/order-service
-/payment-service
-/notification-service
-/analytics-service
-/api-gateway
-/registry-service
+/bin/
 
 # IDE
 .idea/

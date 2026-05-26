@@ -3,7 +3,6 @@ package payment
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 
 	"minimall-lab/internal/kit"
 )
@@ -12,7 +11,7 @@ type mysqlRepo struct{ db *sql.DB }
 
 func NewMySQLRepository(db *sql.DB) Repository { return &mysqlRepo{db: db} }
 
-func (r *mysqlRepo) CreatePayment(ctx context.Context, p kit.Payment, event kit.Event) error {
+func (r *mysqlRepo) CreatePayment(ctx context.Context, p Payment, outbox kit.OutboxMessage) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -22,42 +21,45 @@ func (r *mysqlRepo) CreatePayment(ctx context.Context, p kit.Payment, event kit.
 		_ = tx.Rollback()
 		return err
 	}
-	payload, _ := json.Marshal(event.Payload)
 	if _, err := tx.Exec(`INSERT INTO outbox_events(subject, event_type, payload) VALUES(?, ?, ?)`,
-		event.Topic, event.Type, string(payload)); err != nil {
+		outbox.Subject, outbox.EventType, string(outbox.Payload)); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
 	return tx.Commit()
 }
 
-func (r *mysqlRepo) PayOrder(ctx context.Context, orderID string, event kit.Event) (kit.Payment, error) {
+func (r *mysqlRepo) PayOrder(ctx context.Context, orderID string) (Payment, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
-		return kit.Payment{}, err
+		return Payment{}, err
 	}
-	var p kit.Payment
+	var p Payment
 	if err := tx.QueryRow(`SELECT payment_id, order_id, amount FROM payments WHERE order_id = ? FOR UPDATE`, orderID).
 		Scan(&p.PaymentID, &p.OrderID, &p.Amount); err != nil {
 		_ = tx.Rollback()
-		return kit.Payment{}, err
+		return Payment{}, err
 	}
-	if _, err := tx.Exec(`UPDATE payments SET status = ? WHERE payment_id = ?`, "PAID", p.PaymentID); err != nil {
+	if _, err := tx.Exec(`UPDATE payments SET status = ? WHERE payment_id = ?`, StatusPaid, p.PaymentID); err != nil {
 		_ = tx.Rollback()
-		return kit.Payment{}, err
+		return Payment{}, err
 	}
-	payload, _ := json.Marshal(event.Payload)
+	p.Status = StatusPaid
+	outbox, err := outboxPaymentSucceeded(p)
+	if err != nil {
+		_ = tx.Rollback()
+		return Payment{}, err
+	}
 	if _, err := tx.Exec(`INSERT INTO outbox_events(subject, event_type, payload) VALUES(?, ?, ?)`,
-		event.Topic, event.Type, string(payload)); err != nil {
+		outbox.Subject, outbox.EventType, string(outbox.Payload)); err != nil {
 		_ = tx.Rollback()
-		return kit.Payment{}, err
+		return Payment{}, err
 	}
-	p.Status = "PAID"
 	return p, tx.Commit()
 }
 
-func (r *mysqlRepo) GetPayment(ctx context.Context, paymentID string) (kit.Payment, error) {
-	var p kit.Payment
+func (r *mysqlRepo) GetPayment(ctx context.Context, paymentID string) (Payment, error) {
+	var p Payment
 	p.PaymentID = paymentID
 	err := r.db.QueryRow(`SELECT order_id, amount, status FROM payments WHERE payment_id = ?`, paymentID).
 		Scan(&p.OrderID, &p.Amount, &p.Status)

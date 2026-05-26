@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 
 	"minimall-lab/internal/gateway"
@@ -21,9 +22,18 @@ func main() {
 		app.Logger.Warn("register gateway", "error", err)
 	}
 
-	r := gateway.SetupRouter(app.Client, app.Metrics)
+	clients, err := gateway.NewClients(app.Context(), app.RPC)
+	if err != nil {
+		slog.Error("grpc clients", "error", err)
+		return
+	}
+
+	r := gateway.SetupRouter(clients, app.Metrics, app.ReadinessStatus)
 	app.Logger.Info("api gateway listening", "addr", app.Config.HTTP.Addr)
-	if err := r.Run(app.Config.HTTP.Addr); err != nil {
+	if err := kit.ServeHTTP(app.Context(), app.Config.Service.Name, app.Config.HTTP.Addr, nil, r); err != nil {
+		if err == context.Canceled {
+			return
+		}
 		app.Logger.Error("api gateway stopped", "error", err)
 	}
 }

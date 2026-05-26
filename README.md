@@ -63,7 +63,7 @@ Client
 ## Run
 
 ```bash
-make up
+go run github.com/magefile/mage up
 ```
 
 API gateway:
@@ -75,7 +75,7 @@ http://localhost:18000
 Prometheus:
 
 ```text
-http://localhost:19090
+http://localhost:29090
 ```
 
 NATS monitoring:
@@ -87,7 +87,7 @@ http://localhost:8222
 etcd client port:
 
 ```text
-localhost:12379
+localhost:22379
 ```
 
 ## Smoke Test
@@ -111,15 +111,19 @@ curl http://localhost:18000/admin/overview
 ## Project Layout
 
 ```text
-cmd/                 service entrypoints
-internal/<domain>/   handlers, services, repositories
-internal/kit/        shared infrastructure primitives
-protocol/proto/      protobuf service contracts by domain
-protocol/gen/go/pb/  generated protobuf and gRPC code
-configs/             per-service configuration
-migrations/          per-database schema migrations
-deployments/         local infra configuration
-docs/                architecture and development docs
+cmd/                    service entrypoints (wire pb.Register*Server)
+internal/<domain>/      domain model, service, repository, grpc_server.go
+internal/order/client/  typed gRPC clients for orchestration
+internal/events/        async event subject/type contracts
+internal/gateway/       HTTP edge with typed pb clients
+internal/kit/           platform only (etcd, NATS, outbox, RPC pool, metrics)
+protocol/proto/         RPC + integration event protobuf contracts
+protocol/gen/go/pb/     generated gRPC code (minimall-protocol module)
+migrations/             per-database schema (single DDL source)
+configs/                per-service configuration
+deployments/            local infra configuration
+docs/                   architecture and development docs
+bin/                    local build output (gitignored)
 ```
 
 ## Database Ownership

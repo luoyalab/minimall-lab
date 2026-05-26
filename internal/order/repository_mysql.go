@@ -3,7 +3,6 @@ package order
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 
 	"minimall-lab/internal/kit"
 )
@@ -16,7 +15,7 @@ func NewMySQLRepository(db *sql.DB) Repository {
 	return &mysqlRepo{db: db}
 }
 
-func (r *mysqlRepo) CreateOrder(ctx context.Context, order kit.Order, items []kit.OrderItem, outboxEvent kit.Event) error {
+func (r *mysqlRepo) CreateOrder(ctx context.Context, order Order, items []OrderItem, outbox kit.OutboxMessage) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -33,17 +32,16 @@ func (r *mysqlRepo) CreateOrder(ctx context.Context, order kit.Order, items []ki
 			return err
 		}
 	}
-	payload, _ := json.Marshal(outboxEvent.Payload)
 	if _, err := tx.Exec(`INSERT INTO outbox_events(subject, event_type, payload) VALUES(?, ?, ?)`,
-		outboxEvent.Topic, outboxEvent.Type, string(payload)); err != nil {
+		outbox.Subject, outbox.EventType, string(outbox.Payload)); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
 	return tx.Commit()
 }
 
-func (r *mysqlRepo) GetOrder(ctx context.Context, orderID string) (kit.Order, []kit.OrderItem, error) {
-	var order kit.Order
+func (r *mysqlRepo) GetOrder(ctx context.Context, orderID string) (Order, []OrderItem, error) {
+	var order Order
 	if err := r.db.QueryRow(`SELECT order_id, user_id, amount, status FROM orders WHERE order_id = ?`, orderID).
 		Scan(&order.OrderID, &order.UserID, &order.Amount, &order.Status); err != nil {
 		return order, nil, err
@@ -53,9 +51,9 @@ func (r *mysqlRepo) GetOrder(ctx context.Context, orderID string) (kit.Order, []
 		return order, nil, err
 	}
 	defer rows.Close()
-	var items []kit.OrderItem
+	var items []OrderItem
 	for rows.Next() {
-		var item kit.OrderItem
+		var item OrderItem
 		if err := rows.Scan(&item.ProductID, &item.Quantity, &item.Price); err != nil {
 			return order, nil, err
 		}

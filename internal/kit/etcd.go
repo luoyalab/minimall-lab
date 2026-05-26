@@ -52,6 +52,17 @@ func (d *EtcdDiscovery) Close() error {
 	return d.client.Close()
 }
 
+func (d *EtcdDiscovery) Ready(ctx context.Context) error {
+	if d == nil || d.client == nil {
+		return fmt.Errorf("etcd client is not initialized")
+	}
+	if len(d.client.Endpoints()) == 0 {
+		return fmt.Errorf("etcd endpoints are not configured")
+	}
+	_, err := d.client.Status(ctx, d.client.Endpoints()[0])
+	return err
+}
+
 func (d *EtcdDiscovery) Register(ctx context.Context, name, address string) error {
 	lease, err := d.client.Grant(ctx, d.ttl)
 	if err != nil {
@@ -81,5 +92,6 @@ func (d *EtcdDiscovery) Resolve(ctx context.Context, name string) (string, error
 	if len(resp.Kvs) == 0 {
 		return "", fmt.Errorf("service %s not found", name)
 	}
-	return string(resp.Kvs[0].Value), nil
+	idx := int(time.Now().UnixNano() % int64(len(resp.Kvs)))
+	return string(resp.Kvs[idx].Value), nil
 }

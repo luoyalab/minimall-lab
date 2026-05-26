@@ -2,8 +2,6 @@ syntax = "proto3";
 
 package minimall.v1;
 
-import "payment/payment.proto";
-
 option go_package = "minimall-protocol/gen/go/pb;pb";
 
 message OrderItem {
@@ -12,13 +10,21 @@ message OrderItem {
   int64 price = 3;
 }
 
+// Payment snapshot returned by order orchestration (not payment-service import).
+message OrderPayment {
+  string payment_id = 1;
+  string order_id = 2;
+  int64 amount = 3;
+  string status = 4;
+}
+
 message Order {
   string order_id = 1;
   string user_id = 2;
   int64 amount = 3;
   string status = 4;
   repeated OrderItem items = 5;
-  Payment payment = 6;
+  OrderPayment payment = 6;
 }
 
 message CreateOrderRequest {

@@ -6,45 +6,43 @@ import (
 
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/kit/errors"
+	pb "minimall-protocol/gen/go/pb"
 )
 
-// Client interfaces for dependency inversion.
-type UserClient interface {
+type UserPort interface {
 	GetUser(ctx context.Context, userID string) error
 }
 
-type ProductClient interface {
-	GetProduct(ctx context.Context, productID string) (map[string]any, error)
+type ProductPort interface {
+	GetProduct(ctx context.Context, productID string) (*pb.Product, error)
 }
 
-type InventoryClient interface {
-	DeductStock(ctx context.Context, productID string, quantity int) error
-	RollbackStock(ctx context.Context, productID string, quantity int) error
+type InventoryPort interface {
+	DeductStock(ctx context.Context, productID string, quantity int32) error
+	RollbackStock(ctx context.Context, productID string, quantity int32) error
 }
 
-type PaymentClient interface {
-	CreatePayment(ctx context.Context, orderID string, amount int64) (map[string]any, error)
+type PaymentPort interface {
+	CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error)
 }
 
 type Service struct {
-	repo         Repository
-	userCli      UserClient
-	productCli   ProductClient
-	inventoryCli InventoryClient
-	paymentCli   PaymentClient
-	publisher    kit.EventPublisher
-	logger       *slog.Logger
+	repo      Repository
+	users     UserPort
+	products  ProductPort
+	inventory InventoryPort
+	payments  PaymentPort
+	logger    *slog.Logger
 }
 
-func NewService(repo Repository, userCli UserClient, productCli ProductClient, inventoryCli InventoryClient, paymentCli PaymentClient, publisher kit.EventPublisher) *Service {
+func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort) *Service {
 	return &Service{
-		repo:         repo,
-		userCli:      userCli,
-		productCli:   productCli,
-		inventoryCli: inventoryCli,
-		paymentCli:   paymentCli,
-		publisher:    publisher,
-		logger:       slog.Default(),
+		repo:      repo,
+		users:     users,
+		products:  products,
+		inventory: inventory,
+		payments:  payments,
+		logger:    slog.Default(),
 	}
 }
 
@@ -59,81 +57,73 @@ type OrderItemInput struct {
 }
 
 type CreateOrderResp struct {
-	OrderID string
-	UserID  string
-	Amount  int64
-	Status  string
-	Items   []kit.OrderItem
-	Payment map[string]any
+	Order   Order
+	Items   []OrderItem
+	Payment *pb.Payment
 }
 
 func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateOrderResp, error) {
-	if err := s.userCli.GetUser(ctx, req.UserID); err != nil {
+	if err := s.users.GetUser(ctx, req.UserID); err != nil {
 		return nil, errors.ErrUserNotFound.Wrap("user not found", "userID", req.UserID)
 	}
 
 	orderID := kit.NewID("ord")
 	var amount int64
-	var items []kit.OrderItem
+	var items []OrderItem
 	var deducted []OrderItemInput
 
 	for _, raw := range req.Items {
-		product, err := s.productCli.GetProduct(ctx, raw.ProductID)
+		product, err := s.products.GetProduct(ctx, raw.ProductID)
 		if err != nil {
 			s.rollback(ctx, deducted)
 			return nil, errors.ErrProductNotFound.Wrap("product not found", "productID", raw.ProductID)
 		}
-		if err := s.inventoryCli.DeductStock(ctx, raw.ProductID, raw.Quantity); err != nil {
+		if err := s.inventory.DeductStock(ctx, raw.ProductID, int32(raw.Quantity)); err != nil {
 			s.rollback(ctx, deducted)
 			return nil, errors.ErrInsufficientStock.Wrap("insufficient stock", "productID", raw.ProductID, "quantity", raw.Quantity)
 		}
-		price := kit.Int64(product["price"])
+		price := product.Price
 		amount += price * int64(raw.Quantity)
-		items = append(items, kit.OrderItem{ProductID: raw.ProductID, Quantity: raw.Quantity, Price: price})
+		items = append(items, OrderItem{ProductID: raw.ProductID, Quantity: raw.Quantity, Price: price})
 		deducted = append(deducted, raw)
 	}
 
-	order := kit.Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: kit.OrderStatusStockLocked}
-	event := kit.Event{
-		ID:    kit.NewID("evt"),
-		Topic: kit.SubjectOrderEvents,
-		Type:  kit.EventTypeOrderCreated,
-		Payload: map[string]any{
-			"orderID": orderID, "userID": req.UserID, "amount": amount, "status": kit.OrderStatusStockLocked,
-		},
+	order := Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: StatusStockLocked}
+	outbox, err := outboxOrderCreated(order)
+	if err != nil {
+		s.rollback(ctx, deducted)
+		return nil, err
 	}
-	if err := s.repo.CreateOrder(ctx, order, items, event); err != nil {
+	if err := s.repo.CreateOrder(ctx, order, items, outbox); err != nil {
 		s.rollback(ctx, deducted)
 		return nil, err
 	}
 
-	payment, err := s.paymentCli.CreatePayment(ctx, orderID, amount)
+	payment, err := s.payments.CreatePayment(ctx, orderID, amount)
 	if err != nil {
 		return nil, err
 	}
 
-	_ = s.repo.UpdateStatus(ctx, orderID, kit.OrderStatusPaymentPending)
+	_ = s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending)
+	order.Status = StatusPaymentPending
 
 	s.logger.LogAttrs(ctx, slog.LevelInfo, "order created",
 		slog.String("orderID", orderID), slog.String("userID", req.UserID), slog.Int64("amount", amount))
 
-	return &CreateOrderResp{
-		OrderID: orderID, UserID: req.UserID, Amount: amount,
-		Status: kit.OrderStatusPaymentPending, Items: items, Payment: payment,
-	}, nil
+	return &CreateOrderResp{Order: order, Items: items, Payment: payment}, nil
 }
 
-func (s *Service) GetOrder(ctx context.Context, orderID string) (kit.Order, []kit.OrderItem, error) {
+func (s *Service) GetOrder(ctx context.Context, orderID string) (Order, []OrderItem, error) {
 	order, items, err := s.repo.GetOrder(ctx, orderID)
 	if err != nil {
-		return kit.Order{}, nil, errors.ErrOrderNotFound.Wrap("order not found", "orderID", orderID)
+		return Order{}, nil, errors.ErrOrderNotFound.Wrap("order not found", "orderID", orderID)
 	}
 	return order, items, nil
 }
 
 func (s *Service) rollback(ctx context.Context, items []OrderItemInput) {
 	for _, item := range items {
-		if err := s.inventoryCli.RollbackStock(ctx, item.ProductID, item.Quantity); err != nil {
+		if err := s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity)); err != nil {
 			s.logger.Error("rollback failed", "error", err, "productID", item.ProductID)
 		}
 	}

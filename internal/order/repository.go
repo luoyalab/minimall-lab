@@ -7,7 +7,7 @@ import (
 )
 
 type Repository interface {
-	CreateOrder(ctx context.Context, order kit.Order, items []kit.OrderItem, outboxEvent kit.Event) error
-	GetOrder(ctx context.Context, orderID string) (kit.Order, []kit.OrderItem, error)
+	CreateOrder(ctx context.Context, order Order, items []OrderItem, outbox kit.OutboxMessage) error
+	GetOrder(ctx context.Context, orderID string) (Order, []OrderItem, error)
 	UpdateStatus(ctx context.Context, orderID, status string) error
 }
