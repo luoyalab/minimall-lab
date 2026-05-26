@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package minimall.v1;
+
+import "common/common.proto";
+
+option go_package = "minimall-protocol/gen/go/pb;pb";
+
+message OverviewResponse {
+  int64 total_orders = 1;
+  int64 paid_orders = 2;
+  int64 revenue = 3;
+}
+
+service AnalyticsService {
+  rpc Overview(Empty) returns (OverviewResponse);
+}

@@ -1,6 +1,6 @@
 # Database Migrations
 
-MiniMall Lab uses `pressly/goose` for DDL version management.
+MiniMall uses `pressly/goose` for DDL version management.
 
 Each RPC service owns exactly one logical database and exactly one migration directory:
 

@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package minimall.v1;
+
+option go_package = "minimall-protocol/gen/go/pb;pb";
+
+message User {
+  string user_id = 1;
+  string nickname = 2;
+}
+
+message CreateUserRequest {
+  string user_id = 1;
+  string nickname = 2;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+service UserService {
+  rpc CreateUser(CreateUserRequest) returns (User);
+  rpc GetUser(GetUserRequest) returns (User);
+}

@@ -1,6 +1,6 @@
 # Architecture
 
-MiniMall Lab is intentionally compact, but it uses production-oriented boundaries.
+MiniMall uses explicit service ownership, typed contracts, independent database schemas, and observable runtime boundaries.
 
 ## Runtime Topology
 
@@ -27,6 +27,18 @@ Client
 | notification-service | async notification side effects | none |
 
 Each service runs only its own `migrations/<db>` directory at startup. The `goose_db_version` table lives inside each service-owned database, so DDL version state is isolated by service boundary.
+
+## Protocol Boundary
+
+All gRPC contracts live in the standalone `protocol` Go module:
+
+```text
+protocol/proto/<domain>/*.proto
+  -> protocol/gen/go/pb
+  -> imported by api-gateway and RPC services
+```
+
+The service implementation module does not own generated transport code under `internal/`. This mirrors the production pattern where API contracts are versioned independently from service internals and can be consumed by SDKs, gateways, tests, and other services.
 
 ## Synchronous And Async Flow
 

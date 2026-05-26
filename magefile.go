@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 )
 
 var services = []string{
@@ -50,18 +49,26 @@ func Logs() error {
 }
 
 func Proto() {
-	_ = os.MkdirAll("internal/pb", 0o755)
-	if err := run("protoc",
-		"--go_out=.",
-		"--go_opt=paths=source_relative",
-		"--go-grpc_out=.",
-		"--go-grpc_opt=paths=source_relative",
-		"proto/minimall.proto",
-	); err != nil {
+	files := []string{
+		"protocol/proto/common/common.proto",
+		"protocol/proto/user/user.proto",
+		"protocol/proto/product/product.proto",
+		"protocol/proto/inventory/inventory.proto",
+		"protocol/proto/payment/payment.proto",
+		"protocol/proto/order/order.proto",
+		"protocol/proto/analytics/analytics.proto",
+	}
+	args := []string{
+		"-I", "protocol/proto",
+		"--go_out=protocol",
+		"--go_opt=module=minimall-protocol",
+		"--go-grpc_out=protocol",
+		"--go-grpc_opt=module=minimall-protocol",
+	}
+	args = append(args, files...)
+	if err := run("protoc", args...); err != nil {
 		panic(err)
 	}
-	mustRename("proto/minimall.pb.go", "internal/pb/minimall.pb.go")
-	mustRename("proto/minimall_grpc.pb.go", "internal/pb/minimall_grpc.pb.go")
 }
 
 func Migrations() {
@@ -74,12 +81,4 @@ func run(name string, args ...string) error {
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
 	return cmd.Run()
-}
-
-func mustRename(from, to string) {
-	_ = os.MkdirAll(filepath.Dir(to), 0o755)
-	_ = os.Remove(to)
-	if err := os.Rename(from, to); err != nil {
-		panic(err)
-	}
 }

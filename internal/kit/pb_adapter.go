@@ -5,12 +5,12 @@ import (
 	"fmt"
 
 	"google.golang.org/grpc"
-	"minimall-lab/internal/pb"
+	pb "minimall-protocol/gen/go/pb"
 )
 
 // RegisterMapService adapts the domain handlers to generated protobuf services.
 // The transport is strongly typed protobuf; the map boundary is kept only as a
-// local adapter so the business layer remains compact in this learning project.
+// local adapter while domain services keep their repository and use-case layers.
 func RegisterMapService(server *grpc.Server, service string, methods map[string]StructHandler) {
 	switch service {
 	case ServiceUser:

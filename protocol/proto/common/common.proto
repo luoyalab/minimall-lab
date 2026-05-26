@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package minimall.v1;
+
+option go_package = "minimall-protocol/gen/go/pb;pb";
+
+message Empty {}

@@ -1,6 +1,6 @@
-# MiniMall Lab
+# MiniMall
 
-MiniMall Lab is a compact ecommerce microservice project inspired by the architecture style of OpenIM. The business scope is intentionally small, but the engineering shape follows an open-source production service suite: explicit contracts, layered services, service discovery, durable events, observability, CI, and documented operational boundaries.
+MiniMall is an ecommerce microservice project inspired by the architecture style of OpenIM. The current business surface is deliberately focused so every infrastructure concern can be implemented with production-grade boundaries: explicit contracts, layered services, service discovery, durable events, observability, CI, and documented operational ownership.
 
 ## What Is Implemented
 
@@ -28,6 +28,7 @@ MiniMall Lab is a compact ecommerce microservice project inspired by the archite
 - Mage management tasks.
 - CI workflow, contribution guide, ADR, development docs, and SQL migrations.
 - Goose-powered embedded database migrations per service database.
+- Standalone protocol module for protobuf contracts and generated gRPC clients.
 
 ## Services
 
@@ -113,8 +114,8 @@ curl http://localhost:18000/admin/overview
 cmd/                 service entrypoints
 internal/<domain>/   handlers, services, repositories
 internal/kit/        shared infrastructure primitives
-internal/pb/         generated protobuf code
-proto/               protobuf service contracts
+protocol/proto/      protobuf service contracts by domain
+protocol/gen/go/pb/  generated protobuf and gRPC code
 configs/             per-service configuration
 migrations/          per-database schema migrations
 deployments/         local infra configuration
@@ -134,9 +135,13 @@ payment-service    -> payment_db    -> migrations/payment_db
 analytics-service  -> read_db       -> migrations/read_db
 ```
 
+## Protocol Ownership
+
+The protobuf contracts are owned by the standalone `protocol` Go module. Runtime services import generated code through `minimall-protocol/gen/go/pb` instead of generating transport code inside `internal/`. This keeps API contracts versionable and shareable across services, SDKs, gateways, and future external consumers.
+
 ## OpenIM Mapping
 
-| OpenIM concept | MiniMall Lab concept |
+| OpenIM concept | MiniMall concept |
 | --- | --- |
 | `cmd/openim-*` | `cmd/*-service` |
 | `pkg/common/cmd` | `internal/kit/config.go`, `server.go`, `grpc.go` |
@@ -145,6 +150,7 @@ analytics-service  -> read_db       -> migrations/read_db
 | Kafka topics | NATS subject `order.events` |
 | `internal/rpc/*` | user/product/inventory/order/payment services |
 | `internal/api` | Gin `api-gateway` |
+| `protocol/` | `protocol/` standalone protobuf module |
 | `prommetrics` | `internal/kit/metrics.go` |
 | message transfer pipeline | transactional outbox + NATS consumers |
 
@@ -156,4 +162,4 @@ go run github.com/magefile/mage up
 go run github.com/magefile/mage down
 ```
 
-The lab uses generated protobuf code from `proto/minimall.proto`. Run `go run github.com/magefile/mage proto` after changing contracts.
+Run `go run github.com/magefile/mage proto` after changing files under `protocol/proto`.

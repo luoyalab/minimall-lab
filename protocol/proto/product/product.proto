@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package minimall.v1;
+
+import "common/common.proto";
+
+option go_package = "minimall-protocol/gen/go/pb;pb";
+
+message Product {
+  string product_id = 1;
+  string name = 2;
+  int64 price = 3;
+}
+
+message CreateProductRequest {
+  string product_id = 1;
+  string name = 2;
+  int64 price = 3;
+}
+
+message GetProductRequest {
+  string product_id = 1;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+}
+
+service ProductService {
+  rpc CreateProduct(CreateProductRequest) returns (Product);
+  rpc GetProduct(GetProductRequest) returns (Product);
+  rpc ListProducts(Empty) returns (ListProductsResponse);
+}

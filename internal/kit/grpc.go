@@ -16,7 +16,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 
 	"minimall-lab/internal/kit/errors"
-	"minimall-lab/internal/pb"
+	pb "minimall-protocol/gen/go/pb"
 )
 
 type StructHandler func(context.Context, map[string]any) (map[string]any, error)
