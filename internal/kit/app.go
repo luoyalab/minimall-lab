@@ -25,6 +25,8 @@ type App struct {
 	Redis     *redis.Client
 	Assets    *AssetStore
 
+	tracerShutdown func(context.Context) error
+
 	ctx    context.Context
 	cancel context.CancelFunc
 }
@@ -119,6 +121,13 @@ func Bootstrap(opts AppOptions) (*App, error) {
 		app.NATS = natsClient
 	}
 
+	shutdown, err := InitTracer(ctx, cfg.Service.Name, cfg.Observability)
+	if err != nil {
+		app.cleanup()
+		return nil, err
+	}
+	app.tracerShutdown = shutdown
+
 	return app, nil
 }
 
@@ -152,7 +161,7 @@ func (a *App) Serve(register func(*grpc.Server)) error {
 		return a.ctx.Err()
 	}
 
-	if err := ServeGRPC(a.ctx, a.Config.Service.Name, a.Config.GRPC.Addr, register); err != nil {
+	if err := ServeGRPC(a.ctx, a.Config.Service.Name, a.Config.GRPC.Addr, a.Metrics, register); err != nil {
 		a.Logger.Error("grpc server stopped", "error", err)
 	}
 	return nil
@@ -191,6 +200,9 @@ func (a *App) Close() {
 }
 
 func (a *App) cleanup() {
+	if a.tracerShutdown != nil {
+		_ = a.tracerShutdown(context.Background())
+	}
 	if a.Redis != nil {
 		_ = a.Redis.Close()
 	}

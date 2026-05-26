@@ -32,11 +32,13 @@ func main() {
 	}
 
 	r := gateway.SetupRouter(gateway.RouterOptions{
-		Clients:  clients,
-		Metrics:  app.Metrics,
-		Settings: settings,
-		Redis:    app.Redis,
-		Ready:    app.ReadinessStatus,
+		Clients:        clients,
+		Metrics:        app.Metrics,
+		Settings:       settings,
+		Redis:          app.Redis,
+		Ready:          app.ReadinessStatus,
+		ServiceName:    app.Config.Service.Name,
+		TracingEnabled: app.Config.Observability.TracingEnabled,
 	})
 	app.Logger.Info("api gateway listening", "addr", app.Config.HTTP.Addr)
 	if err := kit.ServeHTTP(app.Context(), app.Config.Service.Name, app.Config.HTTP.Addr, nil, r); err != nil {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"minimall-lab/internal/gateway/middleware"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/kit/errors"
@@ -16,30 +17,42 @@ import (
 const gatewayRequestTimeout = 5 * time.Second
 
 type RouterOptions struct {
-	Clients  *Clients
-	Metrics  *kit.Metrics
-	Settings *RuntimeSettings
-	Redis    *redis.Client
-	Ready    kit.ReadinessCheck
+	Clients         *Clients
+	Metrics         *kit.Metrics
+	Settings        *RuntimeSettings
+	Redis           *redis.Client
+	Ready           kit.ReadinessCheck
+	ServiceName     string
+	TracingEnabled  bool
 }
 
 func SetupRouter(opts RouterOptions) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	r.Use(gin.Recovery(), middleware.RateLimit(opts.Redis, opts.Settings), func(c *gin.Context) {
+	r.Use(gin.Recovery())
+	if opts.TracingEnabled && opts.ServiceName != "" {
+		r.Use(otelgin.Middleware(opts.ServiceName))
+	}
+	r.Use(middleware.RateLimit(opts.Redis, opts.Settings))
+	r.Use(func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), gatewayRequestTimeout)
 		defer cancel()
-
-		traceID := c.GetHeader("X-Trace-ID")
-		if traceID == "" {
-			traceID = kit.NewID("trace")
+		if tid := c.GetHeader("X-Trace-ID"); tid != "" {
+			ctx = kit.WithTraceID(ctx, tid)
 		}
-		c.Header("X-Trace-ID", traceID)
-		c.Request = c.Request.WithContext(kit.WithTraceID(ctx, traceID))
-		if opts.Metrics != nil {
-			opts.Metrics.Inc("minimall_requests_total")
-		}
+		c.Request = c.Request.WithContext(ctx)
+		start := time.Now()
 		c.Next()
+		if tid := kit.TraceID(c.Request.Context()); tid != "" {
+			c.Header("X-Trace-ID", tid)
+		}
+		if opts.Metrics != nil {
+			path := c.FullPath()
+			if path == "" {
+				path = c.Request.URL.Path
+			}
+			opts.Metrics.ObserveHTTP(c.Request.Method, path, c.Writer.Status(), time.Since(start))
+		}
 	})
 
 	r.GET("/healthz", func(c *gin.Context) {

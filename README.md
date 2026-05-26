@@ -21,9 +21,9 @@ MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前
   - 支付事件消费后，读模型为 `PAID`。
 - order/payment 库中的事务性 Outbox 表。
 - 读模型与后台 analytics 服务。
-- 结构化 JSON 日志，传播 `X-Trace-ID`。
+- 可观测性三支柱：Prometheus 指标、OpenTelemetry → Jaeger 链路、Promtail/Loki 日志（Grafana 统一看板）。
+- 结构化 JSON 日志，传播 `X-Trace-ID` / W3C Trace Context。
 - 各服务提供 `/healthz`、`/readyz` 与 `/metrics`。
-- Prometheus 抓取配置。
 - Docker Compose 本地部署。
 - Mage 任务编排。
 - CI、贡献指南、ADR、开发文档与 SQL 迁移。
@@ -45,7 +45,10 @@ MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前
 | `etcd` | 服务发现。 |
 | `nats` | 事件总线。 |
 | `mysql` | 结构化存储（逻辑库隔离）。 |
-| `prometheus` | 指标抓取。 |
+| `prometheus` | 指标抓取与告警规则。 |
+| `grafana` | Metrics / Logs / Traces 看板。 |
+| `jaeger` | 分布式链路追踪 UI。 |
+| `loki` / `promtail` | PLG 日志管道。 |
 
 ## 架构概览
 
@@ -72,11 +75,13 @@ API 网关：
 http://localhost:18000
 ```
 
-Prometheus：
+| 组件 | 地址 |
+| --- | --- |
+| Prometheus | http://localhost:29090 |
+| Grafana | http://localhost:3000 （admin / minimall） |
+| Jaeger | http://localhost:16686 |
 
-```text
-http://localhost:29090
-```
+详见 [docs/observability.md](docs/observability.md)。
 
 NATS 监控：
 

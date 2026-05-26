@@ -1,3 +1,9 @@
+x-observability-env: &observability-env
+  LOG_FORMAT: json
+  MINIMALL_OBSERVABILITY_TRACINGENABLED: "true"
+  MINIMALL_OBSERVABILITY_OTLPENDPOINT: jaeger:4317
+  MINIMALL_OBSERVABILITY_TRACINGINSECURE: "true"
+
 services:
   mysql:
     image: mysql:8.4
@@ -71,10 +77,12 @@ services:
 
   user-service:
     build: { context: ., args: { TARGET: user-service } }
+    environment: *observability-env
     depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_healthy } }
 
   product-service:
     build: { context: ., args: { TARGET: product-service } }
+    environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
       etcd: { condition: service_healthy }
@@ -83,6 +91,7 @@ services:
 
   inventory-service:
     build: { context: ., args: { TARGET: inventory-service } }
+    environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
       etcd: { condition: service_healthy }
@@ -90,10 +99,12 @@ services:
 
   payment-service:
     build: { context: ., args: { TARGET: payment-service } }
+    environment: *observability-env
     depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   order-service:
     build: { context: ., args: { TARGET: order-service } }
+    environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
       nats: { condition: service_started }
@@ -105,14 +116,17 @@ services:
 
   analytics-service:
     build: { context: ., args: { TARGET: analytics-service } }
+    environment: *observability-env
     depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   notification-service:
     build: { context: ., args: { TARGET: notification-service } }
+    environment: *observability-env
     depends_on: { nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   api-gateway:
     build: { context: ., args: { TARGET: api-gateway } }
+    environment: *observability-env
     depends_on:
       etcd: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -136,6 +150,7 @@ services:
     image: prom/prometheus:v2.55.1
     volumes:
       - ./deployments/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deployments/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports:
       - "29090:9090"
     depends_on:
@@ -146,6 +161,49 @@ services:
       - notification-service
       - analytics-service
 
+  jaeger:
+    image: jaegertracing/all-in-one:1.64.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+
+  loki:
+    image: grafana/loki:3.3.2
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./deployments/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+
+  promtail:
+    image: grafana/promtail:3.3.2
+    volumes:
+      - ./deployments/promtail/config.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: minimall
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - ./deployments/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deployments/grafana/dashboards:/etc/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+      - jaeger
+
 volumes:
+  loki-data:
   minio-data:
   nats-data:

@@ -1,0 +1,33 @@
+groups:
+  - name: minimall
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(minimall_http_request_duration_seconds_count{status=~"5.."}[5m])) by (service)
+            /
+          sum(rate(minimall_http_request_duration_seconds_count[5m])) by (service)
+            > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP 5xx rate above 5% ({{ $labels.service }})"
+
+      - alert: HighLatencyP99
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(minimall_http_request_duration_seconds_bucket[5m])) by (le, service)
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP P99 latency above 2s ({{ $labels.service }})"
+
+      - alert: ServiceDown
+        expr: up{job="minimall"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MiniMall target down ({{ $labels.instance }})"

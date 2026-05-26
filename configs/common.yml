@@ -21,6 +21,10 @@ minio: &minio
 nats: &nats
   url: "nats://nats:4222"
   mode: jetstream
+observability: &observability
+  tracingEnabled: true
+  otlpEndpoint: jaeger:4317
+  tracingInsecure: true
 gateway: &gateway
   jwtEnabled: true
   jwtSecret: "minimall-dev-jwt-secret-change-me"

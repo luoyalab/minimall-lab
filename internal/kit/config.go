@@ -19,7 +19,14 @@ type Config struct {
 	NATS      NATSConfig      `mapstructure:"nats"`
 	Outbox    OutboxConfig    `mapstructure:"outbox"`
 	ReadModel ReadModelConfig `mapstructure:"readModel"`
-	Gateway   GatewayConfig   `mapstructure:"gateway"`
+	Gateway        GatewayConfig        `mapstructure:"gateway"`
+	Observability  ObservabilityConfig  `mapstructure:"observability"`
+}
+
+type ObservabilityConfig struct {
+	TracingEnabled  bool   `mapstructure:"tracingEnabled"`
+	OTLPEndpoint    string `mapstructure:"otlpEndpoint"`
+	TracingInsecure bool   `mapstructure:"tracingInsecure"`
 }
 
 type ServiceConfig struct {

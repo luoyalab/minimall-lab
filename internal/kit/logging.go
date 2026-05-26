@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 
+	"go.opentelemetry.io/otel/trace"
+
 	"google.golang.org/grpc/metadata"
 )
 
@@ -17,8 +19,12 @@ func WithTraceID(ctx context.Context, traceID string) context.Context {
 }
 
 func TraceID(ctx context.Context) string {
-	if v, ok := ctx.Value(traceKey{}).(string); ok {
+	if v, ok := ctx.Value(traceKey{}).(string); ok && v != "" {
 		return v
+	}
+	sc := trace.SpanFromContext(ctx).SpanContext()
+	if sc.IsValid() {
+		return sc.TraceID().String()
 	}
 	return ""
 }

@@ -7,6 +7,8 @@ import (
 	"runtime/debug"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -15,13 +17,17 @@ import (
 )
 
 // ServerInterceptors returns a chained unary interceptor for gRPC servers.
-func ServerInterceptors(service string) grpc.UnaryServerInterceptor {
+func ServerInterceptors(service string, metrics *Metrics) grpc.UnaryServerInterceptor {
 	trace := UnaryTraceServerInterceptor(service)
 	errConv := errors.UnaryServerErrorInterceptor()
 	logging := UnaryServerLoggingInterceptor(service)
 	recovery := UnaryPanicRecoveryInterceptor()
 	ratelimit := UnaryRateLimitInterceptor(100, 200)
-	return chainInterceptors(recovery, ratelimit, trace, logging, errConv)
+	chain := []grpc.UnaryServerInterceptor{recovery, ratelimit, trace, logging, errConv}
+	if metrics != nil {
+		chain = append(chain, metrics.UnaryServerInterceptor())
+	}
+	return chainInterceptors(chain...)
 }
 
 // ClientInterceptors returns a chained unary interceptor for gRPC clients.
@@ -46,7 +52,10 @@ func chainInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.UnarySe
 
 func UnaryTraceServerInterceptor(service string) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-		traceID := TraceIDFromIncoming(ctx)
+		traceID := TraceID(ctx)
+		if traceID == "" {
+			traceID = TraceIDFromIncoming(ctx)
+		}
 		if traceID == "" {
 			traceID = NewID("trace")
 		}
@@ -97,12 +106,15 @@ func UnaryPanicRecoveryInterceptor() grpc.UnaryServerInterceptor {
 	}
 }
 
-func ServeGRPC(ctx context.Context, service, addr string, register func(*grpc.Server)) error {
+func ServeGRPC(ctx context.Context, service, addr string, metrics *Metrics, register func(*grpc.Server)) error {
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
-	server := grpc.NewServer(grpc.UnaryInterceptor(ServerInterceptors(service)))
+	server := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+		grpc.UnaryInterceptor(ServerInterceptors(service, metrics)),
+	)
 	register(server)
 	errc := make(chan error, 1)
 	go func() {

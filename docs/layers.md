@@ -21,7 +21,7 @@ MiniMall Lab 在本地 Compose 环境中落地了四层架构的**可运行组�
 | 服务发现 | `internal/kit/etcd.go` | gRPC 地址注册到 etcd，网关通过 `RPCPool` 轮询调用 |
 | 动态配置 | `internal/kit/etcd_config.go` + `gateway/settings.go` | 监听 etcd 键 `/minimall/runtime/gateway`，热更新限流/JWT 等参数 |
 | 健康检查 | `internal/kit/http.go` | 各服务 `/healthz`、`/readyz`（含 MySQL、etcd、NATS、Redis 依赖） |
-| 可观测性 | Prometheus + 各服务 `/metrics` | Compose 暴露 `29090` |
+| 可观测性 | Prometheus + Grafana + Jaeger + Loki/PLG | 见 [observability.md](observability.md) |
 
 ## 3. 存储与缓存层
 

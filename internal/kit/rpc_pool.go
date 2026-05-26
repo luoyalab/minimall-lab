@@ -5,6 +5,8 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
@@ -73,6 +75,7 @@ func (p *RPCPool) dial(ctx context.Context, service, addr string) (*grpc.ClientC
 	defer cancel()
 	conn, err := grpc.DialContext(timeoutCtx, addr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 		grpc.WithUnaryInterceptor(ClientInterceptors()),
 		grpc.WithBlock(),
 	)
