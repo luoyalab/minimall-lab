@@ -1,10 +1,11 @@
 # MiniMall Protocol
 
-This module owns the public gRPC contract for MiniMall services.
+本模块维护 MiniMall 对外的 gRPC 契约与异步集成事件契约。
 
 ```text
-proto/<domain>/*.proto
+proto/<domain>/*.proto    # RPC 服务定义
+proto/events/*.proto      # 领域事件（Outbox / NATS）
   -> gen/go/pb
 ```
 
-Service implementations depend on this module through `minimall-protocol/gen/go/pb`. Keep transport contracts here, and keep service internals in the main service module.
+服务实现通过 `minimall-protocol/gen/go/pb` 依赖本模块。请将**传输契约**放在此处，将**业务实现**保留在主服务模块的 `internal/<domain>/` 中。

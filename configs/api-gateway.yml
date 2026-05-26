@@ -6,3 +6,13 @@ http:
 etcd:
   endpoints: ["etcd:2379"]
   ttl: 10
+redis:
+  addr: "redis:6379"
+  password: ""
+  db: 0
+gateway:
+  jwtEnabled: true
+  jwtSecret: "minimall-dev-jwt-secret-change-me"
+  rateLimitPerSecond: 50
+  adminAPIKey: "minimall-admin-key"
+  etcdConfigKey: "/minimall/runtime/gateway"

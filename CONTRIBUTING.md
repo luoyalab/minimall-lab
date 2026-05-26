@@ -1,18 +1,20 @@
-# Contributing
+# 贡献指南
 
-MiniMall is structured as a production service suite. Please keep changes aligned with these rules:
+MiniMall 按生产级微服务套件组织。提交变更时请遵守以下约定：
 
-- Service entrypoints stay in `cmd/<service>`.
-- Business rules belong in `internal/<domain>/service.go`.
-- Persistence belongs behind repository interfaces.
-- Service-to-service APIs must be declared under `protocol/proto/<domain>`.
-- Generated protobuf code lives in the standalone `protocol` Go module under `protocol/gen/go/pb`.
-- DDL changes must be added under the owning service database in `migrations/<db>`.
-- Migration files must include both `-- +goose Up` and `-- +goose Down`.
-- New cross-cutting behavior belongs in `internal/kit`.
-- Every significant behavior change needs focused tests.
+- 服务入口放在 `cmd/<service>`。
+- 业务规则放在 `internal/<domain>/service.go`。
+- 持久化通过 repository 接口隔离。
+- 服务间 API 必须在 `protocol/proto/<domain>/` 中声明；异步事件在 `protocol/proto/events/`。
+- 生成的 protobuf 代码位于独立模块 `protocol/gen/go/pb`。
+- DDL 变更必须写在所属服务的 `migrations/<db>/` 目录。
+- 每个迁移文件必须同时包含 `-- +goose Up` 与 `-- +goose Down`。
+- 新的横切能力放在 `internal/kit`（仅平台，不放领域模型）。
+- 各服务通过 `grpc_server.go` 直接实现 `pb.*Server`，禁止使用 `map[string]any` RPC 适配层。
+- 有意义的行为变更需附带聚焦的测试。
+- **项目文档（README、docs/、ADR、protocol/README 等）统一使用中文撰写。**
 
-Before opening a PR:
+提交 PR 前请执行：
 
 ```bash
 go run github.com/magefile/mage proto

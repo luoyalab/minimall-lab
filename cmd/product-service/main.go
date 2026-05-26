@@ -23,7 +23,11 @@ func main() {
 	}
 	defer app.Close()
 
-	svc := product.NewService(product.NewMySQLRepository(app.DB))
+	repo := product.NewMySQLRepository(app.DB)
+	if app.Redis != nil {
+		repo = product.NewCachedRepository(repo, app.Redis)
+	}
+	svc := product.NewService(repo, app.Assets)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterProductServiceServer(s, product.NewGRPCServer(svc))
 	}); err != nil {

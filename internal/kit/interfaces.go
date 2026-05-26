@@ -10,4 +10,9 @@ type EventSubscriber interface {
 	Subscribe(subject, queue string, handler func(BusMessage)) error
 }
 
-var _ EventPublisher = (*EventBus)(nil)
+var (
+	_ EventPublisher  = (*CoreEventBus)(nil)
+	_ EventSubscriber = (*CoreEventBus)(nil)
+	_ EventPublisher  = (*JetStreamBus)(nil)
+	_ EventSubscriber = (*JetStreamBus)(nil)
+)

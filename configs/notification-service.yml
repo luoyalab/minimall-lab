@@ -8,3 +8,4 @@ etcd:
   ttl: 10
 nats:
   url: "nats://nats:4222"
+  mode: jetstream

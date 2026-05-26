@@ -3,7 +3,8 @@
 CREATE TABLE IF NOT EXISTS products (
   product_id VARCHAR(64) PRIMARY KEY,
   name VARCHAR(128) NOT NULL,
-  price BIGINT NOT NULL
+  price BIGINT NOT NULL,
+  image_object_key VARCHAR(255) NOT NULL DEFAULT ''
 );
 -- +goose StatementEnd
 

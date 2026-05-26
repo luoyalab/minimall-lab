@@ -13,5 +13,6 @@ mysql:
   paymentDSN: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
 nats:
   url: "nats://nats:4222"
+  mode: jetstream
 outbox:
   enabled: true

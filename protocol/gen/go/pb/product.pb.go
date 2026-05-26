@@ -26,6 +26,7 @@ type Product struct {
 	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Price         int64                  `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
+	ImageUrl      string                 `protobuf:"bytes,4,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -81,6 +82,117 @@ func (x *Product) GetPrice() int64 {
 	return 0
 }
 
+func (x *Product) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+type ImageUploadURL struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UploadUrl     string                 `protobuf:"bytes,1,opt,name=upload_url,json=uploadUrl,proto3" json:"upload_url,omitempty"`
+	ObjectKey     string                 `protobuf:"bytes,2,opt,name=object_key,json=objectKey,proto3" json:"object_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImageUploadURL) Reset() {
+	*x = ImageUploadURL{}
+	mi := &file_product_product_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImageUploadURL) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImageUploadURL) ProtoMessage() {}
+
+func (x *ImageUploadURL) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImageUploadURL.ProtoReflect.Descriptor instead.
+func (*ImageUploadURL) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ImageUploadURL) GetUploadUrl() string {
+	if x != nil {
+		return x.UploadUrl
+	}
+	return ""
+}
+
+func (x *ImageUploadURL) GetObjectKey() string {
+	if x != nil {
+		return x.ObjectKey
+	}
+	return ""
+}
+
+type ConfirmProductImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	ObjectKey     string                 `protobuf:"bytes,2,opt,name=object_key,json=objectKey,proto3" json:"object_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmProductImageRequest) Reset() {
+	*x = ConfirmProductImageRequest{}
+	mi := &file_product_product_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmProductImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmProductImageRequest) ProtoMessage() {}
+
+func (x *ConfirmProductImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmProductImageRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmProductImageRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ConfirmProductImageRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *ConfirmProductImageRequest) GetObjectKey() string {
+	if x != nil {
+		return x.ObjectKey
+	}
+	return ""
+}
+
 type CreateProductRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
@@ -92,7 +204,7 @@ type CreateProductRequest struct {
 
 func (x *CreateProductRequest) Reset() {
 	*x = CreateProductRequest{}
-	mi := &file_product_product_proto_msgTypes[1]
+	mi := &file_product_product_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -104,7 +216,7 @@ func (x *CreateProductRequest) String() string {
 func (*CreateProductRequest) ProtoMessage() {}
 
 func (x *CreateProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[1]
+	mi := &file_product_product_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -117,7 +229,7 @@ func (x *CreateProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProductRequest.ProtoReflect.Descriptor instead.
 func (*CreateProductRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{1}
+	return file_product_product_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreateProductRequest) GetProductId() string {
@@ -150,7 +262,7 @@ type GetProductRequest struct {
 
 func (x *GetProductRequest) Reset() {
 	*x = GetProductRequest{}
-	mi := &file_product_product_proto_msgTypes[2]
+	mi := &file_product_product_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -162,7 +274,7 @@ func (x *GetProductRequest) String() string {
 func (*GetProductRequest) ProtoMessage() {}
 
 func (x *GetProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[2]
+	mi := &file_product_product_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -175,7 +287,7 @@ func (x *GetProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProductRequest.ProtoReflect.Descriptor instead.
 func (*GetProductRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{2}
+	return file_product_product_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetProductRequest) GetProductId() string {
@@ -194,7 +306,7 @@ type ListProductsResponse struct {
 
 func (x *ListProductsResponse) Reset() {
 	*x = ListProductsResponse{}
-	mi := &file_product_product_proto_msgTypes[3]
+	mi := &file_product_product_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -206,7 +318,7 @@ func (x *ListProductsResponse) String() string {
 func (*ListProductsResponse) ProtoMessage() {}
 
 func (x *ListProductsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[3]
+	mi := &file_product_product_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -219,7 +331,7 @@ func (x *ListProductsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProductsResponse.ProtoReflect.Descriptor instead.
 func (*ListProductsResponse) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{3}
+	return file_product_product_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListProductsResponse) GetProducts() []*Product {
@@ -233,12 +345,23 @@ var File_product_product_proto protoreflect.FileDescriptor
 
 const file_product_product_proto_rawDesc = "" +
 	"\n" +
-	"\x15product/product.proto\x12\vminimall.v1\x1a\x13common/common.proto\"R\n" +
+	"\x15product/product.proto\x12\vminimall.v1\x1a\x13common/common.proto\"o\n" +
 	"\aProduct\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05price\x18\x03 \x01(\x03R\x05price\"_\n" +
+	"\x05price\x18\x03 \x01(\x03R\x05price\x12\x1b\n" +
+	"\timage_url\x18\x04 \x01(\tR\bimageUrl\"N\n" +
+	"\x0eImageUploadURL\x12\x1d\n" +
+	"\n" +
+	"upload_url\x18\x01 \x01(\tR\tuploadUrl\x12\x1d\n" +
+	"\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey\"Z\n" +
+	"\x1aConfirmProductImageRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1d\n" +
+	"\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey\"_\n" +
 	"\x14CreateProductRequest\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12\x12\n" +
@@ -248,12 +371,14 @@ const file_product_product_proto_rawDesc = "" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\"H\n" +
 	"\x14ListProductsResponse\x120\n" +
-	"\bproducts\x18\x01 \x03(\v2\x14.minimall.v1.ProductR\bproducts2\xe5\x01\n" +
+	"\bproducts\x18\x01 \x03(\v2\x14.minimall.v1.ProductR\bproducts2\x8d\x03\n" +
 	"\x0eProductService\x12H\n" +
 	"\rCreateProduct\x12!.minimall.v1.CreateProductRequest\x1a\x14.minimall.v1.Product\x12B\n" +
 	"\n" +
 	"GetProduct\x12\x1e.minimall.v1.GetProductRequest\x1a\x14.minimall.v1.Product\x12E\n" +
-	"\fListProducts\x12\x12.minimall.v1.Empty\x1a!.minimall.v1.ListProductsResponseB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
+	"\fListProducts\x12\x12.minimall.v1.Empty\x1a!.minimall.v1.ListProductsResponse\x12P\n" +
+	"\x11GetImageUploadURL\x12\x1e.minimall.v1.GetProductRequest\x1a\x1b.minimall.v1.ImageUploadURL\x12T\n" +
+	"\x13ConfirmProductImage\x12'.minimall.v1.ConfirmProductImageRequest\x1a\x14.minimall.v1.ProductB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
 
 var (
 	file_product_product_proto_rawDescOnce sync.Once
@@ -267,24 +392,30 @@ func file_product_product_proto_rawDescGZIP() []byte {
 	return file_product_product_proto_rawDescData
 }
 
-var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_product_product_proto_goTypes = []any{
-	(*Product)(nil),              // 0: minimall.v1.Product
-	(*CreateProductRequest)(nil), // 1: minimall.v1.CreateProductRequest
-	(*GetProductRequest)(nil),    // 2: minimall.v1.GetProductRequest
-	(*ListProductsResponse)(nil), // 3: minimall.v1.ListProductsResponse
-	(*Empty)(nil),                // 4: minimall.v1.Empty
+	(*Product)(nil),                    // 0: minimall.v1.Product
+	(*ImageUploadURL)(nil),             // 1: minimall.v1.ImageUploadURL
+	(*ConfirmProductImageRequest)(nil), // 2: minimall.v1.ConfirmProductImageRequest
+	(*CreateProductRequest)(nil),       // 3: minimall.v1.CreateProductRequest
+	(*GetProductRequest)(nil),          // 4: minimall.v1.GetProductRequest
+	(*ListProductsResponse)(nil),       // 5: minimall.v1.ListProductsResponse
+	(*Empty)(nil),                      // 6: minimall.v1.Empty
 }
 var file_product_product_proto_depIdxs = []int32{
 	0, // 0: minimall.v1.ListProductsResponse.products:type_name -> minimall.v1.Product
-	1, // 1: minimall.v1.ProductService.CreateProduct:input_type -> minimall.v1.CreateProductRequest
-	2, // 2: minimall.v1.ProductService.GetProduct:input_type -> minimall.v1.GetProductRequest
-	4, // 3: minimall.v1.ProductService.ListProducts:input_type -> minimall.v1.Empty
-	0, // 4: minimall.v1.ProductService.CreateProduct:output_type -> minimall.v1.Product
-	0, // 5: minimall.v1.ProductService.GetProduct:output_type -> minimall.v1.Product
-	3, // 6: minimall.v1.ProductService.ListProducts:output_type -> minimall.v1.ListProductsResponse
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
+	3, // 1: minimall.v1.ProductService.CreateProduct:input_type -> minimall.v1.CreateProductRequest
+	4, // 2: minimall.v1.ProductService.GetProduct:input_type -> minimall.v1.GetProductRequest
+	6, // 3: minimall.v1.ProductService.ListProducts:input_type -> minimall.v1.Empty
+	4, // 4: minimall.v1.ProductService.GetImageUploadURL:input_type -> minimall.v1.GetProductRequest
+	2, // 5: minimall.v1.ProductService.ConfirmProductImage:input_type -> minimall.v1.ConfirmProductImageRequest
+	0, // 6: minimall.v1.ProductService.CreateProduct:output_type -> minimall.v1.Product
+	0, // 7: minimall.v1.ProductService.GetProduct:output_type -> minimall.v1.Product
+	5, // 8: minimall.v1.ProductService.ListProducts:output_type -> minimall.v1.ListProductsResponse
+	1, // 9: minimall.v1.ProductService.GetImageUploadURL:output_type -> minimall.v1.ImageUploadURL
+	0, // 10: minimall.v1.ProductService.ConfirmProductImage:output_type -> minimall.v1.Product
+	6, // [6:11] is the sub-list for method output_type
+	1, // [1:6] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -302,7 +433,7 @@ func file_product_product_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_product_product_proto_rawDesc), len(file_product_product_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

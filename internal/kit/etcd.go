@@ -52,6 +52,13 @@ func (d *EtcdDiscovery) Close() error {
 	return d.client.Close()
 }
 
+func (d *EtcdDiscovery) Client() *clientv3.Client {
+	if d == nil {
+		return nil
+	}
+	return d.client
+}
+
 func (d *EtcdDiscovery) Ready(ctx context.Context) error {
 	if d == nil || d.client == nil {
 		return fmt.Errorf("etcd client is not initialized")

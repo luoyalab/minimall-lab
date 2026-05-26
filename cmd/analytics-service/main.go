@@ -6,6 +6,7 @@ import (
 	"google.golang.org/grpc"
 	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/analytics"
+	"minimall-lab/internal/events"
 	"minimall-lab/internal/kit"
 	"minimall-lab/migrations"
 )
@@ -23,7 +24,13 @@ func main() {
 	}
 	defer app.Close()
 
-	svc := analytics.NewService(analytics.NewMySQLRepository(app.DB), app.Bus, app.Logger)
+	_, sub, err := events.Messaging(app.NATS, app.Config.NATS)
+	if err != nil {
+		slog.Error("analytics event subscriber", "error", err)
+		return
+	}
+
+	svc := analytics.NewService(analytics.NewMySQLRepository(app.DB), sub, app.Logger)
 	if err := svc.Start(); err != nil {
 		slog.Error("analytics consumer", "error", err)
 		return

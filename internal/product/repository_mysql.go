@@ -14,15 +14,31 @@ func (r *mysqlRepo) Upsert(ctx context.Context, productID, name string, price in
 	return err
 }
 
-func (r *mysqlRepo) Get(ctx context.Context, productID string) (string, int64, error) {
-	var name string
-	var price int64
-	err := r.db.QueryRow(`SELECT name, price FROM products WHERE product_id = ?`, productID).Scan(&name, &price)
-	return name, price, err
+func (r *mysqlRepo) SetImageKey(ctx context.Context, productID, objectKey string) error {
+	res, err := r.db.Exec(`UPDATE products SET image_object_key = ? WHERE product_id = ?`, objectKey, productID)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (r *mysqlRepo) Get(ctx context.Context, productID string) (ProductItem, error) {
+	var item ProductItem
+	err := r.db.QueryRow(`SELECT name, price, image_object_key FROM products WHERE product_id = ?`, productID).
+		Scan(&item.Name, &item.Price, &item.ImageObjectKey)
+	if err != nil {
+		return ProductItem{}, err
+	}
+	item.ProductID = productID
+	return item, nil
 }
 
 func (r *mysqlRepo) List(ctx context.Context) ([]ProductItem, error) {
-	rows, err := r.db.Query(`SELECT product_id, name, price FROM products ORDER BY product_id`)
+	rows, err := r.db.Query(`SELECT product_id, name, price, image_object_key FROM products ORDER BY product_id`)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +46,7 @@ func (r *mysqlRepo) List(ctx context.Context) ([]ProductItem, error) {
 	var items []ProductItem
 	for rows.Next() {
 		var item ProductItem
-		if err := rows.Scan(&item.ProductID, &item.Name, &item.Price); err != nil {
+		if err := rows.Scan(&item.ProductID, &item.Name, &item.Price, &item.ImageObjectKey); err != nil {
 			return nil, err
 		}
 		items = append(items, item)

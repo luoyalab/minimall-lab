@@ -5,6 +5,7 @@ import (
 
 	"google.golang.org/grpc"
 	pb "minimall-protocol/gen/go/pb"
+	"minimall-lab/internal/events"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/order"
 	"minimall-lab/internal/order/client"
@@ -23,6 +24,15 @@ func main() {
 		return
 	}
 	defer app.Close()
+
+	if app.Config.Outbox.Enabled && app.DB != nil && app.NATS != nil {
+		pub, _, err := events.Messaging(app.NATS, app.Config.NATS)
+		if err != nil {
+			slog.Error("order event publisher", "error", err)
+			return
+		}
+		kit.StartOutboxPublisher(app.Context(), app.DB, pub, app.Logger, app.Metrics)
+	}
 
 	users, err := client.NewUser(app.RPC)
 	if err != nil {

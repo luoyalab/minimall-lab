@@ -14,9 +14,12 @@ type Config struct {
 	GRPC      GRPCConfig      `mapstructure:"grpc"`
 	Etcd      EtcdConfig      `mapstructure:"etcd"`
 	MySQL     MySQLConfig     `mapstructure:"mysql"`
+	Redis     RedisConfig     `mapstructure:"redis"`
+	MinIO     MinIOConfig     `mapstructure:"minio"`
 	NATS      NATSConfig      `mapstructure:"nats"`
 	Outbox    OutboxConfig    `mapstructure:"outbox"`
 	ReadModel ReadModelConfig `mapstructure:"readModel"`
+	Gateway   GatewayConfig   `mapstructure:"gateway"`
 }
 
 type ServiceConfig struct {
@@ -47,8 +50,32 @@ type MySQLConfig struct {
 	ReadDSN      string `mapstructure:"readDSN"`
 }
 
+type RedisConfig struct {
+	Addr     string `mapstructure:"addr"`
+	Password string `mapstructure:"password"`
+	DB       int    `mapstructure:"db"`
+}
+
+type MinIOConfig struct {
+	Endpoint  string `mapstructure:"endpoint"`
+	AccessKey string `mapstructure:"accessKey"`
+	SecretKey string `mapstructure:"secretKey"`
+	Bucket    string `mapstructure:"bucket"`
+	UseSSL    bool   `mapstructure:"useSSL"`
+}
+
 type NATSConfig struct {
-	URL string `mapstructure:"url"`
+	URL       string `mapstructure:"url"`
+	Mode      string `mapstructure:"mode"` // core | jetstream; chosen per service
+	JetStream bool   `mapstructure:"jetstream"` // deprecated: use mode: jetstream
+}
+
+type GatewayConfig struct {
+	JWTEnabled         bool   `mapstructure:"jwtEnabled"`
+	JWTSecret          string `mapstructure:"jwtSecret"`
+	RateLimitPerSecond int    `mapstructure:"rateLimitPerSecond"`
+	AdminAPIKey        string `mapstructure:"adminAPIKey"`
+	EtcdConfigKey      string `mapstructure:"etcdConfigKey"`
 }
 
 type OutboxConfig struct {

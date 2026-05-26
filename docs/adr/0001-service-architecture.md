@@ -1,25 +1,26 @@
-# ADR 0001: Service Architecture
+# ADR 0001：服务架构
 
-## Status
+## 状态
 
-Accepted.
+已接受。
 
-## Context
+## 背景
 
-The project needs to be small enough to study, but realistic enough to model production microservice concerns.
+项目需要足够精简以便学习，同时又要能真实体现生产级微服务关注点（发现、契约、数据归属、可靠消息、可观测性）。
 
-## Decision
+## 决策
 
-- Use Gin only at the external API gateway.
-- Use generated gRPC/protobuf contracts for internal service calls.
-- Use etcd leases for service discovery.
-- Use MySQL logical databases for service-owned data.
-- Use NATS for async domain events.
-- Use the transactional outbox pattern for durable event publishing.
-- Use JSON structured logs with trace propagation.
+- 仅在外部 API 网关使用 Gin。
+- 服务间调用使用 protobuf 生成的 gRPC 契约；各服务直接实现 `pb.*Server`。
+- 使用 etcd 租约做服务发现。
+- 使用 MySQL 逻辑库承载各服务自有数据。
+- 使用 NATS 传递异步领域事件。
+- 使用事务性 Outbox 保证事件可靠发布。
+- 使用 JSON 结构化日志并传播 trace。
+- 领域模型放在 `internal/<domain>/`，`internal/kit` 仅保留平台能力。
 
-## Consequences
+## 后果
 
-- The service boundaries are explicit and testable.
-- Local development requires more infrastructure than a toy monolith.
-- The project can evolve toward Kubernetes, OpenTelemetry, and stronger database migrations without changing the core boundaries.
+- 服务边界清晰、可测试。
+- 本地开发依赖的基础设施多于单体玩具项目。
+- 可在不改变核心边界的前提下，演进至 Kubernetes、OpenTelemetry、JetStream 与更强的迁移治理。

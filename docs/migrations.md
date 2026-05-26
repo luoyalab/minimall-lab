@@ -1,10 +1,10 @@
-# Database Migrations
+# 数据库迁移
 
-MiniMall uses `pressly/goose` for DDL version management.
+MiniMall 使用 [pressly/goose](https://github.com/pressly/goose) 管理 DDL 版本。
 
-Each RPC service owns exactly one logical database and exactly one migration directory:
+每个 RPC 服务**恰好**拥有一个逻辑库与一个迁移目录：
 
-| Service | Database | Migration directory |
+| 服务 | 数据库 | 迁移目录 |
 | --- | --- | --- |
 | `user-service` | `user_db` | `migrations/user_db` |
 | `product-service` | `product_db` | `migrations/product_db` |
@@ -13,25 +13,26 @@ Each RPC service owns exactly one logical database and exactly one migration dir
 | `payment-service` | `payment_db` | `migrations/payment_db` |
 | `analytics-service` | `read_db` | `migrations/read_db` |
 
-## Rules
+## 规则
 
-- Do not edit a database manually in Navicat or a shell.
-- Do not let one service migrate another service's database.
-- Do not add cross-database foreign keys.
-- Do not rely on cross-service SQL joins.
-- Every DDL change must be committed with the business code that requires it.
-- Every migration file must include both `-- +goose Up` and `-- +goose Down`.
+- 禁止在 Navicat 或 shell 中手工改表。
+- 禁止某服务迁移其他服务的数据库。
+- 禁止跨库外键。
+- 禁止跨服务 SQL 联表查询。
+- 每条 DDL 变更必须与需要它的业务代码一同提交。
+- 每个迁移文件必须同时包含 `-- +goose Up` 与 `-- +goose Down`。
+- **不要**在 `internal/kit/mysql.go` 中维护重复 schema；`migrations/` 为唯一 DDL 来源。
 
-## Runtime Migration
+## 运行时迁移
 
-Migrations are embedded into service binaries via:
+迁移通过 embed 打入服务二进制：
 
 ```go
 //go:embed */*.sql
 var FS embed.FS
 ```
 
-During bootstrap, each service calls goose only for its own directory:
+启动时各服务仅对自己的目录执行 goose：
 
 ```go
 kit.Bootstrap(kit.AppOptions{
@@ -41,11 +42,11 @@ kit.Bootstrap(kit.AppOptions{
 })
 ```
 
-Goose creates `goose_db_version` in the service-owned database. If a migration fails, the service refuses to start.
+Goose 会在服务自有库中创建 `goose_db_version`。迁移失败则服务拒绝启动。
 
-## Manual Rollback
+## 本地回滚
 
-For local rollback, use goose directly:
+本地可使用 goose 命令回滚：
 
 ```bash
 go run github.com/pressly/goose/v3/cmd/goose \
@@ -53,4 +54,4 @@ go run github.com/pressly/goose/v3/cmd/goose \
   mysql "$ORDER_DSN" down
 ```
 
-Production rollback should be paired with application version rollback and reviewed carefully, especially for destructive `Down` steps.
+生产环境回滚须与应用版本回滚一并规划，尤其注意具有破坏性的 `Down` 步骤。

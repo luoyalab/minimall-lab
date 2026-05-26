@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
 )
 
@@ -19,8 +20,10 @@ type App struct {
 	Metrics   *Metrics
 	DB        *sql.DB
 	Discovery *EtcdDiscovery
-	Bus       *EventBus
+	NATS      *NATSClient
 	RPC       *RPCPool
+	Redis     *redis.Client
+	Assets    *AssetStore
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -89,18 +92,31 @@ func Bootstrap(opts AppOptions) (*App, error) {
 		app.RPC = NewRPCPool(discovery)
 	}
 
-	// NATS
-	if cfg.NATS.URL != "" {
-		bus, err := NewEventBus(cfg.NATS.URL)
+	if cfg.Redis.Addr != "" {
+		rdb, err := NewRedisClient(cfg.Redis)
 		if err != nil {
 			app.cleanup()
 			return nil, err
 		}
-		app.Bus = bus
+		app.Redis = rdb
+	}
 
-		if cfg.Outbox.Enabled && app.DB != nil {
-			StartOutboxPublisher(ctx, app.DB, app.Bus, app.Logger, app.Metrics)
+	if cfg.MinIO.Endpoint != "" {
+		assets, err := NewAssetStore(cfg.MinIO)
+		if err != nil {
+			app.cleanup()
+			return nil, err
 		}
+		app.Assets = assets
+	}
+
+	if cfg.NATS.URL != "" {
+		natsClient, err := NewNATSClient(cfg.NATS)
+		if err != nil {
+			app.cleanup()
+			return nil, err
+		}
+		app.NATS = natsClient
 	}
 
 	return app, nil
@@ -157,11 +173,14 @@ func (a *App) ReadinessStatus(ctx context.Context) map[string]error {
 		}
 	}
 	if a.Config.NATS.URL != "" {
-		if a.Bus == nil {
+		if a.NATS == nil {
 			checks["nats"] = dependencyMissing("nats")
 		} else {
-			checks["nats"] = a.Bus.Ready()
+			checks["nats"] = a.NATS.Ready()
 		}
+	}
+	if a.Config.Redis.Addr != "" {
+		checks["redis"] = RedisReady(ctx, a.Redis)
 	}
 	return checks
 }
@@ -172,8 +191,11 @@ func (a *App) Close() {
 }
 
 func (a *App) cleanup() {
-	if a.Bus != nil {
-		a.Bus.Close()
+	if a.Redis != nil {
+		_ = a.Redis.Close()
+	}
+	if a.NATS != nil {
+		a.NATS.Close()
 	}
 	if a.RPC != nil {
 		_ = a.RPC.Close()

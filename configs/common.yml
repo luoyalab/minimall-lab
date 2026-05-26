@@ -8,5 +8,22 @@ mysql: &mysql
   orderDSN: "root:minimall@tcp(mysql:3306)/order_db?parseTime=true"
   paymentDSN: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
   readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true"
+redis: &redis
+  addr: "redis:6379"
+  password: ""
+  db: 0
+minio: &minio
+  endpoint: "minio:9000"
+  accessKey: "minimall"
+  secretKey: "minimall123"
+  bucket: "product-assets"
+  useSSL: false
 nats: &nats
   url: "nats://nats:4222"
+  mode: jetstream
+gateway: &gateway
+  jwtEnabled: true
+  jwtSecret: "minimall-dev-jwt-secret-change-me"
+  rateLimitPerSecond: 50
+  adminAPIKey: "minimall-admin-key"
+  etcdConfigKey: "/minimall/runtime/gateway"

@@ -22,13 +22,22 @@ func main() {
 		app.Logger.Warn("register gateway", "error", err)
 	}
 
+	settings := gateway.NewRuntimeSettings(app.Config.Gateway)
+	gateway.WatchGatewayConfig(app.Context(), app.Discovery, app.Config.Gateway.EtcdConfigKey, settings)
+
 	clients, err := gateway.NewClients(app.Context(), app.RPC)
 	if err != nil {
 		slog.Error("grpc clients", "error", err)
 		return
 	}
 
-	r := gateway.SetupRouter(clients, app.Metrics, app.ReadinessStatus)
+	r := gateway.SetupRouter(gateway.RouterOptions{
+		Clients:  clients,
+		Metrics:  app.Metrics,
+		Settings: settings,
+		Redis:    app.Redis,
+		Ready:    app.ReadinessStatus,
+	})
 	app.Logger.Info("api gateway listening", "addr", app.Config.HTTP.Addr)
 	if err := kit.ServeHTTP(app.Context(), app.Config.Service.Name, app.Config.HTTP.Addr, nil, r); err != nil {
 		if err == context.Canceled {

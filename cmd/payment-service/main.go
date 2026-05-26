@@ -5,6 +5,7 @@ import (
 
 	"google.golang.org/grpc"
 	pb "minimall-protocol/gen/go/pb"
+	"minimall-lab/internal/events"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/payment"
 	"minimall-lab/migrations"
@@ -22,6 +23,15 @@ func main() {
 		return
 	}
 	defer app.Close()
+
+	if app.Config.Outbox.Enabled && app.DB != nil && app.NATS != nil {
+		pub, _, err := events.Messaging(app.NATS, app.Config.NATS)
+		if err != nil {
+			slog.Error("payment event publisher", "error", err)
+			return
+		}
+		kit.StartOutboxPublisher(app.Context(), app.DB, pub, app.Logger, app.Metrics)
+	}
 
 	svc := payment.NewService(payment.NewMySQLRepository(app.DB))
 	if err := app.Serve(func(s *grpc.Server) {

@@ -3,12 +3,12 @@ package kit
 import (
 	"context"
 	"database/sql"
-		"fmt"
+	"fmt"
 	"log/slog"
 	"time"
 )
 
-func StartOutboxPublisher(ctx context.Context, db *sql.DB, bus *EventBus, logger *slog.Logger, metrics *Metrics) {
+func StartOutboxPublisher(ctx context.Context, db *sql.DB, pub EventPublisher, logger *slog.Logger, metrics *Metrics) {
 	ticker := time.NewTicker(time.Second)
 	go func() {
 		defer ticker.Stop()
@@ -17,13 +17,13 @@ func StartOutboxPublisher(ctx context.Context, db *sql.DB, bus *EventBus, logger
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				publishOutboxBatch(ctx, db, bus, logger, metrics)
+				publishOutboxBatch(ctx, db, pub, logger, metrics)
 			}
 		}
 	}()
 }
 
-func publishOutboxBatch(ctx context.Context, db *sql.DB, bus *EventBus, logger *slog.Logger, metrics *Metrics) {
+func publishOutboxBatch(ctx context.Context, db *sql.DB, pub EventPublisher, logger *slog.Logger, metrics *Metrics) {
 	queryCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 
@@ -55,7 +55,7 @@ func publishOutboxBatch(ctx context.Context, db *sql.DB, bus *EventBus, logger *
 			logger.Warn("scan outbox failed", "error", err)
 			continue
 		}
-		if err := bus.Publish(subject, BusMessage{
+		if err := pub.Publish(subject, BusMessage{
 			ID:      NewID("evt"),
 			Type:    eventType,
 			Payload: []byte(payloadRaw),

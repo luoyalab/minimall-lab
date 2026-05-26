@@ -1,134 +1,136 @@
 # MiniMall
 
-MiniMall is an ecommerce microservice project inspired by the architecture style of OpenIM. The current business surface is deliberately focused so every infrastructure concern can be implemented with production-grade boundaries: explicit contracts, layered services, service discovery, durable events, observability, CI, and documented operational ownership.
+MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前业务面刻意保持精简，以便在显式契约、分层服务、服务发现、可靠事件、可观测性、CI 与文档化运维归属等方面，按生产级边界落地基础设施能力。
 
-## What Is Implemented
+## 已实现能力
 
-- Gin HTTP API gateway for external traffic.
-- Internal gRPC calls using generated protobuf contracts.
-- etcd service discovery with lease keepalive.
-- NATS event bus for asynchronous domain events.
-- MySQL logical database split:
+- 对外流量：Gin HTTP API 网关。
+- 服务间调用：基于 protobuf 生成的 gRPC 契约。
+- etcd 服务发现（租约保活）。
+- NATS 事件总线（异步领域事件）。
+- MySQL 逻辑库拆分：
   - `user_db`
   - `product_db`
   - `inventory_db`
   - `order_db`
   - `payment_db`
   - `read_db`
-- Order state flow:
+- 订单状态流转：
   - `STOCK_LOCKED`
   - `PAYMENT_PENDING`
-  - `PAID` in the read model after payment event consumption.
-- Transactional outbox tables in order/payment databases.
-- Read model and backend analytics service.
-- Structured JSON logs with propagated `X-Trace-ID`.
-- `/healthz` and `/metrics` endpoints on services.
-- Prometheus scrape configuration.
-- Docker Compose deployment.
-- Mage management tasks.
-- CI workflow, contribution guide, ADR, development docs, and SQL migrations.
-- Goose-powered embedded database migrations per service database.
-- Standalone protocol module for protobuf contracts and generated gRPC clients.
+  - 支付事件消费后，读模型为 `PAID`。
+- order/payment 库中的事务性 Outbox 表。
+- 读模型与后台 analytics 服务。
+- 结构化 JSON 日志，传播 `X-Trace-ID`。
+- 各服务提供 `/healthz`、`/readyz` 与 `/metrics`。
+- Prometheus 抓取配置。
+- Docker Compose 本地部署。
+- Mage 任务编排。
+- CI、贡献指南、ADR、开发文档与 SQL 迁移。
+- 各服务库使用 Goose 嵌入式迁移。
+- 独立 `protocol` 模块承载 protobuf 与 gRPC 生成代码。
 
-## Services
+## 服务一览
 
-| Service | Role |
+| 服务 | 职责 |
 | --- | --- |
-| `api-gateway` | Public Gin HTTP API. |
-| `user-service` | User write/read gRPC service, backed by `user_db`. |
-| `product-service` | Product gRPC service, backed by `product_db`. |
-| `inventory-service` | Stock gRPC service with MySQL row locking, backed by `inventory_db`. |
-| `order-service` | Order orchestration gRPC service, backed by `order_db`, publishes outbox events. |
-| `payment-service` | Payment gRPC service, backed by `payment_db`, publishes outbox events. |
-| `notification-service` | NATS consumer that logs user notifications. |
-| `analytics-service` | NATS consumer that maintains `read_db` and exposes admin overview. |
-| `etcd` | Service discovery. |
-| `nats` | Event bus. |
-| `mysql` | Structured storage with logical databases. |
-| `prometheus` | Metrics scraper. |
+| `api-gateway` | 对外 Gin HTTP API。 |
+| `user-service` | 用户读写 gRPC，数据在 `user_db`。 |
+| `product-service` | 商品 gRPC，数据在 `product_db`。 |
+| `inventory-service` | 库存 gRPC（MySQL 行锁），数据在 `inventory_db`。 |
+| `order-service` | 订单编排 gRPC，数据在 `order_db`，发布 Outbox 事件。 |
+| `payment-service` | 支付 gRPC，数据在 `payment_db`，发布 Outbox 事件。 |
+| `notification-service` | NATS 消费者，记录用户通知。 |
+| `analytics-service` | NATS 消费者，维护 `read_db` 并提供管理概览。 |
+| `etcd` | 服务发现。 |
+| `nats` | 事件总线。 |
+| `mysql` | 结构化存储（逻辑库隔离）。 |
+| `prometheus` | 指标抓取。 |
 
-## Architecture
+## 架构概览
 
 ```text
 Client
   -> Gin api-gateway
-  -> gRPC service calls via etcd discovery
-  -> per-domain MySQL databases
-  -> transactional outbox
+  -> 经 etcd 发现的 gRPC 服务
+  -> 各域独立 MySQL 逻辑库
+  -> 事务性 Outbox
   -> NATS order.events
   -> notification-service
-  -> analytics-service read model
+  -> analytics-service 读模型
 ```
 
-## Run
+## 启动
 
 ```bash
 go run github.com/magefile/mage up
 ```
 
-API gateway:
+API 网关：
 
 ```text
 http://localhost:18000
 ```
 
-Prometheus:
+Prometheus：
 
 ```text
 http://localhost:29090
 ```
 
-NATS monitoring:
+NATS 监控：
 
 ```text
 http://localhost:8222
 ```
 
-etcd client port:
+etcd 客户端端口：
 
 ```text
 localhost:22379
 ```
 
-## Smoke Test
+## 冒烟测试
 
 ```bash
 sh scripts/smoke.sh
 ```
 
-Then pay the returned order:
+对返回的订单发起支付（需先 `POST /auth/token` 获取 JWT，`smoke.sh` 已自动处理）：
 
 ```bash
-curl -X POST http://localhost:18000/payments/{orderID}/pay
+curl -H "Authorization: Bearer <token>" -X POST http://localhost:18000/payments/{orderID}/pay
 ```
 
-Check analytics:
+查看统计（需管理端密钥 `X-Admin-Key`，默认见 `configs/api-gateway.yml`）：
 
 ```bash
-curl http://localhost:18000/admin/overview
+curl -H "X-Admin-Key: minimall-admin-key" http://localhost:18000/admin/overview
 ```
 
-## Project Layout
+四层架构（Nginx / etcd 动态配置 / Redis+MinIO / JetStream）实现说明见 [docs/layers.md](docs/layers.md)。
+
+## 目录结构
 
 ```text
-cmd/                    service entrypoints (wire pb.Register*Server)
-internal/<domain>/      domain model, service, repository, grpc_server.go
-internal/order/client/  typed gRPC clients for orchestration
-internal/events/        async event subject/type contracts
-internal/gateway/       HTTP edge with typed pb clients
-internal/kit/           platform only (etcd, NATS, outbox, RPC pool, metrics)
-protocol/proto/         RPC + integration event protobuf contracts
-protocol/gen/go/pb/     generated gRPC code (minimall-protocol module)
-migrations/             per-database schema (single DDL source)
-configs/                per-service configuration
-deployments/            local infra configuration
-docs/                   architecture and development docs
-bin/                    local build output (gitignored)
+cmd/                    服务入口（pb.Register*Server）
+internal/<domain>/      领域模型、service、repository、grpc_server.go
+internal/order/client/  订单编排用的类型化 gRPC 客户端
+internal/events/        异步事件 subject / type 常量
+internal/gateway/       HTTP 边缘层（类型化 pb 客户端）
+internal/kit/           仅平台能力（etcd、NATS、outbox、RPC 连接池、指标）
+protocol/proto/         RPC 与集成事件 protobuf 契约
+protocol/gen/go/pb/     生成的 gRPC 代码（minimall-protocol 模块）
+migrations/             各库 DDL（唯一 schema 来源）
+configs/                各服务配置
+deployments/            本地基础设施配置
+docs/                   架构与开发文档
+bin/                    本地构建产物（gitignore）
 ```
 
-## Database Ownership
+## 数据库归属
 
-Every RPC service owns its own logical database and migration directory. See [docs/migrations.md](docs/migrations.md).
+每个 RPC 服务拥有自己的逻辑库与迁移目录，详见 [docs/migrations.md](docs/migrations.md)。
 
 ```text
 user-service       -> user_db       -> migrations/user_db
@@ -139,26 +141,26 @@ payment-service    -> payment_db    -> migrations/payment_db
 analytics-service  -> read_db       -> migrations/read_db
 ```
 
-## Protocol Ownership
+## Protocol 归属
 
-The protobuf contracts are owned by the standalone `protocol` Go module. Runtime services import generated code through `minimall-protocol/gen/go/pb` instead of generating transport code inside `internal/`. This keeps API contracts versionable and shareable across services, SDKs, gateways, and future external consumers.
+protobuf 契约由独立 Go 模块 `protocol` 维护。运行时服务通过 `minimall-protocol/gen/go/pb` 引用生成代码，不在 `internal/` 内生成传输层代码。这样契约可独立版本化，并可供各服务、SDK、网关及未来外部消费者共享。
 
-## OpenIM Mapping
+## 与 OpenIM 的对应关系
 
-| OpenIM concept | MiniMall concept |
+| OpenIM 概念 | MiniMall 概念 |
 | --- | --- |
 | `cmd/openim-*` | `cmd/*-service` |
-| `pkg/common/cmd` | `internal/kit/config.go`, `server.go`, `grpc.go` |
-| etcd discovery | `internal/kit/etcd.go` |
-| `pkg/rpcli` | generated gRPC clients + `internal/kit/grpc.go` |
-| Kafka topics | NATS subject `order.events` |
-| `internal/rpc/*` | user/product/inventory/order/payment services |
+| `pkg/common/cmd` | `internal/kit`（config、server、grpc 拦截器等） |
+| etcd 发现 | `internal/kit/etcd.go` |
+| `pkg/rpcli` | `internal/kit/rpc_pool.go` + `internal/order/client` |
+| Kafka 主题 | NATS 主题 `order.events` |
+| `internal/rpc/*` | user/product/inventory/order/payment 等服务 |
 | `internal/api` | Gin `api-gateway` |
-| `protocol/` | `protocol/` standalone protobuf module |
+| `protocol/` | 独立 `protocol/` 模块 |
 | `prommetrics` | `internal/kit/metrics.go` |
-| message transfer pipeline | transactional outbox + NATS consumers |
+| 消息管道 | 事务性 Outbox + NATS 消费者 |
 
-## Mage
+## Mage 常用命令
 
 ```bash
 go run github.com/magefile/mage build
@@ -166,4 +168,8 @@ go run github.com/magefile/mage up
 go run github.com/magefile/mage down
 ```
 
-Run `go run github.com/magefile/mage proto` after changing files under `protocol/proto`.
+修改 `protocol/proto` 下文件后，请执行：
+
+```bash
+go run github.com/magefile/mage proto
+```

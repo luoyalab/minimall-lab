@@ -3,6 +3,7 @@ package main
 import (
 	"log/slog"
 
+	"minimall-lab/internal/events"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/notification"
 )
@@ -17,7 +18,13 @@ func main() {
 	}
 	defer app.Close()
 
-	if err := notification.NewService(app.Bus, app.Logger).Start(); err != nil {
+	_, sub, err := events.Messaging(app.NATS, app.Config.NATS)
+	if err != nil {
+		slog.Error("notification event subscriber", "error", err)
+		return
+	}
+
+	if err := notification.NewService(sub, app.Logger).Start(); err != nil {
 		app.Logger.Error("subscribe nats", "error", err)
 		return
 	}

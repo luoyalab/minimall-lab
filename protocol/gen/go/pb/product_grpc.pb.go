@@ -19,9 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProductService_CreateProduct_FullMethodName = "/minimall.v1.ProductService/CreateProduct"
-	ProductService_GetProduct_FullMethodName    = "/minimall.v1.ProductService/GetProduct"
-	ProductService_ListProducts_FullMethodName  = "/minimall.v1.ProductService/ListProducts"
+	ProductService_CreateProduct_FullMethodName       = "/minimall.v1.ProductService/CreateProduct"
+	ProductService_GetProduct_FullMethodName          = "/minimall.v1.ProductService/GetProduct"
+	ProductService_ListProducts_FullMethodName        = "/minimall.v1.ProductService/ListProducts"
+	ProductService_GetImageUploadURL_FullMethodName   = "/minimall.v1.ProductService/GetImageUploadURL"
+	ProductService_ConfirmProductImage_FullMethodName = "/minimall.v1.ProductService/ConfirmProductImage"
 )
 
 // ProductServiceClient is the client API for ProductService service.
@@ -31,6 +33,8 @@ type ProductServiceClient interface {
 	CreateProduct(ctx context.Context, in *CreateProductRequest, opts ...grpc.CallOption) (*Product, error)
 	GetProduct(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*Product, error)
 	ListProducts(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListProductsResponse, error)
+	GetImageUploadURL(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*ImageUploadURL, error)
+	ConfirmProductImage(ctx context.Context, in *ConfirmProductImageRequest, opts ...grpc.CallOption) (*Product, error)
 }
 
 type productServiceClient struct {
@@ -71,6 +75,26 @@ func (c *productServiceClient) ListProducts(ctx context.Context, in *Empty, opts
 	return out, nil
 }
 
+func (c *productServiceClient) GetImageUploadURL(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*ImageUploadURL, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ImageUploadURL)
+	err := c.cc.Invoke(ctx, ProductService_GetImageUploadURL_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) ConfirmProductImage(ctx context.Context, in *ConfirmProductImageRequest, opts ...grpc.CallOption) (*Product, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Product)
+	err := c.cc.Invoke(ctx, ProductService_ConfirmProductImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProductServiceServer is the server API for ProductService service.
 // All implementations must embed UnimplementedProductServiceServer
 // for forward compatibility.
@@ -78,6 +102,8 @@ type ProductServiceServer interface {
 	CreateProduct(context.Context, *CreateProductRequest) (*Product, error)
 	GetProduct(context.Context, *GetProductRequest) (*Product, error)
 	ListProducts(context.Context, *Empty) (*ListProductsResponse, error)
+	GetImageUploadURL(context.Context, *GetProductRequest) (*ImageUploadURL, error)
+	ConfirmProductImage(context.Context, *ConfirmProductImageRequest) (*Product, error)
 	mustEmbedUnimplementedProductServiceServer()
 }
 
@@ -96,6 +122,12 @@ func (UnimplementedProductServiceServer) GetProduct(context.Context, *GetProduct
 }
 func (UnimplementedProductServiceServer) ListProducts(context.Context, *Empty) (*ListProductsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListProducts not implemented")
+}
+func (UnimplementedProductServiceServer) GetImageUploadURL(context.Context, *GetProductRequest) (*ImageUploadURL, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetImageUploadURL not implemented")
+}
+func (UnimplementedProductServiceServer) ConfirmProductImage(context.Context, *ConfirmProductImageRequest) (*Product, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmProductImage not implemented")
 }
 func (UnimplementedProductServiceServer) mustEmbedUnimplementedProductServiceServer() {}
 func (UnimplementedProductServiceServer) testEmbeddedByValue()                        {}
@@ -172,6 +204,42 @@ func _ProductService_ListProducts_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProductService_GetImageUploadURL_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProductRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).GetImageUploadURL(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_GetImageUploadURL_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).GetImageUploadURL(ctx, req.(*GetProductRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_ConfirmProductImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmProductImageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).ConfirmProductImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_ConfirmProductImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).ConfirmProductImage(ctx, req.(*ConfirmProductImageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProductService_ServiceDesc is the grpc.ServiceDesc for ProductService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -190,6 +258,14 @@ var ProductService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListProducts",
 			Handler:    _ProductService_ListProducts_Handler,
+		},
+		{
+			MethodName: "GetImageUploadURL",
+			Handler:    _ProductService_GetImageUploadURL_Handler,
+		},
+		{
+			MethodName: "ConfirmProductImage",
+			Handler:    _ProductService_ConfirmProductImage_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

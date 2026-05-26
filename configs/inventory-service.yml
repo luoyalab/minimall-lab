@@ -11,3 +11,7 @@ etcd:
   ttl: 10
 mysql:
   inventoryDSN: "root:minimall@tcp(mysql:3306)/inventory_db?parseTime=true"
+redis:
+  addr: "redis:6379"
+  password: ""
+  db: 0

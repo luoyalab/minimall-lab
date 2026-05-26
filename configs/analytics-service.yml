@@ -13,5 +13,6 @@ mysql:
   readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true"
 nats:
   url: "nats://nats:4222"
+  mode: jetstream
 readModel:
   enabled: true

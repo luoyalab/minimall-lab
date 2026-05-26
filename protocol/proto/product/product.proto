@@ -10,6 +10,17 @@ message Product {
   string product_id = 1;
   string name = 2;
   int64 price = 3;
+  string image_url = 4;
+}
+
+message ImageUploadURL {
+  string upload_url = 1;
+  string object_key = 2;
+}
+
+message ConfirmProductImageRequest {
+  string product_id = 1;
+  string object_key = 2;
 }
 
 message CreateProductRequest {
@@ -30,4 +41,6 @@ service ProductService {
   rpc CreateProduct(CreateProductRequest) returns (Product);
   rpc GetProduct(GetProductRequest) returns (Product);
   rpc ListProducts(Empty) returns (ListProductsResponse);
+  rpc GetImageUploadURL(GetProductRequest) returns (ImageUploadURL);
+  rpc ConfirmProductImage(ConfirmProductImageRequest) returns (Product);
 }

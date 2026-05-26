@@ -1,0 +1,79 @@
+package middleware
+
+import (
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	"minimall-lab/internal/kit"
+)
+
+const userIDKey = "userID"
+
+type Claims struct {
+	UserID string `json:"userID"`
+	jwt.RegisteredClaims
+}
+
+type SettingsProvider interface {
+	Snapshot() kit.GatewayConfig
+}
+
+func IssueToken(c *gin.Context, settings SettingsProvider) {
+	var body struct {
+		UserID string `json:"userID"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.UserID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "userID is required"})
+		return
+	}
+	cfg := settings.Snapshot()
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
+		UserID: body.UserID,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Subject:   body.UserID,
+		},
+	})
+	signed, err := token.SignedString([]byte(cfg.JWTSecret))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"token": signed, "userID": body.UserID})
+}
+
+func RequireJWT(settings SettingsProvider) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		cfg := settings.Snapshot()
+		if !cfg.JWTEnabled {
+			c.Next()
+			return
+		}
+		auth := c.GetHeader("Authorization")
+		if !strings.HasPrefix(auth, "Bearer ") {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing bearer token"})
+			return
+		}
+		raw := strings.TrimPrefix(auth, "Bearer ")
+		claims := &Claims{}
+		_, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
+			return []byte(cfg.JWTSecret), nil
+		})
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+			return
+		}
+		c.Set(userIDKey, claims.UserID)
+		c.Next()
+	}
+}
+
+func UserIDFromContext(c *gin.Context) string {
+	v, _ := c.Get(userIDKey)
+	s, _ := v.(string)
+	return s
+}
