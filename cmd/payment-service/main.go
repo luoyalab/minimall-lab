@@ -6,13 +6,15 @@ import (
 	"google.golang.org/grpc"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/payment"
+	"minimall-lab/migrations"
 )
 
 func main() {
 	app, err := kit.Bootstrap(kit.AppOptions{
-		ConfigPath: "configs/payment-service.yml",
-		DSN:        func(c kit.MySQLConfig) string { return c.PaymentDSN },
-		Schema:     kit.PaymentSchema,
+		ConfigPath:    "configs/payment-service.yml",
+		DSN:           func(c kit.MySQLConfig) string { return c.PaymentDSN },
+		MigrationFS:   migrations.FS,
+		MigrationPath: "payment_db",
 	})
 	if err != nil {
 		slog.Error("bootstrap", "error", err)

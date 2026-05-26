@@ -7,6 +7,8 @@ MiniMall Lab is structured like a small production service suite. Please keep ch
 - Persistence belongs behind repository interfaces.
 - Service-to-service APIs must be declared in `proto/minimall.proto`.
 - Generated protobuf code lives in `internal/pb`.
+- DDL changes must be added under the owning service database in `migrations/<db>`.
+- Migration files must include both `-- +goose Up` and `-- +goose Down`.
 - New cross-cutting behavior belongs in `internal/kit`.
 - Every significant behavior change needs focused tests.
 

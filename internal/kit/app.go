@@ -3,6 +3,7 @@ package kit
 import (
 	"context"
 	"database/sql"
+	"io/fs"
 	"log/slog"
 	"net/http"
 
@@ -23,9 +24,11 @@ type App struct {
 }
 
 type AppOptions struct {
-	ConfigPath string
-	DSN        func(MySQLConfig) string
-	Schema     []string
+	ConfigPath    string
+	DSN           func(MySQLConfig) string
+	Schema        []string
+	MigrationFS   fs.FS
+	MigrationPath string
 }
 
 func Bootstrap(opts AppOptions) (*App, error) {
@@ -55,10 +58,18 @@ func Bootstrap(opts AppOptions) (*App, error) {
 				cancel()
 				return nil, err
 			}
-			if err := InitSchema(db, opts.Schema); err != nil {
-				db.Close()
-				cancel()
-				return nil, err
+			if opts.MigrationFS != nil && opts.MigrationPath != "" {
+				if err := RunMigrations(db, opts.MigrationFS, opts.MigrationPath); err != nil {
+					db.Close()
+					cancel()
+					return nil, err
+				}
+			} else if len(opts.Schema) > 0 {
+				if err := InitSchema(db, opts.Schema); err != nil {
+					db.Close()
+					cancel()
+					return nil, err
+				}
 			}
 			app.DB = db
 		}

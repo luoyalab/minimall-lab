@@ -26,6 +26,8 @@ Client
 | analytics-service | read model and admin statistics | `read_db` |
 | notification-service | async notification side effects | none |
 
+Each service runs only its own `migrations/<db>` directory at startup. The `goose_db_version` table lives inside each service-owned database, so DDL version state is isolated by service boundary.
+
 ## Synchronous And Async Flow
 
 Order creation is synchronous until a durable order is stored:

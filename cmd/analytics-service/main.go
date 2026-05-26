@@ -6,13 +6,15 @@ import (
 	"google.golang.org/grpc"
 	"minimall-lab/internal/analytics"
 	"minimall-lab/internal/kit"
+	"minimall-lab/migrations"
 )
 
 func main() {
 	app, err := kit.Bootstrap(kit.AppOptions{
-		ConfigPath: "configs/analytics-service.yml",
-		DSN:        func(c kit.MySQLConfig) string { return c.ReadDSN },
-		Schema:     kit.ReadSchema,
+		ConfigPath:    "configs/analytics-service.yml",
+		DSN:           func(c kit.MySQLConfig) string { return c.ReadDSN },
+		MigrationFS:   migrations.FS,
+		MigrationPath: "read_db",
 	})
 	if err != nil {
 		slog.Error("bootstrap", "error", err)

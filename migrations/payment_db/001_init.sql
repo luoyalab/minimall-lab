@@ -1,3 +1,5 @@
+-- +goose Up
+-- +goose StatementBegin
 CREATE TABLE IF NOT EXISTS payments (
   payment_id VARCHAR(64) PRIMARY KEY,
   order_id VARCHAR(64) NOT NULL UNIQUE,
@@ -15,3 +17,10 @@ CREATE TABLE IF NOT EXISTS outbox_events (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   published_at TIMESTAMP NULL
 );
+-- +goose StatementEnd
+
+-- +goose Down
+-- +goose StatementBegin
+DROP TABLE IF EXISTS outbox_events;
+DROP TABLE IF EXISTS payments;
+-- +goose StatementEnd

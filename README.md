@@ -27,6 +27,7 @@ MiniMall Lab is a compact ecommerce microservice project inspired by the archite
 - Docker Compose deployment.
 - Mage management tasks.
 - CI workflow, contribution guide, ADR, development docs, and SQL migrations.
+- Goose-powered embedded database migrations per service database.
 
 ## Services
 
@@ -118,6 +119,19 @@ configs/             per-service configuration
 migrations/          per-database schema migrations
 deployments/         local infra configuration
 docs/                architecture and development docs
+```
+
+## Database Ownership
+
+Every RPC service owns its own logical database and migration directory. See [docs/migrations.md](docs/migrations.md).
+
+```text
+user-service       -> user_db       -> migrations/user_db
+product-service    -> product_db    -> migrations/product_db
+inventory-service  -> inventory_db  -> migrations/inventory_db
+order-service      -> order_db      -> migrations/order_db
+payment-service    -> payment_db    -> migrations/payment_db
+analytics-service  -> read_db       -> migrations/read_db
 ```
 
 ## OpenIM Mapping
