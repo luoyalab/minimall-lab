@@ -24,7 +24,8 @@ func main() {
 		return
 	}
 
-	if err := notification.NewService(sub, app.Logger).Start(); err != nil {
+	notifyMetrics := notification.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
+	if err := notification.NewService(sub, notifyMetrics, app.Logger).Start(); err != nil {
 		app.Logger.Error("subscribe nats", "error", err)
 		return
 	}

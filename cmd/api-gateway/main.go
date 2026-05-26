@@ -31,9 +31,11 @@ func main() {
 		return
 	}
 
+	gwMetrics := gateway.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
 	r := gateway.SetupRouter(gateway.RouterOptions{
 		Clients:        clients,
-		Metrics:        app.Metrics,
+		Platform:       app.Metrics,
+		GatewayMetrics: gwMetrics,
 		Settings:       settings,
 		Redis:          app.Redis,
 		Ready:          app.ReadinessStatus,

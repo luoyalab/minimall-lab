@@ -55,6 +55,9 @@ func RequireJWT(settings SettingsProvider) gin.HandlerFunc {
 		}
 		auth := c.GetHeader("Authorization")
 		if !strings.HasPrefix(auth, "Bearer ") {
+			if m := gatewayMetricsFrom(c); m != nil {
+				m.RecordAuth("missing_token")
+			}
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing bearer token"})
 			return
 		}
@@ -64,8 +67,14 @@ func RequireJWT(settings SettingsProvider) gin.HandlerFunc {
 			return []byte(cfg.JWTSecret), nil
 		})
 		if err != nil {
+			if m := gatewayMetricsFrom(c); m != nil {
+				m.RecordAuth("invalid_token")
+			}
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
 			return
+		}
+		if m := gatewayMetricsFrom(c); m != nil {
+			m.RecordAuth("success")
 		}
 		c.Set(userIDKey, claims.UserID)
 		c.Next()

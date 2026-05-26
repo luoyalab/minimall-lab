@@ -27,7 +27,8 @@ func main() {
 	if app.Redis != nil {
 		repo = product.NewCachedRepository(repo, app.Redis)
 	}
-	svc := product.NewService(repo, app.Assets)
+	productMetrics := product.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
+	svc := product.NewService(repo, app.Assets, productMetrics)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterProductServiceServer(s, product.NewGRPCServer(svc))
 	}); err != nil {

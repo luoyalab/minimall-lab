@@ -24,16 +24,18 @@ func main() {
 	}
 	defer app.Close()
 
+	paymentMetrics := payment.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
+
 	if app.Config.Outbox.Enabled && app.DB != nil && app.NATS != nil {
 		pub, _, err := events.Messaging(app.NATS, app.Config.NATS)
 		if err != nil {
 			slog.Error("payment event publisher", "error", err)
 			return
 		}
-		kit.StartOutboxPublisher(app.Context(), app.DB, pub, app.Logger, app.Metrics)
+		kit.StartOutboxPublisher(app.Context(), app.DB, pub, app.Logger, app.Metrics, paymentMetrics.RecordOutboxPublished)
 	}
 
-	svc := payment.NewService(payment.NewMySQLRepository(app.DB))
+	svc := payment.NewService(payment.NewMySQLRepository(app.DB), paymentMetrics)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterPaymentServiceServer(s, payment.NewGRPCServer(svc))
 	}); err != nil {

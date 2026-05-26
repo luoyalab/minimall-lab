@@ -8,11 +8,12 @@ import (
 )
 
 type Service struct {
-	repo Repository
+	repo    Repository
+	metrics *Metrics
 }
 
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+func NewService(repo Repository, metrics *Metrics) *Service {
+	return &Service{repo: repo, metrics: metrics}
 }
 
 func (s *Service) CreatePayment(ctx context.Context, orderID string, amount int64) (Payment, error) {
@@ -20,19 +21,24 @@ func (s *Service) CreatePayment(ctx context.Context, orderID string, amount int6
 	p := Payment{PaymentID: paymentID, OrderID: orderID, Amount: amount, Status: StatusPending}
 	outbox, err := outboxPaymentCreated(p)
 	if err != nil {
+		s.metrics.RecordPayment("create", kit.MetricResultFailure)
 		return Payment{}, err
 	}
 	if err := s.repo.CreatePayment(ctx, p, outbox); err != nil {
+		s.metrics.RecordPayment("create", kit.MetricResultFailure)
 		return Payment{}, err
 	}
+	s.metrics.RecordPayment("create", kit.MetricResultSuccess)
 	return p, nil
 }
 
 func (s *Service) PayOrder(ctx context.Context, orderID string) (Payment, error) {
 	p, err := s.repo.PayOrder(ctx, orderID)
 	if err != nil {
+		s.metrics.RecordPayment("pay", kit.MetricResultFailure)
 		return Payment{}, errors.ErrPaymentFailed.Wrap("payment failed", "orderID", orderID)
 	}
+	s.metrics.RecordPayment("pay", kit.MetricResultSuccess)
 	return p, nil
 }
 

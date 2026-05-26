@@ -3,51 +3,64 @@
   "uid": "minimall-overview",
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "panels": [
     {
       "type": "timeseries",
       "title": "HTTP QPS",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "targets": [
-        {
-          "expr": "sum(rate(minimall_requests_total[1m])) by (service)",
-          "legendFormat": "{{service}}"
-        }
-      ]
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(rate(minimall_requests_total[1m])) by (service)", "legendFormat": "{{service}}" }]
     },
     {
       "type": "timeseries",
-      "title": "HTTP P99 Latency (s)",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.99, sum(rate(minimall_http_request_duration_seconds_bucket[5m])) by (le, service))",
-          "legendFormat": "{{service}}"
-        }
-      ]
+      "title": "HTTP P99 (s)",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
+      "targets": [{ "expr": "histogram_quantile(0.99, sum(rate(minimall_http_request_duration_seconds_bucket[5m])) by (le, service))", "legendFormat": "{{service}}" }]
     },
     {
       "type": "timeseries",
-      "title": "gRPC QPS",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "targets": [
-        {
-          "expr": "sum(rate(minimall_grpc_requests_total[1m])) by (service)",
-          "legendFormat": "{{service}}"
-        }
-      ]
+      "title": "Go goroutines",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
+      "targets": [{ "expr": "go_goroutines", "legendFormat": "{{service}}" }]
     },
     {
       "type": "timeseries",
-      "title": "Outbox Published",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "targets": [
-        {
-          "expr": "sum(rate(minimall_outbox_published_total[5m])) by (service)",
-          "legendFormat": "{{service}}"
-        }
-      ]
+      "title": "Orders / min",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "targets": [{ "expr": "sum(rate(minimall_order_orders_total[5m])) by (service, result) * 60", "legendFormat": "{{service}} {{result}}" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Payments / min",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
+      "targets": [{ "expr": "sum(rate(minimall_payment_operations_total[5m])) by (service, operation, result) * 60", "legendFormat": "{{operation}} {{result}}" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Payment success rate",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "targets": [{
+        "expr": "sum(rate(minimall_payment_operations_total{operation=\"pay\",result=\"success\"}[5m])) / sum(rate(minimall_payment_operations_total{operation=\"pay\"}[5m]))",
+        "legendFormat": "pay success"
+      }]
+    },
+    {
+      "type": "timeseries",
+      "title": "DB pool in_use",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "targets": [{ "expr": "minimall_db_pool_connections{state=\"in_use\"}", "legendFormat": "{{service}}" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Redis up",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+      "targets": [{ "expr": "minimall_redis_up", "legendFormat": "{{service}}" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Outbox published / min",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+      "targets": [{ "expr": "sum(rate(minimall_order_outbox_published_total[5m]) or rate(minimall_payment_outbox_published_total[5m])) by (service) * 60", "legendFormat": "{{service}}" }]
     }
   ]
 }

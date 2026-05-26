@@ -31,3 +31,29 @@ groups:
           severity: critical
         annotations:
           summary: "MiniMall target down ({{ $labels.instance }})"
+
+      - alert: PaymentSuccessRateLow
+        expr: |
+          sum(rate(minimall_payment_operations_total{operation="pay",result="success"}[10m]))
+            /
+          sum(rate(minimall_payment_operations_total{operation="pay"}[10m]))
+            < 0.9
+          and sum(rate(minimall_payment_operations_total{operation="pay"}[10m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Payment success rate below 90%"
+
+      - alert: OrderFailureSpike
+        expr: |
+          sum(rate(minimall_order_orders_total{result="failure"}[5m]))
+            /
+          sum(rate(minimall_order_orders_total[5m]))
+            > 0.2
+          and sum(rate(minimall_order_orders_total[5m])) > 0.01
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Order failure rate above 20%"

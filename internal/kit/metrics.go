@@ -4,10 +4,10 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/status"
@@ -19,13 +19,21 @@ type Metrics struct {
 	httpDuration  *prometheus.HistogramVec
 	grpcDuration  *prometheus.HistogramVec
 	grpcTotal     *prometheus.CounterVec
-	registry      *prometheus.Registry
-	mu            sync.Mutex
-	counters      map[string]prometheus.Counter
+	registry *prometheus.Registry
+}
+
+// Registerer exposes the per-service Prometheus registry for domain-owned metrics.
+func (m *Metrics) Registerer() prometheus.Registerer {
+	return m.registry
 }
 
 func NewMetrics(service string) *Metrics {
 	reg := prometheus.NewRegistry()
+	reg.MustRegister(
+		collectors.NewGoCollector(),
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
+	)
+
 	requestsTotal := prometheus.NewCounter(prometheus.CounterOpts{
 		Name:        "minimall_requests_total",
 		Help:        "Total number of HTTP requests.",
@@ -49,40 +57,23 @@ func NewMetrics(service string) *Metrics {
 		ConstLabels: prometheus.Labels{"service": service},
 	}, []string{"method", "code"})
 	reg.MustRegister(requestsTotal, httpDuration, grpcDuration, grpcTotal)
+
 	return &Metrics{
 		service:       service,
 		requestsTotal: requestsTotal,
 		httpDuration:  httpDuration,
 		grpcDuration:  grpcDuration,
 		grpcTotal:     grpcTotal,
-		registry:      reg,
-		counters:      make(map[string]prometheus.Counter),
+		registry: reg,
 	}
 }
 
+// Inc increments the HTTP request counter (legacy helper).
 func (m *Metrics) Inc(name string) {
-	m.Add(name, 1)
-}
-
-func (m *Metrics) Add(name string, delta float64) {
-	if name == "minimall_requests_total" {
-		m.requestsTotal.Add(delta)
+	if m == nil || name != "minimall_requests_total" {
 		return
 	}
-
-	m.mu.Lock()
-	counter, ok := m.counters[name]
-	if !ok {
-		counter = prometheus.NewCounter(prometheus.CounterOpts{
-			Name:        name,
-			Help:        "Auto-registered counter for " + name,
-			ConstLabels: prometheus.Labels{"service": m.service},
-		})
-		m.registry.MustRegister(counter)
-		m.counters[name] = counter
-	}
-	m.mu.Unlock()
-	counter.Add(delta)
+	m.requestsTotal.Inc()
 }
 
 type statusWriter struct {

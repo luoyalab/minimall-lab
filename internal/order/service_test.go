@@ -71,6 +71,7 @@ func TestCreateOrder_UserNotFound(t *testing.T) {
 		&mockProductClient{},
 		&countingInventoryClient{},
 		&mockPaymentClient{},
+		nil,
 	)
 	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
 		UserID: "u1", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
@@ -89,6 +90,7 @@ func TestCreateOrder_Success(t *testing.T) {
 		&mockProductClient{product: &pb.Product{Price: 100}},
 		inv,
 		&pay,
+		nil,
 	)
 	resp, err := svc.CreateOrder(context.Background(), CreateOrderReq{
 		UserID: "u1", Items: []OrderItemInput{{ProductID: "p1", Quantity: 2}},
@@ -112,6 +114,7 @@ func TestCreateOrder_MultiItemRollbackOnSecondFailure(t *testing.T) {
 		&mockProductClient{product: &pb.Product{Price: 50}},
 		inv,
 		&mockPaymentClient{},
+		nil,
 	)
 	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
 		UserID: "u1", Items: []OrderItemInput{
@@ -134,6 +137,7 @@ func TestGetOrder_NotFound(t *testing.T) {
 		&mockProductClient{},
 		&countingInventoryClient{},
 		&mockPaymentClient{},
+		nil,
 	)
 	_, _, err := svc.GetOrder(context.Background(), "noexist")
 	if err == nil {

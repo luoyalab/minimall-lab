@@ -32,16 +32,18 @@ type Service struct {
 	products  ProductPort
 	inventory InventoryPort
 	payments  PaymentPort
+	metrics   *Metrics
 	logger    *slog.Logger
 }
 
-func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort) *Service {
+func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort, metrics *Metrics) *Service {
 	return &Service{
 		repo:      repo,
 		users:     users,
 		products:  products,
 		inventory: inventory,
 		payments:  payments,
+		metrics:   metrics,
 		logger:    slog.Default(),
 	}
 }
@@ -64,6 +66,7 @@ type CreateOrderResp struct {
 
 func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateOrderResp, error) {
 	if err := s.users.GetUser(ctx, req.UserID); err != nil {
+		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, errors.ErrUserNotFound.Wrap("user not found", "userID", req.UserID)
 	}
 
@@ -76,10 +79,12 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 		product, err := s.products.GetProduct(ctx, raw.ProductID)
 		if err != nil {
 			s.rollback(ctx, deducted)
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 			return nil, errors.ErrProductNotFound.Wrap("product not found", "productID", raw.ProductID)
 		}
 		if err := s.inventory.DeductStock(ctx, raw.ProductID, int32(raw.Quantity)); err != nil {
 			s.rollback(ctx, deducted)
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 			return nil, errors.ErrInsufficientStock.Wrap("insufficient stock", "productID", raw.ProductID, "quantity", raw.Quantity)
 		}
 		price := product.Price
@@ -92,21 +97,25 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 	outbox, err := outboxOrderCreated(order)
 	if err != nil {
 		s.rollback(ctx, deducted)
+		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, err
 	}
 	if err := s.repo.CreateOrder(ctx, order, items, outbox); err != nil {
 		s.rollback(ctx, deducted)
+		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, err
 	}
 
 	payment, err := s.payments.CreatePayment(ctx, orderID, amount)
 	if err != nil {
+		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, err
 	}
 
 	_ = s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending)
 	order.Status = StatusPaymentPending
 
+	s.metrics.RecordOrder(kit.MetricResultSuccess, amount)
 	s.logger.LogAttrs(ctx, slog.LevelInfo, "order created",
 		slog.String("orderID", orderID), slog.String("userID", req.UserID), slog.Int64("amount", amount))
 
@@ -121,10 +130,8 @@ func (s *Service) GetOrder(ctx context.Context, orderID string) (Order, []OrderI
 	return order, items, nil
 }
 
-func (s *Service) rollback(ctx context.Context, items []OrderItemInput) {
-	for _, item := range items {
-		if err := s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity)); err != nil {
-			s.logger.Error("rollback failed", "error", err, "productID", item.ProductID)
-		}
+func (s *Service) rollback(ctx context.Context, deducted []OrderItemInput) {
+	for _, item := range deducted {
+		_ = s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
 	}
 }

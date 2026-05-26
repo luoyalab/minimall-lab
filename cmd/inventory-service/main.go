@@ -25,7 +25,8 @@ func main() {
 
 	repo := inventory.NewMySQLRepository(app.DB)
 	repo = inventory.NewRedisLockRepository(repo, app.Redis)
-	svc := inventory.NewService(repo)
+	invMetrics := inventory.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
+	svc := inventory.NewService(repo, invMetrics)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterInventoryServiceServer(s, inventory.NewGRPCServer(svc))
 	}); err != nil {

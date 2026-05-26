@@ -30,7 +30,8 @@ func main() {
 		return
 	}
 
-	svc := analytics.NewService(analytics.NewMySQLRepository(app.DB), sub, app.Logger)
+	analyticsMetrics := analytics.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
+	svc := analytics.NewService(analytics.NewMySQLRepository(app.DB), sub, analyticsMetrics, app.Logger)
 	if err := svc.Start(); err != nil {
 		slog.Error("analytics consumer", "error", err)
 		return

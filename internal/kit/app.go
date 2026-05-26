@@ -80,6 +80,7 @@ func Bootstrap(opts AppOptions) (*App, error) {
 				}
 			}
 			app.DB = db
+			app.Metrics.RegisterDB(db)
 		}
 	}
 
@@ -101,6 +102,7 @@ func Bootstrap(opts AppOptions) (*App, error) {
 			return nil, err
 		}
 		app.Redis = rdb
+		app.Metrics.RegisterRedis(rdb)
 	}
 
 	if cfg.MinIO.Endpoint != "" {

@@ -23,7 +23,8 @@ func main() {
 	}
 	defer app.Close()
 
-	svc := user.NewService(user.NewMySQLRepository(app.DB))
+	userMetrics := user.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
+	svc := user.NewService(user.NewMySQLRepository(app.DB), userMetrics)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterUserServiceServer(s, user.NewGRPCServer(svc))
 	}); err != nil {

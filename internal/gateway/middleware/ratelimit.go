@@ -30,6 +30,9 @@ func RateLimit(rdb *redis.Client, settings SettingsProvider) gin.HandlerFunc {
 			_ = rdb.Expire(c.Request.Context(), key, 2*time.Second).Err()
 		}
 		if count > int64(limit) {
+			if m := gatewayMetricsFrom(c); m != nil {
+				m.RecordRateLimited()
+			}
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "rate limit exceeded"})
 			return
 		}

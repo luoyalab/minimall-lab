@@ -17,19 +17,23 @@ import (
 const gatewayRequestTimeout = 5 * time.Second
 
 type RouterOptions struct {
-	Clients         *Clients
-	Metrics         *kit.Metrics
-	Settings        *RuntimeSettings
-	Redis           *redis.Client
-	Ready           kit.ReadinessCheck
-	ServiceName     string
-	TracingEnabled  bool
+	Clients        *Clients
+	Platform       *kit.Metrics
+	GatewayMetrics *Metrics
+	Settings       *RuntimeSettings
+	Redis          *redis.Client
+	Ready          kit.ReadinessCheck
+	ServiceName    string
+	TracingEnabled bool
 }
 
 func SetupRouter(opts RouterOptions) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Recovery())
+	if opts.GatewayMetrics != nil {
+		r.Use(middleware.WithGatewayMetrics(opts.GatewayMetrics))
+	}
 	if opts.TracingEnabled && opts.ServiceName != "" {
 		r.Use(otelgin.Middleware(opts.ServiceName))
 	}
@@ -46,12 +50,12 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		if tid := kit.TraceID(c.Request.Context()); tid != "" {
 			c.Header("X-Trace-ID", tid)
 		}
-		if opts.Metrics != nil {
+		if opts.Platform != nil {
 			path := c.FullPath()
 			if path == "" {
 				path = c.Request.URL.Path
 			}
-			opts.Metrics.ObserveHTTP(c.Request.Method, path, c.Writer.Status(), time.Since(start))
+			opts.Platform.ObserveHTTP(c.Request.Method, path, c.Writer.Status(), time.Since(start))
 		}
 	})
 
@@ -63,8 +67,8 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		ready = opts.Ready
 	}
 	r.GET("/readyz", gin.WrapF(kit.ReadyHandler(kit.ServiceGateway, ready)))
-	if opts.Metrics != nil {
-		r.GET("/metrics", gin.WrapH(opts.Metrics.Handler()))
+	if opts.Platform != nil {
+		r.GET("/metrics", gin.WrapH(opts.Platform.Handler()))
 	}
 
 	r.POST("/auth/token", func(c *gin.Context) {
