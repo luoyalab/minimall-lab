@@ -107,8 +107,8 @@ func TestCreateOrder_Success(t *testing.T) {
 	if resp.Amount != 200 {
 		t.Fatalf("expected amount 200, got %d", resp.Amount)
 	}
-	if resp.Status != StatusPaymentPending {
-		t.Fatalf("expected status %s, got %s", StatusPaymentPending, resp.Status)
+	if resp.Status != kit.OrderStatusPaymentPending {
+		t.Fatalf("expected status %s, got %s", kit.OrderStatusPaymentPending, resp.Status)
 	}
 }
 

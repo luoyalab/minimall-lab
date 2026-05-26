@@ -3,6 +3,7 @@ package kit
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -11,7 +12,7 @@ import (
 func OpenMySQL(dsn string) (*sql.DB, error) {
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("mysql open: %w", err)
 	}
 	db.SetMaxOpenConns(20)
 	db.SetMaxIdleConns(10)
@@ -21,32 +22,49 @@ func OpenMySQL(dsn string) (*sql.DB, error) {
 	defer cancel()
 	for {
 		if err := db.PingContext(ctx); err == nil {
-			break
+			return db, nil
 		}
 		if ctx.Err() != nil {
-			_ = db.Close()
-			return nil, ctx.Err()
+			db.Close()
+			return nil, fmt.Errorf("mysql ping: %w", ctx.Err())
 		}
 		time.Sleep(time.Second)
 	}
-	return db, nil
 }
 
-func InitMySQLSchema(db *sql.DB) error {
-	stmts := []string{
+func InitSchema(db *sql.DB, stmts []string) error {
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
+			return fmt.Errorf("init schema: %w", err)
+		}
+	}
+	return nil
+}
+
+var (
+	UserSchema = []string{
 		`CREATE TABLE IF NOT EXISTS users (
 			user_id VARCHAR(64) PRIMARY KEY,
 			nickname VARCHAR(128) NOT NULL
 		)`,
+	}
+
+	ProductSchema = []string{
 		`CREATE TABLE IF NOT EXISTS products (
 			product_id VARCHAR(64) PRIMARY KEY,
 			name VARCHAR(128) NOT NULL,
 			price BIGINT NOT NULL
 		)`,
+	}
+
+	InventorySchema = []string{
 		`CREATE TABLE IF NOT EXISTS inventory (
 			product_id VARCHAR(64) PRIMARY KEY,
 			quantity INT NOT NULL
 		)`,
+	}
+
+	OrderSchema = []string{
 		`CREATE TABLE IF NOT EXISTS orders (
 			order_id VARCHAR(64) PRIMARY KEY,
 			user_id VARCHAR(64) NOT NULL,
@@ -61,6 +79,18 @@ func InitMySQLSchema(db *sql.DB) error {
 			price BIGINT NOT NULL,
 			PRIMARY KEY (order_id, product_id)
 		)`,
+		`CREATE TABLE IF NOT EXISTS outbox_events (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			subject VARCHAR(128) NOT NULL,
+			event_type VARCHAR(128) NOT NULL,
+			payload JSON NOT NULL,
+			published TINYINT NOT NULL DEFAULT 0,
+			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			published_at TIMESTAMP NULL
+		)`,
+	}
+
+	PaymentSchema = []string{
 		`CREATE TABLE IF NOT EXISTS payments (
 			payment_id VARCHAR(64) PRIMARY KEY,
 			order_id VARCHAR(64) NOT NULL UNIQUE,
@@ -77,6 +107,9 @@ func InitMySQLSchema(db *sql.DB) error {
 			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			published_at TIMESTAMP NULL
 		)`,
+	}
+
+	ReadSchema = []string{
 		`CREATE TABLE IF NOT EXISTS order_read_model (
 			order_id VARCHAR(64) PRIMARY KEY,
 			user_id VARCHAR(64) NOT NULL,
@@ -86,10 +119,4 @@ func InitMySQLSchema(db *sql.DB) error {
 			updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 		)`,
 	}
-	for _, stmt := range stmts {
-		if _, err := db.Exec(stmt); err != nil {
-			return err
-		}
-	}
-	return nil
-}
+)

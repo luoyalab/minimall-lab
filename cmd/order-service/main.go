@@ -12,6 +12,7 @@ func main() {
 	app, err := kit.Bootstrap(kit.AppOptions{
 		ConfigPath: "configs/order-service.yml",
 		DSN:        func(c kit.MySQLConfig) string { return c.OrderDSN },
+		Schema:     kit.OrderSchema,
 	})
 	if err != nil {
 		slog.Error("bootstrap", "error", err)
@@ -30,7 +31,7 @@ func main() {
 
 	if err := app.Serve(func(s *grpc.Server) {
 		h := order.NewHandler(svc)
-		kit.RegisterStructService(s, "order-service", map[string]kit.StructHandler{
+		kit.RegisterMapService(s, kit.ServiceOrder, map[string]kit.StructHandler{
 			"CreateOrder": h.CreateOrder,
 			"GetOrder":    h.GetOrder,
 		})

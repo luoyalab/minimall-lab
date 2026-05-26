@@ -18,28 +18,28 @@ func NewService(repo Repository, publisher kit.EventPublisher) *Service {
 
 func (s *Service) CreatePayment(ctx context.Context, orderID string, amount int64) (map[string]any, error) {
 	paymentID := kit.NewID("pay")
-	p := kit.Payment{PaymentID: paymentID, OrderID: orderID, Amount: amount, Status: "PENDING"}
+	p := kit.Payment{PaymentID: paymentID, OrderID: orderID, Amount: amount, Status: kit.PaymentStatusPending}
 	event := kit.Event{
 		ID:    kit.NewID("evt"),
-		Topic: "order.events",
-		Type:  "PaymentCreated",
+		Topic: kit.SubjectOrderEvents,
+		Type:  kit.EventTypePaymentCreated,
 		Payload: map[string]any{
-			"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": "PENDING",
+			"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": kit.PaymentStatusPending,
 		},
 	}
 	if err := s.repo.CreatePayment(ctx, p, event); err != nil {
 		return nil, err
 	}
-	return map[string]any{"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": "PENDING"}, nil
+	return map[string]any{"paymentID": paymentID, "orderID": orderID, "amount": amount, "status": kit.PaymentStatusPending}, nil
 }
 
 func (s *Service) PayOrder(ctx context.Context, orderID string) (map[string]any, error) {
 	event := kit.Event{
 		ID:    kit.NewID("evt"),
-		Topic: "order.events",
-		Type:  "PaymentSucceeded",
+		Topic: kit.SubjectOrderEvents,
+		Type:  kit.EventTypePaymentSucceeded,
 		Payload: map[string]any{
-			"orderID": orderID, "status": "PAID",
+			"orderID": orderID, "status": kit.PaymentStatusPaid,
 		},
 	}
 	p, err := s.repo.PayOrder(ctx, orderID, event)

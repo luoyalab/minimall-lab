@@ -8,10 +8,10 @@ import (
 )
 
 type Metrics struct {
-	service         string
-	requestsTotal   prometheus.Counter
-	registry        *prometheus.Registry
-	counters        map[string]prometheus.Counter
+	service       string
+	requestsTotal prometheus.Counter
+	registry      *prometheus.Registry
+	counters      map[string]prometheus.Counter
 }
 
 func NewMetrics(service string) *Metrics {

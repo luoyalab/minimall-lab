@@ -1,41 +1,143 @@
 syntax = "proto3";
 
-package minimall;
+package minimall.v1;
 
-import "google/protobuf/struct.proto";
+option go_package = "minimall-lab/internal/pb;pb";
 
-// This lab intentionally uses Struct messages as a teaching-friendly protobuf
-// envelope. It lets the project focus on microservice architecture before
-// introducing generated service-specific request/response types.
+message Empty {}
+
+message User {
+  string user_id = 1;
+  string nickname = 2;
+}
+
+message Product {
+  string product_id = 1;
+  string name = 2;
+  int64 price = 3;
+}
+
+message OrderItem {
+  string product_id = 1;
+  int32 quantity = 2;
+  int64 price = 3;
+}
+
+message Payment {
+  string payment_id = 1;
+  string order_id = 2;
+  int64 amount = 3;
+  string status = 4;
+}
+
+message Order {
+  string order_id = 1;
+  string user_id = 2;
+  int64 amount = 3;
+  string status = 4;
+  repeated OrderItem items = 5;
+  Payment payment = 6;
+}
+
+message CreateUserRequest {
+  string user_id = 1;
+  string nickname = 2;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message CreateProductRequest {
+  string product_id = 1;
+  string name = 2;
+  int64 price = 3;
+}
+
+message GetProductRequest {
+  string product_id = 1;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+}
+
+message SetStockRequest {
+  string product_id = 1;
+  int32 quantity = 2;
+}
+
+message GetStockRequest {
+  string product_id = 1;
+}
+
+message StockResponse {
+  string product_id = 1;
+  int32 quantity = 2;
+}
+
+message StockMutationRequest {
+  string product_id = 1;
+  int32 quantity = 2;
+}
+
+message CreateOrderRequest {
+  string user_id = 1;
+  repeated OrderItem items = 2;
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+}
+
+message CreatePaymentRequest {
+  string order_id = 1;
+  int64 amount = 2;
+}
+
+message PayOrderRequest {
+  string order_id = 1;
+}
+
+message GetPaymentRequest {
+  string payment_id = 1;
+}
+
+message OverviewResponse {
+  int64 total_orders = 1;
+  int64 paid_orders = 2;
+  int64 revenue = 3;
+}
+
 service UserService {
-  rpc CreateUser(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc GetUser(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc CreateUser(CreateUserRequest) returns (User);
+  rpc GetUser(GetUserRequest) returns (User);
 }
 
 service ProductService {
-  rpc CreateProduct(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc GetProduct(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc ListProducts(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc CreateProduct(CreateProductRequest) returns (Product);
+  rpc GetProduct(GetProductRequest) returns (Product);
+  rpc ListProducts(Empty) returns (ListProductsResponse);
 }
 
 service InventoryService {
-  rpc SetStock(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc GetStock(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc DeductStock(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc RollbackStock(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc SetStock(SetStockRequest) returns (StockResponse);
+  rpc GetStock(GetStockRequest) returns (StockResponse);
+  rpc DeductStock(StockMutationRequest) returns (StockResponse);
+  rpc RollbackStock(StockMutationRequest) returns (StockResponse);
 }
 
 service OrderService {
-  rpc CreateOrder(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc GetOrder(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc CreateOrder(CreateOrderRequest) returns (Order);
+  rpc GetOrder(GetOrderRequest) returns (Order);
 }
 
 service PaymentService {
-  rpc CreatePayment(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc PayOrder(google.protobuf.Struct) returns (google.protobuf.Struct);
-  rpc GetPayment(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc CreatePayment(CreatePaymentRequest) returns (Payment);
+  rpc PayOrder(PayOrderRequest) returns (Payment);
+  rpc GetPayment(GetPaymentRequest) returns (Payment);
 }
 
 service AnalyticsService {
-  rpc Overview(google.protobuf.Struct) returns (google.protobuf.Struct);
+  rpc Overview(Empty) returns (OverviewResponse);
 }

@@ -1,7 +1,9 @@
 package kit
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -13,17 +15,26 @@ type EventBus struct {
 }
 
 func NewEventBus(url string) (*EventBus, error) {
-	nc, err := nats.Connect(url,
-		nats.Name("minimall-lab"),
-		nats.Timeout(3*time.Second),
-		nats.RetryOnFailedConnect(true),
-		nats.MaxReconnects(30),
-		nats.ReconnectWait(time.Second),
-	)
-	if err != nil {
-		return nil, err
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	var nc *nats.Conn
+	var err error
+	for {
+		nc, err = nats.Connect(url,
+			nats.Name("minimall-lab"),
+			nats.Timeout(3*time.Second),
+			nats.RetryOnFailedConnect(true),
+			nats.MaxReconnects(30),
+			nats.ReconnectWait(time.Second),
+		)
+		if err == nil {
+			return &EventBus{conn: nc}, nil
+		}
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("nats: %w", ctx.Err())
+		}
+		time.Sleep(time.Second)
 	}
-	return &EventBus{conn: nc}, nil
 }
 
 func (b *EventBus) Close() {

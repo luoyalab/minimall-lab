@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS users (
+  user_id VARCHAR(64) PRIMARY KEY,
+  nickname VARCHAR(128) NOT NULL
+);

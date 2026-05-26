@@ -12,6 +12,7 @@ func main() {
 	app, err := kit.Bootstrap(kit.AppOptions{
 		ConfigPath: "configs/payment-service.yml",
 		DSN:        func(c kit.MySQLConfig) string { return c.PaymentDSN },
+		Schema:     kit.PaymentSchema,
 	})
 	if err != nil {
 		slog.Error("bootstrap", "error", err)
@@ -21,7 +22,7 @@ func main() {
 
 	if err := app.Serve(func(s *grpc.Server) {
 		h := payment.NewHandler(payment.NewService(payment.NewMySQLRepository(app.DB), app.Bus))
-		kit.RegisterStructService(s, "payment-service", map[string]kit.StructHandler{
+		kit.RegisterMapService(s, kit.ServicePayment, map[string]kit.StructHandler{
 			"CreatePayment": h.CreatePayment,
 			"PayOrder":      h.PayOrder,
 			"GetPayment":    h.GetPayment,

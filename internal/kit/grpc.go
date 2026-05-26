@@ -16,6 +16,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 
 	"minimall-lab/internal/kit/errors"
+	"minimall-lab/internal/pb"
 )
 
 type StructHandler func(context.Context, map[string]any) (map[string]any, error)
@@ -205,23 +206,132 @@ func (c *GRPCClient) Call(ctx context.Context, service, method string, in map[st
 			return callResult{}, err
 		}
 		defer conn.Close()
-		req, err := MapToStruct(in)
-		if err != nil {
-			return callResult{}, err
-		}
 		if tid := TraceID(ctx); tid != "" {
 			ctx = metadata.AppendToOutgoingContext(ctx, "x-trace-id", tid)
 		}
-		var out structpb.Struct
-		fullMethod := fmt.Sprintf("/minimall.%s/%s", service, method)
-		if err := conn.Invoke(ctx, fullMethod, req, &out); err != nil {
-			return callResult{}, err
-		}
-		return callResult{out: StructToMap(&out)}, nil
+		out, err := callGenerated(ctx, conn, service, method, in)
+		return callResult{out: out}, err
 	})
 	if err != nil {
 		return nil, err
 	}
 	r := result.(callResult)
 	return r.out, r.err
+}
+
+func callGenerated(ctx context.Context, conn *grpc.ClientConn, service, method string, in map[string]any) (map[string]any, error) {
+	switch service {
+	case ServiceUser:
+		cli := pb.NewUserServiceClient(conn)
+		switch method {
+		case "CreateUser":
+			resp, err := cli.CreateUser(ctx, &pb.CreateUserRequest{UserId: String(in["userID"]), Nickname: String(in["nickname"])})
+			return mapFromUser(resp), err
+		case "GetUser":
+			resp, err := cli.GetUser(ctx, &pb.GetUserRequest{UserId: String(in["userID"])})
+			return mapFromUser(resp), err
+		}
+	case ServiceProduct:
+		cli := pb.NewProductServiceClient(conn)
+		switch method {
+		case "CreateProduct":
+			resp, err := cli.CreateProduct(ctx, &pb.CreateProductRequest{ProductId: String(in["productID"]), Name: String(in["name"]), Price: Int64(in["price"])})
+			return mapFromProduct(resp), err
+		case "GetProduct":
+			resp, err := cli.GetProduct(ctx, &pb.GetProductRequest{ProductId: String(in["productID"])})
+			return mapFromProduct(resp), err
+		case "ListProducts":
+			resp, err := cli.ListProducts(ctx, &pb.Empty{})
+			if err != nil {
+				return nil, err
+			}
+			var products []any
+			for _, p := range resp.Products {
+				products = append(products, mapFromProduct(p))
+			}
+			return map[string]any{"products": products}, nil
+		}
+	case ServiceInventory:
+		cli := pb.NewInventoryServiceClient(conn)
+		switch method {
+		case "SetStock":
+			resp, err := cli.SetStock(ctx, &pb.SetStockRequest{ProductId: String(in["productID"]), Quantity: int32(Int(in["quantity"]))})
+			return mapFromStock(resp), err
+		case "GetStock":
+			resp, err := cli.GetStock(ctx, &pb.GetStockRequest{ProductId: String(in["productID"])})
+			return mapFromStock(resp), err
+		case "DeductStock":
+			resp, err := cli.DeductStock(ctx, &pb.StockMutationRequest{ProductId: String(in["productID"]), Quantity: int32(Int(in["quantity"]))})
+			return mapFromStock(resp), err
+		case "RollbackStock":
+			resp, err := cli.RollbackStock(ctx, &pb.StockMutationRequest{ProductId: String(in["productID"]), Quantity: int32(Int(in["quantity"]))})
+			return mapFromStock(resp), err
+		}
+	case ServiceOrder:
+		cli := pb.NewOrderServiceClient(conn)
+		switch method {
+		case "CreateOrder":
+			var items []*pb.OrderItem
+			for _, raw := range sliceAny(in["items"]) {
+				item := raw.(map[string]any)
+				items = append(items, &pb.OrderItem{ProductId: String(item["productID"]), Quantity: int32(Int(item["quantity"])), Price: Int64(item["price"])})
+			}
+			resp, err := cli.CreateOrder(ctx, &pb.CreateOrderRequest{UserId: String(in["userID"]), Items: items})
+			return mapFromOrder(resp), err
+		case "GetOrder":
+			resp, err := cli.GetOrder(ctx, &pb.GetOrderRequest{OrderId: String(in["orderID"])})
+			return mapFromOrder(resp), err
+		}
+	case ServicePayment:
+		cli := pb.NewPaymentServiceClient(conn)
+		switch method {
+		case "CreatePayment":
+			resp, err := cli.CreatePayment(ctx, &pb.CreatePaymentRequest{OrderId: String(in["orderID"]), Amount: Int64(in["amount"])})
+			return mapFromPayment(resp), err
+		case "PayOrder":
+			resp, err := cli.PayOrder(ctx, &pb.PayOrderRequest{OrderId: String(in["orderID"])})
+			return mapFromPayment(resp), err
+		case "GetPayment":
+			resp, err := cli.GetPayment(ctx, &pb.GetPaymentRequest{PaymentId: String(in["paymentID"])})
+			return mapFromPayment(resp), err
+		}
+	case ServiceAnalytics:
+		resp, err := pb.NewAnalyticsServiceClient(conn).Overview(ctx, &pb.Empty{})
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"totalOrders": resp.TotalOrders, "paidOrders": resp.PaidOrders, "revenue": resp.Revenue}, nil
+	}
+	return nil, fmt.Errorf("unsupported rpc %s.%s", service, method)
+}
+
+func mapFromUser(u *pb.User) map[string]any {
+	return map[string]any{"userID": u.UserId, "nickname": u.Nickname}
+}
+
+func mapFromProduct(p *pb.Product) map[string]any {
+	return map[string]any{"productID": p.ProductId, "name": p.Name, "price": p.Price}
+}
+
+func mapFromStock(s *pb.StockResponse) map[string]any {
+	return map[string]any{"productID": s.ProductId, "quantity": s.Quantity}
+}
+
+func mapFromPayment(p *pb.Payment) map[string]any {
+	if p == nil {
+		return nil
+	}
+	return map[string]any{"paymentID": p.PaymentId, "orderID": p.OrderId, "amount": p.Amount, "status": p.Status}
+}
+
+func mapFromOrder(o *pb.Order) map[string]any {
+	var items []any
+	for _, item := range o.Items {
+		items = append(items, map[string]any{"productID": item.ProductId, "quantity": item.Quantity, "price": item.Price})
+	}
+	out := map[string]any{"orderID": o.OrderId, "userID": o.UserId, "amount": o.Amount, "status": o.Status, "items": items}
+	if o.Payment != nil {
+		out["payment"] = mapFromPayment(o.Payment)
+	}
+	return out
 }

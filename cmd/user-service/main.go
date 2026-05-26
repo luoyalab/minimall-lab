@@ -12,6 +12,7 @@ func main() {
 	app, err := kit.Bootstrap(kit.AppOptions{
 		ConfigPath: "configs/user-service.yml",
 		DSN:        func(c kit.MySQLConfig) string { return c.UserDSN },
+		Schema:     kit.UserSchema,
 	})
 	if err != nil {
 		slog.Error("bootstrap", "error", err)
@@ -21,7 +22,7 @@ func main() {
 
 	if err := app.Serve(func(s *grpc.Server) {
 		h := user.NewHandler(user.NewService(user.NewMySQLRepository(app.DB)))
-		kit.RegisterStructService(s, "user-service", map[string]kit.StructHandler{
+		kit.RegisterMapService(s, kit.ServiceUser, map[string]kit.StructHandler{
 			"CreateUser": h.CreateUser,
 			"GetUser":    h.GetUser,
 		})

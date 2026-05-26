@@ -24,7 +24,8 @@ type App struct {
 
 type AppOptions struct {
 	ConfigPath string
-	DSN        func(MySQLConfig) string // picks the right DSN for this service
+	DSN        func(MySQLConfig) string
+	Schema     []string
 }
 
 func Bootstrap(opts AppOptions) (*App, error) {
@@ -54,7 +55,7 @@ func Bootstrap(opts AppOptions) (*App, error) {
 				cancel()
 				return nil, err
 			}
-			if err := InitMySQLSchema(db); err != nil {
+			if err := InitSchema(db, opts.Schema); err != nil {
 				db.Close()
 				cancel()
 				return nil, err
@@ -83,7 +84,6 @@ func Bootstrap(opts AppOptions) (*App, error) {
 		}
 		app.Bus = bus
 
-		// Outbox publisher
 		if cfg.Outbox.Enabled && app.DB != nil {
 			StartOutboxPublisher(ctx, app.DB, app.Bus, app.Logger, app.Metrics)
 		}
@@ -120,8 +120,7 @@ func (a *App) Serve(register func(*grpc.Server)) error {
 		return a.ctx.Err()
 	}
 
-	err := ServeGRPC(a.ctx, a.Config.Service.Name, a.Config.GRPC.Addr, register)
-	if err != nil {
+	if err := ServeGRPC(a.ctx, a.Config.Service.Name, a.Config.GRPC.Addr, register); err != nil {
 		a.Logger.Error("grpc server stopped", "error", err)
 	}
 	return nil

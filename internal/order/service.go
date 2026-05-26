@@ -8,49 +8,43 @@ import (
 	"minimall-lab/internal/kit/errors"
 )
 
-const (
-	StatusStockLocked    = "STOCK_LOCKED"
-	StatusPaymentPending = "PAYMENT_PENDING"
-)
-
-// UserClient is the interface for the user service.
+// Client interfaces for dependency inversion.
 type UserClient interface {
 	GetUser(ctx context.Context, userID string) error
 }
 
-// ProductClient is the interface for the product service.
 type ProductClient interface {
 	GetProduct(ctx context.Context, productID string) (map[string]any, error)
 }
 
-// InventoryClient is the interface for the inventory service.
 type InventoryClient interface {
 	DeductStock(ctx context.Context, productID string, quantity int) error
 	RollbackStock(ctx context.Context, productID string, quantity int) error
 }
 
-// PaymentClient is the interface for the payment service.
 type PaymentClient interface {
 	CreatePayment(ctx context.Context, orderID string, amount int64) (map[string]any, error)
 }
 
 type Service struct {
-	repo        Repository
-	userCli     UserClient
-	productCli  ProductClient
+	repo         Repository
+	userCli      UserClient
+	productCli   ProductClient
 	inventoryCli InventoryClient
-	paymentCli  PaymentClient
-	publisher   kit.EventPublisher
+	paymentCli   PaymentClient
+	publisher    kit.EventPublisher
+	logger       *slog.Logger
 }
 
 func NewService(repo Repository, userCli UserClient, productCli ProductClient, inventoryCli InventoryClient, paymentCli PaymentClient, publisher kit.EventPublisher) *Service {
 	return &Service{
-		repo:        repo,
-		userCli:     userCli,
-		productCli:  productCli,
+		repo:         repo,
+		userCli:      userCli,
+		productCli:   productCli,
 		inventoryCli: inventoryCli,
-		paymentCli:  paymentCli,
-		publisher:   publisher,
+		paymentCli:   paymentCli,
+		publisher:    publisher,
+		logger:       slog.Default(),
 	}
 }
 
@@ -99,13 +93,13 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 		deducted = append(deducted, raw)
 	}
 
-	order := kit.Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: StatusStockLocked}
+	order := kit.Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: kit.OrderStatusStockLocked}
 	event := kit.Event{
 		ID:    kit.NewID("evt"),
-		Topic: "order.events",
-		Type:  "OrderCreated",
+		Topic: kit.SubjectOrderEvents,
+		Type:  kit.EventTypeOrderCreated,
 		Payload: map[string]any{
-			"orderID": orderID, "userID": req.UserID, "amount": amount, "status": StatusStockLocked,
+			"orderID": orderID, "userID": req.UserID, "amount": amount, "status": kit.OrderStatusStockLocked,
 		},
 	}
 	if err := s.repo.CreateOrder(ctx, order, items, event); err != nil {
@@ -118,14 +112,14 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 		return nil, err
 	}
 
-	_ = s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending)
+	_ = s.repo.UpdateStatus(ctx, orderID, kit.OrderStatusPaymentPending)
 
-	slog.Default().LogAttrs(ctx, slog.LevelInfo, "order created",
+	s.logger.LogAttrs(ctx, slog.LevelInfo, "order created",
 		slog.String("orderID", orderID), slog.String("userID", req.UserID), slog.Int64("amount", amount))
 
 	return &CreateOrderResp{
 		OrderID: orderID, UserID: req.UserID, Amount: amount,
-		Status: StatusPaymentPending, Items: items, Payment: payment,
+		Status: kit.OrderStatusPaymentPending, Items: items, Payment: payment,
 	}, nil
 }
 
@@ -140,7 +134,7 @@ func (s *Service) GetOrder(ctx context.Context, orderID string) (kit.Order, []ki
 func (s *Service) rollback(ctx context.Context, items []OrderItemInput) {
 	for _, item := range items {
 		if err := s.inventoryCli.RollbackStock(ctx, item.ProductID, item.Quantity); err != nil {
-			slog.Default().Error("rollback failed", "error", err, "productID", item.ProductID)
+			s.logger.Error("rollback failed", "error", err, "productID", item.ProductID)
 		}
 	}
 }

@@ -27,6 +27,11 @@ services:
       - --initial-cluster-state=new
     ports:
       - "12379:2379"
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health", "--endpoints=http://127.0.0.1:2379"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
 
   nats:
     image: nats:2.10-alpine
@@ -37,26 +42,26 @@ services:
 
   user-service:
     build: { context: ., args: { TARGET: user-service } }
-    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_started } }
+    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_healthy } }
 
   product-service:
     build: { context: ., args: { TARGET: product-service } }
-    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_started } }
+    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_healthy } }
 
   inventory-service:
     build: { context: ., args: { TARGET: inventory-service } }
-    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_started } }
+    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_healthy } }
 
   payment-service:
     build: { context: ., args: { TARGET: payment-service } }
-    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_started } }
+    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   order-service:
     build: { context: ., args: { TARGET: order-service } }
     depends_on:
       mysql: { condition: service_healthy }
       nats: { condition: service_started }
-      etcd: { condition: service_started }
+      etcd: { condition: service_healthy }
       user-service: { condition: service_started }
       product-service: { condition: service_started }
       inventory-service: { condition: service_started }
@@ -64,16 +69,16 @@ services:
 
   analytics-service:
     build: { context: ., args: { TARGET: analytics-service } }
-    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_started } }
+    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   notification-service:
     build: { context: ., args: { TARGET: notification-service } }
-    depends_on: { nats: { condition: service_started }, etcd: { condition: service_started } }
+    depends_on: { nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   api-gateway:
     build: { context: ., args: { TARGET: api-gateway } }
     depends_on:
-      etcd: { condition: service_started }
+      etcd: { condition: service_healthy }
       user-service: { condition: service_started }
       product-service: { condition: service_started }
       inventory-service: { condition: service_started }

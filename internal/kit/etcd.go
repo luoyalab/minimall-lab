@@ -22,12 +22,28 @@ func NewEtcdDiscovery(cfg EtcdConfig) (*EtcdDiscovery, error) {
 	if cfg.TTL == 0 {
 		cfg.TTL = 10
 	}
-	cli, err := clientv3.New(clientv3.Config{
-		Endpoints:   cfg.Endpoints,
-		DialTimeout: 5 * time.Second,
-	})
-	if err != nil {
-		return nil, err
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	var cli *clientv3.Client
+	var err error
+	for {
+		cli, err = clientv3.New(clientv3.Config{
+			Endpoints:   cfg.Endpoints,
+			DialTimeout: 3 * time.Second,
+		})
+		if err == nil {
+			if _, statusErr := cli.Status(ctx, cfg.Endpoints[0]); statusErr == nil {
+				break
+			}
+			cli.Close()
+		}
+		if ctx.Err() != nil {
+			if cli != nil {
+				cli.Close()
+			}
+			return nil, fmt.Errorf("etcd: %w", ctx.Err())
+		}
+		time.Sleep(time.Second)
 	}
 	return &EtcdDiscovery{client: cli, prefix: "/minimall/services", ttl: cfg.TTL}, nil
 }

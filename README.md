@@ -1,11 +1,11 @@
 # MiniMall Lab
 
-MiniMall Lab is a compact ecommerce microservice lab inspired by the architecture style of OpenIM. The business logic is intentionally small, but the infrastructure pattern is complete enough to study production-style service decomposition.
+MiniMall Lab is a compact ecommerce microservice project inspired by the architecture style of OpenIM. The business scope is intentionally small, but the engineering shape follows an open-source production service suite: explicit contracts, layered services, service discovery, durable events, observability, CI, and documented operational boundaries.
 
 ## What Is Implemented
 
 - Gin HTTP API gateway for external traffic.
-- Internal gRPC calls using protobuf `structpb.Struct` payloads.
+- Internal gRPC calls using generated protobuf contracts.
 - etcd service discovery with lease keepalive.
 - NATS event bus for asynchronous domain events.
 - MySQL logical database split:
@@ -26,6 +26,7 @@ MiniMall Lab is a compact ecommerce microservice lab inspired by the architectur
 - Prometheus scrape configuration.
 - Docker Compose deployment.
 - Mage management tasks.
+- CI workflow, contribution guide, ADR, development docs, and SQL migrations.
 
 ## Services
 
@@ -105,6 +106,20 @@ Check analytics:
 curl http://localhost:18000/admin/overview
 ```
 
+## Project Layout
+
+```text
+cmd/                 service entrypoints
+internal/<domain>/   handlers, services, repositories
+internal/kit/        shared infrastructure primitives
+internal/pb/         generated protobuf code
+proto/               protobuf service contracts
+configs/             per-service configuration
+migrations/          per-database schema migrations
+deployments/         local infra configuration
+docs/                architecture and development docs
+```
+
 ## OpenIM Mapping
 
 | OpenIM concept | MiniMall Lab concept |
@@ -112,7 +127,7 @@ curl http://localhost:18000/admin/overview
 | `cmd/openim-*` | `cmd/*-service` |
 | `pkg/common/cmd` | `internal/kit/config.go`, `server.go`, `grpc.go` |
 | etcd discovery | `internal/kit/etcd.go` |
-| `pkg/rpcli` | `internal/kit/grpc.go` client |
+| `pkg/rpcli` | generated gRPC clients + `internal/kit/grpc.go` |
 | Kafka topics | NATS subject `order.events` |
 | `internal/rpc/*` | user/product/inventory/order/payment services |
 | `internal/api` | Gin `api-gateway` |
@@ -127,4 +142,4 @@ go run github.com/magefile/mage up
 go run github.com/magefile/mage down
 ```
 
-The lab uses protobuf `structpb.Struct` for gRPC payloads to keep the focus on architecture. See `proto/minimall.proto` for the current contract. A later iteration can replace this with generated business-specific request/response types.
+The lab uses generated protobuf code from `proto/minimall.proto`. Run `go run github.com/magefile/mage proto` after changing contracts.

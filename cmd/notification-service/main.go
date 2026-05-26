@@ -17,8 +17,8 @@ func main() {
 	}
 	defer app.Close()
 
-	if err := notification.NewService(app.Bus).Start(); err != nil {
-		slog.Error("subscribe nats", "error", err)
+	if err := notification.NewService(app.Bus, app.Logger).Start(); err != nil {
+		app.Logger.Error("subscribe nats", "error", err)
 		return
 	}
 

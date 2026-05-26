@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"log/slog"
 
 	"minimall-lab/internal/gateway"
@@ -9,25 +8,22 @@ import (
 )
 
 func main() {
-	cfg, err := kit.LoadConfig("configs/api-gateway.yml")
+	app, err := kit.Bootstrap(kit.AppOptions{
+		ConfigPath: "configs/api-gateway.yml",
+	})
 	if err != nil {
-		slog.Error("load config", "error", err)
+		slog.Error("bootstrap", "error", err)
 		return
 	}
-	logger := kit.InitLogger(cfg.Service.Name)
-	metrics := kit.NewMetrics(cfg.Service.Name)
-	discovery, err := kit.NewEtcdDiscovery(cfg.Etcd)
-	if err != nil {
-		logger.Error("connect etcd", "error", err)
-		return
-	}
-	defer discovery.Close()
-	client := kit.NewGRPCClient(discovery)
-	_ = discovery.Register(context.Background(), cfg.Service.Name, cfg.HTTP.PublicURL)
+	defer app.Close()
 
-	r := gateway.SetupRouter(client, metrics)
-	logger.Info("api gateway listening", "addr", cfg.HTTP.Addr)
-	if err := r.Run(cfg.HTTP.Addr); err != nil {
-		logger.Error("api gateway stopped", "error", err)
+	if err := app.Register(); err != nil {
+		app.Logger.Warn("register gateway", "error", err)
+	}
+
+	r := gateway.SetupRouter(app.Client, app.Metrics)
+	app.Logger.Info("api gateway listening", "addr", app.Config.HTTP.Addr)
+	if err := r.Run(app.Config.HTTP.Addr); err != nil {
+		app.Logger.Error("api gateway stopped", "error", err)
 	}
 }

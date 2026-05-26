@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 )
 
 var services = []string{
@@ -49,7 +50,22 @@ func Logs() error {
 }
 
 func Proto() {
-	fmt.Println("This lab uses protobuf structpb as a teaching-friendly gRPC payload. Add generated .proto files in the next iteration.")
+	_ = os.MkdirAll("internal/pb", 0o755)
+	if err := run("protoc",
+		"--go_out=.",
+		"--go_opt=paths=source_relative",
+		"--go-grpc_out=.",
+		"--go-grpc_opt=paths=source_relative",
+		"proto/minimall.proto",
+	); err != nil {
+		panic(err)
+	}
+	mustRename("proto/minimall.pb.go", "internal/pb/minimall.pb.go")
+	mustRename("proto/minimall_grpc.pb.go", "internal/pb/minimall_grpc.pb.go")
+}
+
+func Migrations() {
+	fmt.Println("Migrations are stored under migrations/<db>/001_init.sql and are mirrored by service bootstrap schema initialization.")
 }
 
 func run(name string, args ...string) error {
@@ -58,4 +74,12 @@ func run(name string, args ...string) error {
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
 	return cmd.Run()
+}
+
+func mustRename(from, to string) {
+	_ = os.MkdirAll(filepath.Dir(to), 0o755)
+	_ = os.Remove(to)
+	if err := os.Rename(from, to); err != nil {
+		panic(err)
+	}
 }

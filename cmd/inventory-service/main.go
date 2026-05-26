@@ -12,6 +12,7 @@ func main() {
 	app, err := kit.Bootstrap(kit.AppOptions{
 		ConfigPath: "configs/inventory-service.yml",
 		DSN:        func(c kit.MySQLConfig) string { return c.InventoryDSN },
+		Schema:     kit.InventorySchema,
 	})
 	if err != nil {
 		slog.Error("bootstrap", "error", err)
@@ -21,7 +22,7 @@ func main() {
 
 	if err := app.Serve(func(s *grpc.Server) {
 		h := inventory.NewHandler(inventory.NewService(inventory.NewMySQLRepository(app.DB)))
-		kit.RegisterStructService(s, "inventory-service", map[string]kit.StructHandler{
+		kit.RegisterMapService(s, kit.ServiceInventory, map[string]kit.StructHandler{
 			"SetStock":      h.SetStock,
 			"GetStock":      h.GetStock,
 			"DeductStock":   h.DeductStock,

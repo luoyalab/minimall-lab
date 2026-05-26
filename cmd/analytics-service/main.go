@@ -12,6 +12,7 @@ func main() {
 	app, err := kit.Bootstrap(kit.AppOptions{
 		ConfigPath: "configs/analytics-service.yml",
 		DSN:        func(c kit.MySQLConfig) string { return c.ReadDSN },
+		Schema:     kit.ReadSchema,
 	})
 	if err != nil {
 		slog.Error("bootstrap", "error", err)
@@ -19,15 +20,15 @@ func main() {
 	}
 	defer app.Close()
 
-	svc := analytics.NewService(analytics.NewMySQLRepository(app.DB), app.Bus)
+	svc := analytics.NewService(analytics.NewMySQLRepository(app.DB), app.Bus, app.Logger)
 	if err := svc.Start(); err != nil {
-		slog.Error("subscribe nats", "error", err)
+		app.Logger.Error("subscribe nats", "error", err)
 		return
 	}
 
 	if err := app.Serve(func(s *grpc.Server) {
 		h := analytics.NewHandler(svc)
-		kit.RegisterStructService(s, "analytics-service", map[string]kit.StructHandler{
+		kit.RegisterMapService(s, kit.ServiceAnalytics, map[string]kit.StructHandler{
 			"Overview": h.Overview,
 		})
 	}); err != nil {
