@@ -22,6 +22,7 @@ export type Order = {
   userID: string;
   status: string;
   totalAmount: number;
+  createdAt?: string;
   reservationID?: string;
   items: OrderItem[];
 };
