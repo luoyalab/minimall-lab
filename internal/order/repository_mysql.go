@@ -3,6 +3,7 @@ package order
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"minimall-lab/internal/kit"
 )
@@ -65,4 +66,43 @@ func (r *mysqlRepo) GetOrder(ctx context.Context, orderID string) (Order, []Orde
 func (r *mysqlRepo) UpdateStatus(ctx context.Context, orderID, status string) error {
 	_, err := r.db.Exec(`UPDATE orders SET status = ? WHERE order_id = ?`, status, orderID)
 	return err
+}
+
+func (r *mysqlRepo) UpdateStatusIfCurrent(ctx context.Context, orderID, fromStatus, toStatus string) (bool, error) {
+	res, err := r.db.Exec(`UPDATE orders SET status = ? WHERE order_id = ? AND status = ?`, toStatus, orderID, fromStatus)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
+func (r *mysqlRepo) ListTimedOutPendingOrders(ctx context.Context, createdBeforeUnix int64, limit int) ([]Order, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	rows, err := r.db.QueryContext(ctx, `
+SELECT order_id, user_id, amount, status, COALESCE(reservation_id, '')
+FROM orders
+WHERE status = ? AND created_at < ?
+ORDER BY created_at ASC
+LIMIT ?
+`, StatusPaymentPending, time.Unix(createdBeforeUnix, 0), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	orders := make([]Order, 0, limit)
+	for rows.Next() {
+		var o Order
+		if err := rows.Scan(&o.OrderID, &o.UserID, &o.Amount, &o.Status, &o.ReservationID); err != nil {
+			return nil, err
+		}
+		orders = append(orders, o)
+	}
+	return orders, rows.Err()
 }

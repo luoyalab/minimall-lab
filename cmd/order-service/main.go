@@ -67,6 +67,7 @@ func main() {
 		slog.Error("order event consumer", "error", err)
 		return
 	}
+	go order.StartPaymentTimeoutCompensator(app.Context(), svc, app.Logger)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterOrderServiceServer(s, order.NewGRPCServer(svc))
 	}); err != nil {

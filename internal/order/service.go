@@ -190,8 +190,12 @@ func (s *Service) HandlePaymentSucceeded(ctx context.Context, orderID string) er
 	if err != nil {
 		return err
 	}
-	if err := s.repo.UpdateStatus(ctx, orderID, StatusPaid); err != nil {
+	ok, err := s.repo.UpdateStatusIfCurrent(ctx, orderID, StatusPaymentPending, StatusPaid)
+	if err != nil {
 		return err
+	}
+	if !ok {
+		return nil
 	}
 	if order.ReservationID == "" || s.flashSale == nil {
 		return nil
@@ -202,6 +206,38 @@ func (s *Service) HandlePaymentSucceeded(ctx context.Context, orderID string) er
 		return err
 	}
 	return nil
+}
+
+func (s *Service) CompensatePaymentTimeout(ctx context.Context, timeout time.Duration, limit int) (int, error) {
+	if timeout <= 0 {
+		timeout = 15 * time.Minute
+	}
+	orders, err := s.repo.ListTimedOutPendingOrders(ctx, time.Now().Add(-timeout).Unix(), limit)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, o := range orders {
+		ok, err := s.repo.UpdateStatusIfCurrent(ctx, o.OrderID, StatusPaymentPending, StatusCancelled)
+		if err != nil {
+			s.logger.Warn("mark order cancelled failed", "orderID", o.OrderID, "error", err)
+			continue
+		}
+		if !ok {
+			continue
+		}
+		_, items, err := s.repo.GetOrder(ctx, o.OrderID)
+		if err == nil {
+			for _, item := range items {
+				_ = s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
+			}
+		}
+		if o.ReservationID != "" && s.flashSale != nil {
+			_ = s.flashSale.CancelReservation(ctx, o.ReservationID)
+		}
+		count++
+	}
+	return count, nil
 }
 
 func (s *Service) confirmFlashReservationWithRetry(ctx context.Context, orderID, reservationID string) error {
