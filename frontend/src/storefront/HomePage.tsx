@@ -1,8 +1,70 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { apiRequest, authedRequest } from "../lib/api";
+import type { ListProductsResponse, Product } from "./types";
+
+type Reservation = { reservationID: string };
+
 export default function HomePage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [activityID, setActivityID] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    apiRequest<ListProductsResponse>("/products?page=1&pageSize=20")
+      .then((out) => setProducts(out.items || []))
+      .catch((e) => setMessage(`加载商品失败：${String(e)}`));
+  }, []);
+
+  const reserve = async (productID: string) => {
+    if (!activityID) {
+      setMessage("请先输入秒杀活动 ID");
+      return;
+    }
+    setMessage("抢购中...");
+    try {
+      const out = await authedRequest<Reservation>(`/flash-sales/${activityID}/reserve`, {
+        method: "POST",
+        body: JSON.stringify({
+          productId: productID,
+          quantity: 1,
+          idempotencyKey: `${Date.now()}-${productID}`
+        })
+      });
+      setMessage(`秒杀预占成功：${out.reservationID}`);
+      localStorage.setItem("minimall_last_reservation_id", out.reservationID);
+    } catch (e) {
+      setMessage(`秒杀失败：${String(e)}`);
+    }
+  };
+
   return (
     <section>
       <h1>商城首页</h1>
-      <p>子任务 2 将在这里完成商品列表与筛选。</p>
+      <div className="card">
+        <label>
+          秒杀活动 ID
+          <input
+            placeholder="例如: fs_20260527_01"
+            value={activityID}
+            onChange={(e) => setActivityID(e.target.value)}
+          />
+        </label>
+        <p className="tip">{message}</p>
+      </div>
+      <div className="product-grid">
+        {products.map((p) => (
+          <article key={p.productID} className="card">
+            <h3>{p.name}</h3>
+            <p>价格: {p.price}</p>
+            <p className="mono">{p.productID}</p>
+            <div className="actions">
+              <Link to={`/products/${p.productID}`}>查看详情</Link>
+              <button onClick={() => reserve(p.productID)}>秒杀预占</button>
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }
