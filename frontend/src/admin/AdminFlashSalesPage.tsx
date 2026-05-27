@@ -1,5 +1,22 @@
 import { useState } from "react";
-import { adminRequest } from "../lib/api";
+import { adminRequest, apiRequest } from "../lib/api";
+
+type FlashSKU = {
+  productID?: string;
+  flashPriceCents?: number;
+  totalQuota?: number;
+  remaining?: number;
+  limitPerUser?: number;
+};
+
+type FlashActivity = {
+  activityID?: string;
+  title?: string;
+  status?: string;
+  skus?: FlashSKU[];
+};
+
+const HISTORY_KEY = "minimall_admin_flash_activity_ids";
 
 export default function AdminFlashSalesPage() {
   const [title, setTitle] = useState("618 限时秒杀");
@@ -8,6 +25,10 @@ export default function AdminFlashSalesPage() {
   const [totalQuota, setTotalQuota] = useState(50);
   const [limitPerUser, setLimitPerUser] = useState(1);
   const [activityID, setActivityID] = useState("");
+  const [historyIDs, setHistoryIDs] = useState<string[]>(
+    JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]") as string[]
+  );
+  const [detail, setDetail] = useState<FlashActivity | null>(null);
   const [message, setMessage] = useState("");
 
   const createActivity = async () => {
@@ -25,10 +46,29 @@ export default function AdminFlashSalesPage() {
       });
       if (out.activityID) {
         setActivityID(out.activityID);
+        const next = [out.activityID, ...historyIDs.filter((id) => id !== out.activityID)].slice(0, 20);
+        setHistoryIDs(next);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
       }
       setMessage(`活动创建成功：${out.activityID || "-"}`);
     } catch (e) {
       setMessage(`创建活动失败：${String(e)}`);
+    }
+  };
+
+  const queryDetail = async (id?: string) => {
+    const queryID = id || activityID;
+    if (!queryID) {
+      setMessage("请先输入活动 ID");
+      return;
+    }
+    setMessage("查询活动状态中...");
+    try {
+      const out = await apiRequest<FlashActivity>(`/flash-sales/${queryID}`);
+      setDetail(out);
+      setMessage(`查询成功：${queryID}`);
+    } catch (e) {
+      setMessage(`查询失败：${String(e)}`);
     }
   };
 
@@ -76,8 +116,51 @@ export default function AdminFlashSalesPage() {
       <div className="actions">
         <button onClick={createActivity}>创建活动</button>
         <button onClick={publish}>发布活动</button>
+        <button onClick={() => queryDetail()}>查询活动状态</button>
       </div>
       <p className="tip">{message}</p>
+      <div className="card">
+        <h3>活动历史（本地）</h3>
+        <div className="actions">
+          {historyIDs.map((id) => (
+            <button key={id} onClick={() => queryDetail(id)}>
+              {id}
+            </button>
+          ))}
+        </div>
+      </div>
+      {detail ? (
+        <div className="card">
+          <h3>活动详情</h3>
+          <p>ID: {detail.activityID || "-"}</p>
+          <p>标题: {detail.title || "-"}</p>
+          <p>状态: {detail.status || "-"}</p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Product ID</th>
+                  <th>Flash Price</th>
+                  <th>Total Quota</th>
+                  <th>Remaining</th>
+                  <th>Limit/User</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(detail.skus || []).map((sku, idx) => (
+                  <tr key={`${sku.productID || "sku"}-${idx}`}>
+                    <td className="mono">{sku.productID || "-"}</td>
+                    <td>{sku.flashPriceCents ?? "-"}</td>
+                    <td>{sku.totalQuota ?? "-"}</td>
+                    <td>{sku.remaining ?? "-"}</td>
+                    <td>{sku.limitPerUser ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

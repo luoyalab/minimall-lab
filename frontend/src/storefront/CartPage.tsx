@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { authedRequest } from "../lib/api";
 import type { Order } from "./types";
 import { getCartItems, setCartItems, type CartItem } from "./cart";
@@ -7,8 +7,21 @@ export default function CartPage() {
   const [items, setItems] = useState<CartItem[]>(getCartItems());
   const [message, setMessage] = useState("");
   const [reservationID, setReservationID] = useState(localStorage.getItem("minimall_last_reservation_id") || "");
+  const [reservedProductID] = useState(localStorage.getItem("minimall_last_reservation_product_id") || "");
 
   const total = useMemo(() => items.reduce((sum, v) => sum + v.price * v.quantity, 0), [items]);
+
+  useEffect(() => {
+    if (!reservationID || !reservedProductID) return;
+    const target = items.find((v) => v.productID === reservedProductID);
+    if (!target) return;
+    if (items.length === 1 && items[0].productID === reservedProductID && items[0].quantity === 1) {
+      return;
+    }
+    const locked = [{ ...target, quantity: 1 }];
+    setItems(locked);
+    setCartItems(locked);
+  }, [reservationID, reservedProductID, items]);
 
   const updateQty = (productID: string, quantity: number) => {
     const next = items.map((v) => (v.productID === productID ? { ...v, quantity: Math.max(1, quantity) } : v));
@@ -74,10 +87,13 @@ export default function CartPage() {
                 type="number"
                 min={1}
                 value={item.quantity}
+                disabled={Boolean(reservationID)}
                 onChange={(e) => updateQty(item.productID, Number(e.target.value || 1))}
               />
             </label>
-            <button onClick={() => removeItem(item.productID)}>移除</button>
+            <button disabled={Boolean(reservationID)} onClick={() => removeItem(item.productID)}>
+              移除
+            </button>
           </article>
         ))}
       </div>

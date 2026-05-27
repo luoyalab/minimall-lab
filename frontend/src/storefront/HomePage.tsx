@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiRequest, authedRequest } from "../lib/api";
 import type { ListProductsResponse, Product } from "./types";
-import { addToCart } from "./cart";
+import { addToCart, setCartItems } from "./cart";
 
 type Reservation = { reservationID: string };
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [activityID, setActivityID] = useState("");
   const [message, setMessage] = useState("");
@@ -34,6 +35,12 @@ export default function HomePage() {
       });
       setMessage(`秒杀预占成功：${out.reservationID}`);
       localStorage.setItem("minimall_last_reservation_id", out.reservationID);
+      localStorage.setItem("minimall_last_reservation_product_id", productID);
+      const target = products.find((p) => p.productID === productID);
+      if (target) {
+        setCartItems([{ productID: target.productID, name: target.name, price: target.price, quantity: 1 }]);
+      }
+      navigate("/cart");
     } catch (e) {
       setMessage(`秒杀失败：${String(e)}`);
     }
