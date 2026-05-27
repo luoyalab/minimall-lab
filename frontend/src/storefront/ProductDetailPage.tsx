@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { apiRequest, authedRequest } from "../lib/api";
 import type { Order, Product } from "./types";
+import { addToCart } from "./cart";
 
 export default function ProductDetailPage() {
   const { productID = "" } = useParams();
@@ -34,6 +35,12 @@ export default function ProductDetailPage() {
     }
   };
 
+  const pushToCart = () => {
+    if (!product) return;
+    addToCart({ productID: product.productID, name: product.name, price: product.price }, quantity);
+    setMessage("已加入购物车");
+  };
+
   if (!product) {
     return <p>{message || "加载中..."}</p>;
   }
@@ -55,6 +62,7 @@ export default function ProductDetailPage() {
           />
         </label>
         <button onClick={createOrder}>立即下单</button>
+        <button onClick={pushToCart}>加入购物车</button>
         <p>{message}</p>
       </div>
     </section>

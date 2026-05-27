@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest, authedRequest } from "../lib/api";
 import type { ListProductsResponse, Product } from "./types";
+import { addToCart } from "./cart";
 
 type Reservation = { reservationID: string };
 
@@ -38,6 +39,11 @@ export default function HomePage() {
     }
   };
 
+  const addProductToCart = (product: Product) => {
+    addToCart({ productID: product.productID, name: product.name, price: product.price }, 1);
+    setMessage(`已加入购物车：${product.name}`);
+  };
+
   return (
     <section>
       <h1>商城首页</h1>
@@ -60,6 +66,7 @@ export default function HomePage() {
             <p className="mono">{p.productID}</p>
             <div className="actions">
               <Link to={`/products/${p.productID}`}>查看详情</Link>
+              <button onClick={() => addProductToCart(p)}>加入购物车</button>
               <button onClick={() => reserve(p.productID)}>秒杀预占</button>
             </div>
           </article>

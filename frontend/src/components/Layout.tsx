@@ -10,6 +10,7 @@ export default function Layout({ children }: PropsWithChildren) {
         </Link>
         <nav className="nav">
           <NavLink to="/">商城</NavLink>
+          <NavLink to="/cart">购物车</NavLink>
           <NavLink to="/orders">我的订单</NavLink>
           <NavLink to="/admin">后台</NavLink>
           <NavLink to="/login">登录</NavLink>

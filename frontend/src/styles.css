@@ -100,6 +100,27 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.table-wrap {
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.table th,
+.table td {
+  border: 1px solid #e5e7eb;
+  text-align: left;
+  padding: 8px;
+}
+
+.table th {
+  background: #f9fafb;
+}
+
 input,
 button,
 select {
