@@ -1,0 +1,18 @@
+service:
+  name: cdc-sync-service
+http:
+  addr: ":8080"
+  publicURL: "http://cdc-sync-service:8080"
+mysql:
+  readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true"
+cdc:
+  addr: "mysql:3306"
+  user: "cdc"
+  password: "cdc_replication"
+  serverID: 100
+  streamName: "order_payment_sync"
+  sourceDSN: "root:minimall@tcp(mysql:3306)/?parseTime=true"
+  tables:
+    - "order_db.orders"
+    - "order_db.order_items"
+    - "payment_db.payments"

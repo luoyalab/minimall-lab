@@ -1,0 +1,22 @@
+service:
+  name: rating-service
+
+http:
+  addr: ":8080"
+  publicURL: "http://rating-service:8080"
+
+grpc:
+  addr: ":9090"
+  publicURL: "rating-service:9090"
+
+etcd:
+  endpoints: ["etcd:2379"]
+  ttl: 10
+
+mysql:
+  # Rating uses read_db to validate "paid purchase" eligibility via order_read_model + order_item_read_model.
+  readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true&multiStatements=true"
+
+observability:
+  tracingEnabled: true
+

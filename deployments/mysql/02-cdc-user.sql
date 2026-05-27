@@ -1,0 +1,5 @@
+CREATE USER IF NOT EXISTS 'cdc'@'%' IDENTIFIED BY 'cdc_replication';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'cdc'@'%';
+GRANT SELECT ON order_db.* TO 'cdc'@'%';
+GRANT SELECT ON payment_db.* TO 'cdc'@'%';
+FLUSH PRIVILEGES;

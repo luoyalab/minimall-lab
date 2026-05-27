@@ -1,0 +1,13 @@
+.git
+.github
+bin/
+**/*_test.go
+docs/
+deployments/grafana
+deployments/prometheus
+deployments/loki
+deployments/promtail
+deployments/nginx
+*.md
+assets/
+agent-transcripts/

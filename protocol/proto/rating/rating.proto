@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package minimall.v1;
+
+option go_package = "minimall-protocol/gen/go/pb;pb";
+
+// Product rating & reply. Designed for "purchased users only" workflows.
+
+message Rating {
+  string rating_id = 1;
+  string order_id = 2;
+  string product_id = 3;
+  string user_id = 4;
+  int32 stars = 5;
+  string content = 6;
+  int64 created_at_unix = 7;
+  int64 updated_at_unix = 8;
+}
+
+message RatingReply {
+  string reply_id = 1;
+  string rating_id = 2;
+  string parent_reply_id = 3; // empty = top-level reply under the rating
+  string user_id = 4;
+  string content = 5;
+  int64 created_at_unix = 6;
+  int64 updated_at_unix = 7;
+  repeated RatingReply children = 8; // populated when listing as a tree
+}
+
+message CreateRatingRequest {
+  string order_id = 1;
+  string product_id = 2;
+  string user_id = 3;
+  int32 stars = 4;
+  string content = 5;
+}
+
+message CreateRatingResponse {
+  Rating rating = 1;
+}
+
+message GetRatingRequest {
+  string rating_id = 1;
+}
+
+message GetRatingResponse {
+  Rating rating = 1;
+}
+
+message ListProductRatingsQuery {
+  string product_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListProductRatingsResponse {
+  repeated Rating ratings = 1;
+  int64 total = 2;
+  double avg_stars = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+message CreateRatingReplyRequest {
+  string rating_id = 1;
+  string user_id = 2;
+  string content = 3;
+  string parent_reply_id = 4; // optional: reply to another reply (same rating)
+}
+
+message CreateRatingReplyResponse {
+  RatingReply reply = 1;
+}
+
+message ListRatingRepliesQuery {
+  string rating_id = 1;
+}
+
+message ListRatingRepliesResponse {
+  repeated RatingReply replies = 1; // top-level nodes with nested children
+  int64 total = 2;                  // total reply count (all depths)
+}
+
+service RatingService {
+  rpc CreateRating(CreateRatingRequest) returns (CreateRatingResponse);
+  rpc GetRating(GetRatingRequest) returns (GetRatingResponse);
+  rpc ListProductRatings(ListProductRatingsQuery) returns (ListProductRatingsResponse);
+  rpc CreateRatingReply(CreateRatingReplyRequest) returns (CreateRatingReplyResponse);
+  rpc ListRatingReplies(ListRatingRepliesQuery) returns (ListRatingRepliesResponse);
+}
+
