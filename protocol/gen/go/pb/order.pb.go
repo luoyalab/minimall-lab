@@ -238,6 +238,7 @@ type CreateOrderRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Items         []*OrderItem           `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	ReservationId string                 `protobuf:"bytes,3,opt,name=reservation_id,json=reservationId,proto3" json:"reservation_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -284,6 +285,13 @@ func (x *CreateOrderRequest) GetItems() []*OrderItem {
 		return x.Items
 	}
 	return nil
+}
+
+func (x *CreateOrderRequest) GetReservationId() string {
+	if x != nil {
+		return x.ReservationId
+	}
+	return ""
 }
 
 type GetOrderRequest struct {
@@ -352,10 +360,11 @@ const file_order_order_proto_rawDesc = "" +
 	"\x06amount\x18\x03 \x01(\x03R\x06amount\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12,\n" +
 	"\x05items\x18\x05 \x03(\v2\x16.minimall.v1.OrderItemR\x05items\x123\n" +
-	"\apayment\x18\x06 \x01(\v2\x19.minimall.v1.OrderPaymentR\apayment\"[\n" +
+	"\apayment\x18\x06 \x01(\v2\x19.minimall.v1.OrderPaymentR\apayment\"\x82\x01\n" +
 	"\x12CreateOrderRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12,\n" +
-	"\x05items\x18\x02 \x03(\v2\x16.minimall.v1.OrderItemR\x05items\",\n" +
+	"\x05items\x18\x02 \x03(\v2\x16.minimall.v1.OrderItemR\x05items\x12%\n" +
+	"\x0ereservation_id\x18\x03 \x01(\tR\rreservationId\",\n" +
 	"\x0fGetOrderRequest\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId2\x90\x01\n" +
 	"\fOrderService\x12B\n" +

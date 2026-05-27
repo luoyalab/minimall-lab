@@ -56,8 +56,13 @@ func main() {
 		slog.Error("payment client", "error", err)
 		return
 	}
+	flashSales, err := client.NewFlashSale(app.RPC)
+	if err != nil {
+		slog.Error("flash sale client", "error", err)
+		return
+	}
 
-	svc := order.NewService(order.NewMySQLRepository(app.DB), users, products, inventory, payments, orderMetrics)
+	svc := order.NewService(order.NewMySQLRepository(app.DB), users, products, inventory, payments, flashSales, orderMetrics)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterOrderServiceServer(s, order.NewGRPCServer(svc))
 	}); err != nil {

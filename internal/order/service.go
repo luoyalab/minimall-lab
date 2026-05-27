@@ -3,6 +3,7 @@ package order
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/kit/errors"
@@ -26,31 +27,40 @@ type PaymentPort interface {
 	CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error)
 }
 
+type FlashSalePort interface {
+	ValidateReservation(ctx context.Context, reservationID, userID string) (*pb.ValidateFlashSaleReservationResponse, error)
+	ConfirmReservation(ctx context.Context, reservationID string) error
+	CancelReservation(ctx context.Context, reservationID string) error
+}
+
 type Service struct {
 	repo      Repository
 	users     UserPort
 	products  ProductPort
 	inventory InventoryPort
 	payments  PaymentPort
+	flashSale FlashSalePort
 	metrics   *Metrics
 	logger    *slog.Logger
 }
 
-func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort, metrics *Metrics) *Service {
+func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort, flashSale FlashSalePort, metrics *Metrics) *Service {
 	return &Service{
 		repo:      repo,
 		users:     users,
 		products:  products,
 		inventory: inventory,
 		payments:  payments,
+		flashSale: flashSale,
 		metrics:   metrics,
 		logger:    slog.Default(),
 	}
 }
 
 type CreateOrderReq struct {
-	UserID string
-	Items  []OrderItemInput
+	UserID         string
+	ReservationID  string
+	Items          []OrderItemInput
 }
 
 type OrderItemInput struct {
@@ -65,6 +75,7 @@ type CreateOrderResp struct {
 }
 
 func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateOrderResp, error) {
+	req.ReservationID = strings.TrimSpace(req.ReservationID)
 	if err := s.users.GetUser(ctx, req.UserID); err != nil {
 		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, errors.ErrUserNotFound.Wrap("user not found", "userID", req.UserID)
@@ -74,6 +85,32 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 	var amount int64
 	var items []OrderItem
 	var deducted []OrderItemInput
+	var flashRes *pb.FlashSaleReservation
+
+	if req.ReservationID != "" {
+		if s.flashSale == nil {
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+			return nil, errors.ErrBadRequestErr.Wrap("flash sale reservation is not supported")
+		}
+		val, err := s.flashSale.ValidateReservation(ctx, req.ReservationID, req.UserID)
+		if err != nil {
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+			return nil, err
+		}
+		if !val.Valid || val.Reservation == nil {
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+			return nil, errors.ErrBadRequestErr.Wrap("invalid flash sale reservation")
+		}
+		flashRes = val.Reservation
+		if len(req.Items) != 1 {
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+			return nil, errors.ErrBadRequestErr.Wrap("flash sale order must contain exactly one item")
+		}
+		if req.Items[0].ProductID != flashRes.ProductId || int32(req.Items[0].Quantity) != flashRes.Quantity {
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+			return nil, errors.ErrBadRequestErr.Wrap("order items do not match flash sale reservation")
+		}
+	}
 
 	for _, raw := range req.Items {
 		product, err := s.products.GetProduct(ctx, raw.ProductID)
@@ -88,6 +125,9 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 			return nil, errors.ErrInsufficientStock.Wrap("insufficient stock", "productID", raw.ProductID, "quantity", raw.Quantity)
 		}
 		price := product.Price
+		if flashRes != nil {
+			price = flashRes.FlashPriceCents
+		}
 		amount += price * int64(raw.Quantity)
 		items = append(items, OrderItem{ProductID: raw.ProductID, Quantity: raw.Quantity, Price: price})
 		deducted = append(deducted, raw)
@@ -102,18 +142,30 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 	}
 	if err := s.repo.CreateOrder(ctx, order, items, outbox); err != nil {
 		s.rollback(ctx, deducted)
+		if req.ReservationID != "" {
+			_ = s.flashSale.CancelReservation(ctx, req.ReservationID)
+		}
 		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, err
 	}
 
 	payment, err := s.payments.CreatePayment(ctx, orderID, amount)
 	if err != nil {
+		if req.ReservationID != "" {
+			_ = s.flashSale.CancelReservation(ctx, req.ReservationID)
+			s.rollback(ctx, deducted)
+		}
 		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, err
 	}
 
 	_ = s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending)
 	order.Status = StatusPaymentPending
+	if req.ReservationID != "" {
+		if err := s.flashSale.ConfirmReservation(ctx, req.ReservationID); err != nil {
+			s.logger.Warn("confirm flash sale reservation failed", "reservationID", req.ReservationID, "error", err)
+		}
+	}
 
 	s.metrics.RecordOrder(kit.MetricResultSuccess, amount)
 	s.logger.LogAttrs(ctx, slog.LevelInfo, "order created",

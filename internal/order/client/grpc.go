@@ -77,3 +77,36 @@ func NewPayment(pool *kit.RPCPool) (Payment, error) {
 func (c Payment) CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error) {
 	return c.payments.CreatePayment(ctx, &pb.CreatePaymentRequest{OrderId: orderID, Amount: amount})
 }
+
+type FlashSale struct {
+	flash pb.FlashSaleServiceClient
+}
+
+func NewFlashSale(pool *kit.RPCPool) (FlashSale, error) {
+	conn, err := pool.Conn(context.Background(), kit.ServiceFlashSale)
+	if err != nil {
+		return FlashSale{}, err
+	}
+	return FlashSale{flash: pb.NewFlashSaleServiceClient(conn)}, nil
+}
+
+func (c FlashSale) ValidateReservation(ctx context.Context, reservationID, userID string) (*pb.ValidateFlashSaleReservationResponse, error) {
+	return c.flash.ValidateReservation(ctx, &pb.ValidateFlashSaleReservationRequest{
+		ReservationId: reservationID,
+		UserId:        userID,
+	})
+}
+
+func (c FlashSale) ConfirmReservation(ctx context.Context, reservationID string) error {
+	_, err := c.flash.ConfirmReservation(ctx, &pb.ConfirmFlashSaleReservationRequest{
+		ReservationId: reservationID,
+	})
+	return err
+}
+
+func (c FlashSale) CancelReservation(ctx context.Context, reservationID string) error {
+	_, err := c.flash.CancelReservation(ctx, &pb.CancelFlashSaleReservationRequest{
+		ReservationId: reservationID,
+	})
+	return err
+}

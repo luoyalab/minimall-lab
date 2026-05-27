@@ -367,8 +367,9 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 
 	protected.POST("/orders", func(c *gin.Context) {
 		var body struct {
-			UserID string `json:"userID"`
-			Items  []struct {
+			UserID        string `json:"userID"`
+			ReservationID string `json:"reservationID"`
+			Items         []struct {
 				ProductID string `json:"productID"`
 				Quantity  int32  `json:"quantity"`
 			} `json:"items"`
@@ -384,7 +385,7 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		if body.UserID == "" {
 			body.UserID = middleware.UserIDFromContext(c)
 		}
-		req := &pb.CreateOrderRequest{UserId: body.UserID}
+		req := &pb.CreateOrderRequest{UserId: body.UserID, ReservationId: body.ReservationID}
 		for _, item := range body.Items {
 			req.Items = append(req.Items, &pb.OrderItem{ProductId: item.ProductID, Quantity: item.Quantity})
 		}

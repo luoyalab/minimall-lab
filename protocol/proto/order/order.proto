@@ -30,6 +30,7 @@ message Order {
 message CreateOrderRequest {
   string user_id = 1;
   repeated OrderItem items = 2;
+  string reservation_id = 3;
 }
 
 message GetOrderRequest {
