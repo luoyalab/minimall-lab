@@ -1,8 +1,8 @@
-package inventory
+package product
 
 import "context"
 
-type Repository interface {
+type StockRepository interface {
 	SetStock(ctx context.Context, productID string, quantity int) error
 	GetStock(ctx context.Context, productID string) (int, error)
 	DeductStock(ctx context.Context, productID string, quantity int) (int, error)

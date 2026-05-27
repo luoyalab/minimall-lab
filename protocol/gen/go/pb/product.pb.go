@@ -341,6 +341,206 @@ func (x *ListProductsResponse) GetProducts() []*Product {
 	return nil
 }
 
+type SetStockRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	Quantity      int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetStockRequest) Reset() {
+	*x = SetStockRequest{}
+	mi := &file_product_product_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetStockRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetStockRequest) ProtoMessage() {}
+
+func (x *SetStockRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetStockRequest.ProtoReflect.Descriptor instead.
+func (*SetStockRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SetStockRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *SetStockRequest) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+type GetStockRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStockRequest) Reset() {
+	*x = GetStockRequest{}
+	mi := &file_product_product_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStockRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStockRequest) ProtoMessage() {}
+
+func (x *GetStockRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStockRequest.ProtoReflect.Descriptor instead.
+func (*GetStockRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetStockRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+type StockResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	Quantity      int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StockResponse) Reset() {
+	*x = StockResponse{}
+	mi := &file_product_product_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StockResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StockResponse) ProtoMessage() {}
+
+func (x *StockResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StockResponse.ProtoReflect.Descriptor instead.
+func (*StockResponse) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *StockResponse) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *StockResponse) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+type StockMutationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	Quantity      int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StockMutationRequest) Reset() {
+	*x = StockMutationRequest{}
+	mi := &file_product_product_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StockMutationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StockMutationRequest) ProtoMessage() {}
+
+func (x *StockMutationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StockMutationRequest.ProtoReflect.Descriptor instead.
+func (*StockMutationRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *StockMutationRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *StockMutationRequest) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
 var File_product_product_proto protoreflect.FileDescriptor
 
 const file_product_product_proto_rawDesc = "" +
@@ -371,14 +571,33 @@ const file_product_product_proto_rawDesc = "" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\"H\n" +
 	"\x14ListProductsResponse\x120\n" +
-	"\bproducts\x18\x01 \x03(\v2\x14.minimall.v1.ProductR\bproducts2\x8d\x03\n" +
+	"\bproducts\x18\x01 \x03(\v2\x14.minimall.v1.ProductR\bproducts\"L\n" +
+	"\x0fSetStockRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\"0\n" +
+	"\x0fGetStockRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\"J\n" +
+	"\rStockResponse\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\"Q\n" +
+	"\x14StockMutationRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity2\xb7\x05\n" +
 	"\x0eProductService\x12H\n" +
 	"\rCreateProduct\x12!.minimall.v1.CreateProductRequest\x1a\x14.minimall.v1.Product\x12B\n" +
 	"\n" +
 	"GetProduct\x12\x1e.minimall.v1.GetProductRequest\x1a\x14.minimall.v1.Product\x12E\n" +
 	"\fListProducts\x12\x12.minimall.v1.Empty\x1a!.minimall.v1.ListProductsResponse\x12P\n" +
 	"\x11GetImageUploadURL\x12\x1e.minimall.v1.GetProductRequest\x1a\x1b.minimall.v1.ImageUploadURL\x12T\n" +
-	"\x13ConfirmProductImage\x12'.minimall.v1.ConfirmProductImageRequest\x1a\x14.minimall.v1.ProductB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
+	"\x13ConfirmProductImage\x12'.minimall.v1.ConfirmProductImageRequest\x1a\x14.minimall.v1.Product\x12D\n" +
+	"\bSetStock\x12\x1c.minimall.v1.SetStockRequest\x1a\x1a.minimall.v1.StockResponse\x12D\n" +
+	"\bGetStock\x12\x1c.minimall.v1.GetStockRequest\x1a\x1a.minimall.v1.StockResponse\x12L\n" +
+	"\vDeductStock\x12!.minimall.v1.StockMutationRequest\x1a\x1a.minimall.v1.StockResponse\x12N\n" +
+	"\rRollbackStock\x12!.minimall.v1.StockMutationRequest\x1a\x1a.minimall.v1.StockResponseB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
 
 var (
 	file_product_product_proto_rawDescOnce sync.Once
@@ -392,7 +611,7 @@ func file_product_product_proto_rawDescGZIP() []byte {
 	return file_product_product_proto_rawDescData
 }
 
-var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_product_product_proto_goTypes = []any{
 	(*Product)(nil),                    // 0: minimall.v1.Product
 	(*ImageUploadURL)(nil),             // 1: minimall.v1.ImageUploadURL
@@ -400,25 +619,37 @@ var file_product_product_proto_goTypes = []any{
 	(*CreateProductRequest)(nil),       // 3: minimall.v1.CreateProductRequest
 	(*GetProductRequest)(nil),          // 4: minimall.v1.GetProductRequest
 	(*ListProductsResponse)(nil),       // 5: minimall.v1.ListProductsResponse
-	(*Empty)(nil),                      // 6: minimall.v1.Empty
+	(*SetStockRequest)(nil),            // 6: minimall.v1.SetStockRequest
+	(*GetStockRequest)(nil),            // 7: minimall.v1.GetStockRequest
+	(*StockResponse)(nil),              // 8: minimall.v1.StockResponse
+	(*StockMutationRequest)(nil),       // 9: minimall.v1.StockMutationRequest
+	(*Empty)(nil),                      // 10: minimall.v1.Empty
 }
 var file_product_product_proto_depIdxs = []int32{
-	0, // 0: minimall.v1.ListProductsResponse.products:type_name -> minimall.v1.Product
-	3, // 1: minimall.v1.ProductService.CreateProduct:input_type -> minimall.v1.CreateProductRequest
-	4, // 2: minimall.v1.ProductService.GetProduct:input_type -> minimall.v1.GetProductRequest
-	6, // 3: minimall.v1.ProductService.ListProducts:input_type -> minimall.v1.Empty
-	4, // 4: minimall.v1.ProductService.GetImageUploadURL:input_type -> minimall.v1.GetProductRequest
-	2, // 5: minimall.v1.ProductService.ConfirmProductImage:input_type -> minimall.v1.ConfirmProductImageRequest
-	0, // 6: minimall.v1.ProductService.CreateProduct:output_type -> minimall.v1.Product
-	0, // 7: minimall.v1.ProductService.GetProduct:output_type -> minimall.v1.Product
-	5, // 8: minimall.v1.ProductService.ListProducts:output_type -> minimall.v1.ListProductsResponse
-	1, // 9: minimall.v1.ProductService.GetImageUploadURL:output_type -> minimall.v1.ImageUploadURL
-	0, // 10: minimall.v1.ProductService.ConfirmProductImage:output_type -> minimall.v1.Product
-	6, // [6:11] is the sub-list for method output_type
-	1, // [1:6] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	0,  // 0: minimall.v1.ListProductsResponse.products:type_name -> minimall.v1.Product
+	3,  // 1: minimall.v1.ProductService.CreateProduct:input_type -> minimall.v1.CreateProductRequest
+	4,  // 2: minimall.v1.ProductService.GetProduct:input_type -> minimall.v1.GetProductRequest
+	10, // 3: minimall.v1.ProductService.ListProducts:input_type -> minimall.v1.Empty
+	4,  // 4: minimall.v1.ProductService.GetImageUploadURL:input_type -> minimall.v1.GetProductRequest
+	2,  // 5: minimall.v1.ProductService.ConfirmProductImage:input_type -> minimall.v1.ConfirmProductImageRequest
+	6,  // 6: minimall.v1.ProductService.SetStock:input_type -> minimall.v1.SetStockRequest
+	7,  // 7: minimall.v1.ProductService.GetStock:input_type -> minimall.v1.GetStockRequest
+	9,  // 8: minimall.v1.ProductService.DeductStock:input_type -> minimall.v1.StockMutationRequest
+	9,  // 9: minimall.v1.ProductService.RollbackStock:input_type -> minimall.v1.StockMutationRequest
+	0,  // 10: minimall.v1.ProductService.CreateProduct:output_type -> minimall.v1.Product
+	0,  // 11: minimall.v1.ProductService.GetProduct:output_type -> minimall.v1.Product
+	5,  // 12: minimall.v1.ProductService.ListProducts:output_type -> minimall.v1.ListProductsResponse
+	1,  // 13: minimall.v1.ProductService.GetImageUploadURL:output_type -> minimall.v1.ImageUploadURL
+	0,  // 14: minimall.v1.ProductService.ConfirmProductImage:output_type -> minimall.v1.Product
+	8,  // 15: minimall.v1.ProductService.SetStock:output_type -> minimall.v1.StockResponse
+	8,  // 16: minimall.v1.ProductService.GetStock:output_type -> minimall.v1.StockResponse
+	8,  // 17: minimall.v1.ProductService.DeductStock:output_type -> minimall.v1.StockResponse
+	8,  // 18: minimall.v1.ProductService.RollbackStock:output_type -> minimall.v1.StockResponse
+	10, // [10:19] is the sub-list for method output_type
+	1,  // [1:10] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_product_product_proto_init() }
@@ -433,7 +664,7 @@ func file_product_product_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_product_product_proto_rawDesc), len(file_product_product_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

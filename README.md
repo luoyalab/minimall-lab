@@ -10,8 +10,7 @@ MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前
 - NATS 事件总线（异步领域事件）。
 - MySQL 逻辑库拆分：
   - `user_db`
-  - `product_db`
-  - `inventory_db`
+  - `product_db`（含 `inventory` 库存表）
   - `order_db`
   - `payment_db`
   - `read_db`
@@ -36,8 +35,7 @@ MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前
 | --- | --- |
 | `api-gateway` | 对外 Gin HTTP API。 |
 | `user-service` | 用户读写 gRPC，数据在 `user_db`。 |
-| `product-service` | 商品 gRPC，数据在 `product_db`。 |
-| `inventory-service` | 库存 gRPC（MySQL 行锁），数据在 `inventory_db`。 |
+| `product-service` | 商品与库存 gRPC（目录 + MySQL 行级扣减），数据在 `product_db`。 |
 | `order-service` | 订单编排 gRPC，数据在 `order_db`，发布 Outbox 事件。 |
 | `payment-service` | 支付 gRPC，数据在 `payment_db`，发布 Outbox 事件。 |
 | `notification-service` | NATS 消费者，记录用户通知。 |
@@ -139,8 +137,7 @@ bin/                    本地构建产物（gitignore）
 
 ```text
 user-service       -> user_db       -> migrations/user_db
-product-service    -> product_db    -> migrations/product_db
-inventory-service  -> inventory_db  -> migrations/inventory_db
+product-service    -> product_db    -> migrations/product_db（含 inventory 表）
 order-service      -> order_db      -> migrations/order_db
 payment-service    -> payment_db    -> migrations/payment_db
 analytics-service  -> read_db       -> migrations/read_db
@@ -159,7 +156,7 @@ protobuf 契约由独立 Go 模块 `protocol` 维护。运行时服务通过 `mi
 | etcd 发现 | `internal/kit/etcd.go` |
 | `pkg/rpcli` | `internal/kit/rpc_pool.go` + `internal/order/client` |
 | Kafka 主题 | NATS 主题 `order.events` |
-| `internal/rpc/*` | user/product/inventory/order/payment 等服务 |
+| `internal/rpc/*` | user/product/order/payment 等服务 |
 | `internal/api` | Gin `api-gateway` |
 | `protocol/` | 独立 `protocol/` 模块 |
 | `prommetrics` | `internal/kit/metrics.go` |

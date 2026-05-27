@@ -11,7 +11,6 @@ import (
 var services = []string{
 	"user-service",
 	"product-service",
-	"inventory-service",
 	"order-service",
 	"payment-service",
 	"notification-service",
@@ -57,7 +56,6 @@ func Proto() {
 		"protocol/proto/events/events.proto",
 		"protocol/proto/user/user.proto",
 		"protocol/proto/product/product.proto",
-		"protocol/proto/inventory/inventory.proto",
 		"protocol/proto/payment/payment.proto",
 		"protocol/proto/order/order.proto",
 		"protocol/proto/analytics/analytics.proto",

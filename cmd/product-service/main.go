@@ -29,8 +29,15 @@ func main() {
 	}
 	productMetrics := product.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
 	svc := product.NewService(repo, app.Assets, productMetrics)
+
+	stockRepo := product.NewStockMySQLRepository(app.DB)
+	if app.Redis != nil {
+		stockRepo = product.NewRedisLockStockRepository(stockRepo, app.Redis)
+	}
+	stockSvc := product.NewStockService(stockRepo, productMetrics)
+
 	if err := app.Serve(func(s *grpc.Server) {
-		pb.RegisterProductServiceServer(s, product.NewGRPCServer(svc))
+		pb.RegisterProductServiceServer(s, product.NewGRPCServer(svc, stockSvc))
 	}); err != nil {
 		slog.Error("serve", "error", err)
 	}

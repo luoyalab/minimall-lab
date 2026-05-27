@@ -24,6 +24,10 @@ const (
 	ProductService_ListProducts_FullMethodName        = "/minimall.v1.ProductService/ListProducts"
 	ProductService_GetImageUploadURL_FullMethodName   = "/minimall.v1.ProductService/GetImageUploadURL"
 	ProductService_ConfirmProductImage_FullMethodName = "/minimall.v1.ProductService/ConfirmProductImage"
+	ProductService_SetStock_FullMethodName            = "/minimall.v1.ProductService/SetStock"
+	ProductService_GetStock_FullMethodName            = "/minimall.v1.ProductService/GetStock"
+	ProductService_DeductStock_FullMethodName         = "/minimall.v1.ProductService/DeductStock"
+	ProductService_RollbackStock_FullMethodName       = "/minimall.v1.ProductService/RollbackStock"
 )
 
 // ProductServiceClient is the client API for ProductService service.
@@ -35,6 +39,10 @@ type ProductServiceClient interface {
 	ListProducts(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListProductsResponse, error)
 	GetImageUploadURL(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*ImageUploadURL, error)
 	ConfirmProductImage(ctx context.Context, in *ConfirmProductImageRequest, opts ...grpc.CallOption) (*Product, error)
+	SetStock(ctx context.Context, in *SetStockRequest, opts ...grpc.CallOption) (*StockResponse, error)
+	GetStock(ctx context.Context, in *GetStockRequest, opts ...grpc.CallOption) (*StockResponse, error)
+	DeductStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error)
+	RollbackStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error)
 }
 
 type productServiceClient struct {
@@ -95,6 +103,46 @@ func (c *productServiceClient) ConfirmProductImage(ctx context.Context, in *Conf
 	return out, nil
 }
 
+func (c *productServiceClient) SetStock(ctx context.Context, in *SetStockRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StockResponse)
+	err := c.cc.Invoke(ctx, ProductService_SetStock_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) GetStock(ctx context.Context, in *GetStockRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StockResponse)
+	err := c.cc.Invoke(ctx, ProductService_GetStock_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) DeductStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StockResponse)
+	err := c.cc.Invoke(ctx, ProductService_DeductStock_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) RollbackStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StockResponse)
+	err := c.cc.Invoke(ctx, ProductService_RollbackStock_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProductServiceServer is the server API for ProductService service.
 // All implementations must embed UnimplementedProductServiceServer
 // for forward compatibility.
@@ -104,6 +152,10 @@ type ProductServiceServer interface {
 	ListProducts(context.Context, *Empty) (*ListProductsResponse, error)
 	GetImageUploadURL(context.Context, *GetProductRequest) (*ImageUploadURL, error)
 	ConfirmProductImage(context.Context, *ConfirmProductImageRequest) (*Product, error)
+	SetStock(context.Context, *SetStockRequest) (*StockResponse, error)
+	GetStock(context.Context, *GetStockRequest) (*StockResponse, error)
+	DeductStock(context.Context, *StockMutationRequest) (*StockResponse, error)
+	RollbackStock(context.Context, *StockMutationRequest) (*StockResponse, error)
 	mustEmbedUnimplementedProductServiceServer()
 }
 
@@ -128,6 +180,18 @@ func (UnimplementedProductServiceServer) GetImageUploadURL(context.Context, *Get
 }
 func (UnimplementedProductServiceServer) ConfirmProductImage(context.Context, *ConfirmProductImageRequest) (*Product, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmProductImage not implemented")
+}
+func (UnimplementedProductServiceServer) SetStock(context.Context, *SetStockRequest) (*StockResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetStock not implemented")
+}
+func (UnimplementedProductServiceServer) GetStock(context.Context, *GetStockRequest) (*StockResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStock not implemented")
+}
+func (UnimplementedProductServiceServer) DeductStock(context.Context, *StockMutationRequest) (*StockResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeductStock not implemented")
+}
+func (UnimplementedProductServiceServer) RollbackStock(context.Context, *StockMutationRequest) (*StockResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RollbackStock not implemented")
 }
 func (UnimplementedProductServiceServer) mustEmbedUnimplementedProductServiceServer() {}
 func (UnimplementedProductServiceServer) testEmbeddedByValue()                        {}
@@ -240,6 +304,78 @@ func _ProductService_ConfirmProductImage_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProductService_SetStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetStockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).SetStock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_SetStock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).SetStock(ctx, req.(*SetStockRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_GetStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).GetStock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_GetStock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).GetStock(ctx, req.(*GetStockRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_DeductStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StockMutationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).DeductStock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_DeductStock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).DeductStock(ctx, req.(*StockMutationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_RollbackStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StockMutationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).RollbackStock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_RollbackStock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).RollbackStock(ctx, req.(*StockMutationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProductService_ServiceDesc is the grpc.ServiceDesc for ProductService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +402,22 @@ var ProductService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ConfirmProductImage",
 			Handler:    _ProductService_ConfirmProductImage_Handler,
+		},
+		{
+			MethodName: "SetStock",
+			Handler:    _ProductService_SetStock_Handler,
+		},
+		{
+			MethodName: "GetStock",
+			Handler:    _ProductService_GetStock_Handler,
+		},
+		{
+			MethodName: "DeductStock",
+			Handler:    _ProductService_DeductStock_Handler,
+		},
+		{
+			MethodName: "RollbackStock",
+			Handler:    _ProductService_RollbackStock_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -13,7 +13,6 @@ scrape_configs:
           - api-gateway:8080
           - user-service:8080
           - product-service:8080
-          - inventory-service:8080
           - order-service:8080
           - payment-service:8080
           - notification-service:8080

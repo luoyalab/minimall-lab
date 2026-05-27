@@ -29,28 +29,26 @@ type mockUserClient struct{ err error }
 func (m *mockUserClient) GetUser(ctx context.Context, userID string) error { return m.err }
 
 type mockProductClient struct {
-	product *pb.Product
-	err     error
+	product       *pb.Product
+	err           error
+	failOnProduct string
+	deductCalls   []string
+	rollbackCalls int
 }
 
 func (m *mockProductClient) GetProduct(ctx context.Context, productID string) (*pb.Product, error) {
 	return m.product, m.err
 }
 
-type countingInventoryClient struct {
-	failOnProduct string
-	deductCalls   []string
-	rollbackCalls int
-}
-
-func (m *countingInventoryClient) DeductStock(ctx context.Context, productID string, quantity int32) error {
+func (m *mockProductClient) DeductStock(ctx context.Context, productID string, quantity int32) error {
 	m.deductCalls = append(m.deductCalls, productID)
 	if productID == m.failOnProduct {
 		return errors.New("no stock")
 	}
 	return nil
 }
-func (m *countingInventoryClient) RollbackStock(ctx context.Context, productID string, quantity int32) error {
+
+func (m *mockProductClient) RollbackStock(ctx context.Context, productID string, quantity int32) error {
 	m.rollbackCalls++
 	return nil
 }
@@ -69,7 +67,6 @@ func TestCreateOrder_UserNotFound(t *testing.T) {
 		&mockRepo{},
 		&mockUserClient{err: errors.New("not found")},
 		&mockProductClient{},
-		&countingInventoryClient{},
 		&mockPaymentClient{},
 		nil,
 	)
@@ -82,13 +79,11 @@ func TestCreateOrder_UserNotFound(t *testing.T) {
 }
 
 func TestCreateOrder_Success(t *testing.T) {
-	inv := &countingInventoryClient{}
 	pay := mockPaymentClient{payment: &pb.Payment{PaymentId: "pay-1", Status: "PENDING"}}
 	svc := NewService(
 		&mockRepo{},
 		&mockUserClient{},
 		&mockProductClient{product: &pb.Product{Price: 100}},
-		inv,
 		&pay,
 		nil,
 	)
@@ -107,12 +102,11 @@ func TestCreateOrder_Success(t *testing.T) {
 }
 
 func TestCreateOrder_MultiItemRollbackOnSecondFailure(t *testing.T) {
-	inv := &countingInventoryClient{failOnProduct: "p2"}
+	products := &mockProductClient{product: &pb.Product{Price: 50}, failOnProduct: "p2"}
 	svc := NewService(
 		&mockRepo{},
 		&mockUserClient{},
-		&mockProductClient{product: &pb.Product{Price: 50}},
-		inv,
+		products,
 		&mockPaymentClient{},
 		nil,
 	)
@@ -125,8 +119,8 @@ func TestCreateOrder_MultiItemRollbackOnSecondFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	if inv.rollbackCalls != 1 {
-		t.Fatalf("expected 1 rollback call for p1, got %d", inv.rollbackCalls)
+	if products.rollbackCalls != 1 {
+		t.Fatalf("expected 1 rollback call for p1, got %d", products.rollbackCalls)
 	}
 }
 
@@ -135,7 +129,6 @@ func TestGetOrder_NotFound(t *testing.T) {
 		&mockRepo{getErr: errors.New("not found")},
 		&mockUserClient{},
 		&mockProductClient{},
-		&countingInventoryClient{},
 		&mockPaymentClient{},
 		nil,
 	)

@@ -50,9 +50,8 @@ type EtcdConfig struct {
 
 type MySQLConfig struct {
 	UserDSN      string `mapstructure:"userDSN"`
-	ProductDSN   string `mapstructure:"productDSN"`
-	InventoryDSN string `mapstructure:"inventoryDSN"`
-	OrderDSN     string `mapstructure:"orderDSN"`
+	ProductDSN string `mapstructure:"productDSN"`
+	OrderDSN   string `mapstructure:"orderDSN"`
 	PaymentDSN   string `mapstructure:"paymentDSN"`
 	ReadDSN      string `mapstructure:"readDSN"`
 }

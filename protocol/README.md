@@ -3,7 +3,7 @@
 本模块维护 MiniMall 对外的 gRPC 契约与异步集成事件契约。
 
 ```text
-proto/<domain>/*.proto    # RPC 服务定义
+proto/<domain>/*.proto    # RPC 服务定义（库存 RPC 在 product.proto）
 proto/events/*.proto      # 领域事件（Outbox / NATS）
   -> gen/go/pb
 ```

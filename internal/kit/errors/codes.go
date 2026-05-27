@@ -5,7 +5,7 @@ package errors
 //	User service:      10000-19999
 //	Product service:   20000-29999
 //	Order service:     30000-39999
-//	Inventory service: 40000-49999
+//	Product stock: 40000-49999
 //	Payment service:   50000-59999
 //	Common:            90001-99999
 
@@ -20,7 +20,7 @@ const (
 	ErrOrderNotFoundCode = 30001
 	ErrInvalidOrderCode  = 30002
 
-	// Inventory service
+	// Product stock
 	ErrInsufficientStockCode = 40001
 
 	// Payment service

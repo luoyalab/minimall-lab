@@ -8,11 +8,12 @@ import (
 
 type GRPCServer struct {
 	pb.UnimplementedProductServiceServer
-	svc *Service
+	svc   *Service
+	stock *StockService
 }
 
-func NewGRPCServer(svc *Service) *GRPCServer {
-	return &GRPCServer{svc: svc}
+func NewGRPCServer(svc *Service, stock *StockService) *GRPCServer {
+	return &GRPCServer{svc: svc, stock: stock}
 }
 
 func toPB(p ProductItem) *pb.Product {
@@ -66,4 +67,39 @@ func (s *GRPCServer) ConfirmProductImage(ctx context.Context, req *pb.ConfirmPro
 		return nil, err
 	}
 	return toPB(p), nil
+}
+
+func stockPB(st Stock) *pb.StockResponse {
+	return &pb.StockResponse{ProductId: st.ProductID, Quantity: int32(st.Quantity)}
+}
+
+func (s *GRPCServer) SetStock(ctx context.Context, req *pb.SetStockRequest) (*pb.StockResponse, error) {
+	st, err := s.stock.SetStock(ctx, req.ProductId, int(req.Quantity))
+	if err != nil {
+		return nil, err
+	}
+	return stockPB(st), nil
+}
+
+func (s *GRPCServer) GetStock(ctx context.Context, req *pb.GetStockRequest) (*pb.StockResponse, error) {
+	st, err := s.stock.GetStock(ctx, req.ProductId)
+	if err != nil {
+		return nil, err
+	}
+	return stockPB(st), nil
+}
+
+func (s *GRPCServer) DeductStock(ctx context.Context, req *pb.StockMutationRequest) (*pb.StockResponse, error) {
+	st, err := s.stock.DeductStock(ctx, req.ProductId, int(req.Quantity))
+	if err != nil {
+		return nil, err
+	}
+	return stockPB(st), nil
+}
+
+func (s *GRPCServer) RollbackStock(ctx context.Context, req *pb.StockMutationRequest) (*pb.StockResponse, error) {
+	if err := s.stock.RollbackStock(ctx, req.ProductId, int(req.Quantity)); err != nil {
+		return nil, err
+	}
+	return &pb.StockResponse{ProductId: req.ProductId}, nil
 }

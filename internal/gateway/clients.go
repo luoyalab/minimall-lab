@@ -11,7 +11,6 @@ import (
 type Clients struct {
 	User      pb.UserServiceClient
 	Product   pb.ProductServiceClient
-	Inventory pb.InventoryServiceClient
 	Order     pb.OrderServiceClient
 	Payment   pb.PaymentServiceClient
 	Analytics pb.AnalyticsServiceClient
@@ -23,10 +22,6 @@ func NewClients(ctx context.Context, pool *kit.RPCPool) (*Clients, error) {
 		return nil, err
 	}
 	productConn, err := pool.Conn(ctx, kit.ServiceProduct)
-	if err != nil {
-		return nil, err
-	}
-	invConn, err := pool.Conn(ctx, kit.ServiceInventory)
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +40,6 @@ func NewClients(ctx context.Context, pool *kit.RPCPool) (*Clients, error) {
 	return &Clients{
 		User:      pb.NewUserServiceClient(userConn),
 		Product:   pb.NewProductServiceClient(productConn),
-		Inventory: pb.NewInventoryServiceClient(invConn),
 		Order:     pb.NewOrderServiceClient(orderConn),
 		Payment:   pb.NewPaymentServiceClient(payConn),
 		Analytics: pb.NewAnalyticsServiceClient(analyticsConn),

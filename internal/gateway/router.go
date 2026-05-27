@@ -146,13 +146,13 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		resp, err := opts.Clients.Inventory.SetStock(c.Request.Context(), &pb.SetStockRequest{
+		resp, err := opts.Clients.Product.SetStock(c.Request.Context(), &pb.SetStockRequest{
 			ProductId: body.ProductID, Quantity: body.Quantity,
 		})
 		respondPB(c, resp, err)
 	})
 	r.GET("/inventory/:productID", func(c *gin.Context) {
-		resp, err := opts.Clients.Inventory.GetStock(c.Request.Context(), &pb.GetStockRequest{ProductId: c.Param("productID")})
+		resp, err := opts.Clients.Product.GetStock(c.Request.Context(), &pb.GetStockRequest{ProductId: c.Param("productID")})
 		respondPB(c, resp, err)
 	})
 

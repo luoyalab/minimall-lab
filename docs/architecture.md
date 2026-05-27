@@ -19,8 +19,7 @@ Client
 | 服务 | 负责领域 | 数据库 |
 | --- | --- | --- |
 | user-service | 用户资料生命周期 | `user_db` |
-| product-service | 商品目录 | `product_db` |
-| inventory-service | 库存与行级锁 | `inventory_db` |
+| product-service | 商品目录与库存（行级锁扣减） | `product_db` |
 | order-service | 订单编排与 Outbox | `order_db` |
 | payment-service | 支付生命周期与 Outbox | `payment_db` |
 | analytics-service | 读模型与管理统计 | `read_db` |
@@ -51,8 +50,7 @@ protocol/proto/events/*.proto     # 异步集成
 api-gateway
   -> order-service
      -> user-service
-     -> product-service
-     -> inventory-service
+     -> product-service（查价 + 扣库存）
      -> payment-service
 ```
 
