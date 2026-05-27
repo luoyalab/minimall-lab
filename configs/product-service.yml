@@ -10,7 +10,7 @@ etcd:
   endpoints: ["etcd:2379"]
   ttl: 10
 mysql:
-  productDSN: "root:minimall@tcp(mysql:3306)/product_db?parseTime=true"
+  productDSN: "root:minimall@tcp(mysql:3306)/product_db?parseTime=true&multiStatements=true"
 redis:
   addr: "redis:6379"
   password: ""

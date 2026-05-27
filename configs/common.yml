@@ -3,12 +3,12 @@ etcd: &etcd
   ttl: 10
 mysql: &mysql
   userDSN: "root:minimall@tcp(mysql:3306)/user_db?parseTime=true"
-  productDSN: "root:minimall@tcp(mysql:3306)/product_db?parseTime=true"
+  productDSN: "root:minimall@tcp(mysql:3306)/product_db?parseTime=true&multiStatements=true"
   inventoryDSN: "root:minimall@tcp(mysql:3306)/inventory_db?parseTime=true"
   orderDSN: "root:minimall@tcp(mysql:3306)/order_db?parseTime=true"
   paymentDSN: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
   readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true&multiStatements=true"
-  flashSaleDSN: "root:minimall@tcp(mysql:3306)/flash_sale_db?parseTime=true"
+  flashSaleDSN: "root:minimall@tcp(mysql:3306)/flash_sale_db?parseTime=true&multiStatements=true"
 redis: &redis
   addr: "redis:6379"
   password: ""

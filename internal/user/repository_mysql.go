@@ -102,3 +102,5 @@ func (r *mysqlRepo) SetDefaultAddress(ctx context.Context, userID, addressID str
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+	return nil
+}
