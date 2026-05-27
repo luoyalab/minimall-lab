@@ -10,6 +10,7 @@ import AdminLayout from "./admin/AdminLayout";
 import AdminProductsPage from "./admin/AdminProductsPage";
 import AdminOrdersPage from "./admin/AdminOrdersPage";
 import AdminFlashSalesPage from "./admin/AdminFlashSalesPage";
+import AdminLoginPage from "./admin/AdminLoginPage";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin-login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboardPage />} />
           <Route path="products" element={<AdminProductsPage />} />

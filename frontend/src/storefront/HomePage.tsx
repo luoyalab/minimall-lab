@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { apiRequest, authedRequest } from "../lib/api";
+import { apiRequest, authedRequest, hasUserToken } from "../lib/api";
 import type { ListProductsResponse, Product } from "./types";
 import { addToCart, setCartItems } from "./cart";
 
@@ -19,6 +19,10 @@ export default function HomePage() {
   }, []);
 
   const reserve = async (productID: string) => {
+    if (!hasUserToken()) {
+      setMessage("请先到 /login 登录后再参与秒杀");
+      return;
+    }
     if (!activityID) {
       setMessage("请先输入秒杀活动 ID");
       return;

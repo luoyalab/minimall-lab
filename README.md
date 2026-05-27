@@ -93,6 +93,17 @@ npm run dev
 http://localhost:5173
 ```
 
+前后台联调最短路径：
+
+```text
+1) 管理员登录: /admin-login （输入 admin key，默认 minimall-admin-key）
+2) 后台发布商品: /admin/products （创建商品 + 设置库存）
+3) 后台发布秒杀: /admin/flash-sales （创建活动 + 发布）
+4) 用户登录: /login （获取 JWT）
+5) 普通购买: 商城加入购物车 -> /cart 提交订单 -> /orders 发起支付
+6) 参与秒杀: 商城输入活动ID并秒杀预占 -> 自动跳转 /cart -> 提交秒杀订单
+```
+
 | 组件 | 地址 |
 | --- | --- |
 | Prometheus | http://localhost:29090 |

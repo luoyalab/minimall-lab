@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { authedRequest } from "../lib/api";
+import { authedRequest, hasUserToken } from "../lib/api";
 import type { Order } from "./types";
 import { getCartItems, setCartItems, type CartItem } from "./cart";
 
@@ -36,6 +36,10 @@ export default function CartPage() {
   };
 
   const createOrder = async () => {
+    if (!hasUserToken()) {
+      setMessage("请先到 /login 登录");
+      return;
+    }
     if (items.length === 0) {
       setMessage("购物车为空");
       return;

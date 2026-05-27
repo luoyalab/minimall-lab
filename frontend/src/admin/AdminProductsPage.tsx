@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiRequest } from "../lib/api";
+import { adminRequest, apiRequest, getAdminKey } from "../lib/api";
 import type { ListProductsResponse, Product } from "../storefront/types";
 import Feedback from "../components/Feedback";
 
@@ -16,10 +16,15 @@ export default function AdminProductsPage() {
   const [messageType, setMessageType] = useState<FeedbackType>("info");
 
   const createProduct = async () => {
+    if (!getAdminKey()) {
+      setMessageType("error");
+      setMessage("请先在 /admin-login 完成管理员登录");
+      return;
+    }
     setMessageType("info");
     setMessage("创建商品中...");
     try {
-      await apiRequest("/products", {
+      await adminRequest("/products", {
         method: "POST",
         body: JSON.stringify({ productID, name, price })
       });
@@ -32,10 +37,15 @@ export default function AdminProductsPage() {
   };
 
   const setInventory = async () => {
+    if (!getAdminKey()) {
+      setMessageType("error");
+      setMessage("请先在 /admin-login 完成管理员登录");
+      return;
+    }
     setMessageType("info");
     setMessage("更新库存中...");
     try {
-      await apiRequest("/inventory", {
+      await adminRequest("/inventory", {
         method: "POST",
         body: JSON.stringify({ productID, quantity })
       });

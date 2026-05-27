@@ -8,8 +8,20 @@ export function setUserToken(token: string): void {
   localStorage.setItem("minimall_user_token", token);
 }
 
+export function hasUserToken(): boolean {
+  return Boolean(getUserToken());
+}
+
 export function getAdminKey(): string {
-  return localStorage.getItem("minimall_admin_key") || "minimall-admin-key";
+  return localStorage.getItem("minimall_admin_key") || "";
+}
+
+export function setAdminKey(value: string): void {
+  localStorage.setItem("minimall_admin_key", value);
+}
+
+export function clearAdminKey(): void {
+  localStorage.removeItem("minimall_admin_key");
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -39,10 +51,14 @@ export async function authedRequest<T>(path: string, init?: RequestInit): Promis
 }
 
 export async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const key = getAdminKey();
+  if (!key) {
+    throw new Error("admin key missing, please login at /admin-login");
+  }
   return apiRequest<T>(path, {
     ...init,
     headers: {
-      "X-Admin-Key": getAdminKey(),
+      "X-Admin-Key": key,
       ...(init?.headers || {})
     }
   });
