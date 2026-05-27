@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -233,30 +234,65 @@ func (s *Service) CompensatePaymentTimeout(ctx context.Context, timeout time.Dur
 		if !ok {
 			continue
 		}
-		_, items, err := s.repo.GetOrder(ctx, o.OrderID)
-		if err != nil {
-			s.logger.Warn("load order items for compensation failed", "orderID", o.OrderID, "error", err)
-			continue
-		}
-		compensationOK := true
-		for _, item := range items {
-			if err := s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity)); err != nil {
-				s.logger.Warn("rollback stock failed", "orderID", o.OrderID, "productID", item.ProductID, "error", err)
-				compensationOK = false
-			}
-		}
-		if o.ReservationID != "" && s.flashSale != nil {
-			if err := s.flashSale.CancelReservation(ctx, o.ReservationID); err != nil {
-				s.logger.Warn("cancel reservation in compensation failed", "orderID", o.OrderID, "reservationID", o.ReservationID, "error", err)
-				compensationOK = false
-			}
-		}
-		if !compensationOK {
+		if err := s.compensateOrder(ctx, o); err != nil {
+			s.logger.Warn("initial compensation failed", "orderID", o.OrderID, "error", err)
+			_ = s.repo.UpsertCompensationTask(ctx, o.OrderID, TaskTypePaymentTimeout, err.Error(), time.Now().Add(1*time.Minute))
 			continue
 		}
 		count++
 	}
 	return count, nil
+}
+
+func (s *Service) RetryCompensationTasks(ctx context.Context, limit int) (int, error) {
+	tasks, err := s.repo.ListDueCompensationTasks(ctx, TaskTypePaymentTimeout, time.Now(), limit)
+	if err != nil {
+		return 0, err
+	}
+	done := 0
+	for _, task := range tasks {
+		order, _, err := s.repo.GetOrder(ctx, task.OrderID)
+		if err != nil {
+			_ = s.repo.UpsertCompensationTask(ctx, task.OrderID, task.TaskType, err.Error(), time.Now().Add(2*time.Minute))
+			continue
+		}
+		if order.Status != StatusCancelled {
+			_ = s.repo.MarkCompensationTaskDone(ctx, task.TaskID)
+			done++
+			continue
+		}
+		if err := s.compensateOrder(ctx, order); err != nil {
+			delay := time.Duration(task.Attempts+1) * time.Minute
+			if delay > 10*time.Minute {
+				delay = 10 * time.Minute
+			}
+			_ = s.repo.UpsertCompensationTask(ctx, task.OrderID, task.TaskType, err.Error(), time.Now().Add(delay))
+			continue
+		}
+		if err := s.repo.MarkCompensationTaskDone(ctx, task.TaskID); err != nil {
+			return done, err
+		}
+		done++
+	}
+	return done, nil
+}
+
+func (s *Service) compensateOrder(ctx context.Context, o Order) error {
+	_, items, err := s.repo.GetOrder(ctx, o.OrderID)
+	if err != nil {
+		return fmt.Errorf("load order items: %w", err)
+	}
+	for _, item := range items {
+		if err := s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity)); err != nil {
+			return fmt.Errorf("rollback stock %s: %w", item.ProductID, err)
+		}
+	}
+	if o.ReservationID != "" && s.flashSale != nil {
+		if err := s.flashSale.CancelReservation(ctx, o.ReservationID); err != nil {
+			return fmt.Errorf("cancel reservation %s: %w", o.ReservationID, err)
+		}
+	}
+	return nil
 }
 
 func (s *Service) confirmFlashReservationWithRetry(ctx context.Context, orderID, reservationID string) error {

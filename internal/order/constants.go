@@ -6,3 +6,9 @@ const (
 	StatusPaid           = "PAID"
 	StatusCancelled      = "CANCELLED"
 )
+
+const (
+	TaskTypePaymentTimeout = "PAYMENT_TIMEOUT"
+	TaskStatusPending      = "PENDING"
+	TaskStatusDone         = "DONE"
+)

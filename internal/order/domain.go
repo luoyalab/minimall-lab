@@ -13,3 +13,12 @@ type OrderItem struct {
 	Quantity  int
 	Price     int64
 }
+
+type CompensationTask struct {
+	TaskID      int64
+	OrderID     string
+	TaskType    string
+	Status      string
+	Attempts    int
+	LastError   string
+}

@@ -106,3 +106,49 @@ LIMIT ?
 	}
 	return orders, rows.Err()
 }
+
+func (r *mysqlRepo) UpsertCompensationTask(ctx context.Context, orderID, taskType, lastError string, nextAttemptAt time.Time) error {
+	_, err := r.db.ExecContext(ctx, `
+INSERT INTO compensation_tasks(order_id, task_type, status, attempts, next_attempt_at, last_error)
+VALUES (?, ?, ?, 1, ?, ?)
+ON DUPLICATE KEY UPDATE
+  status = VALUES(status),
+  attempts = attempts + 1,
+  next_attempt_at = VALUES(next_attempt_at),
+  last_error = VALUES(last_error)
+`, orderID, taskType, TaskStatusPending, nextAttemptAt, lastError)
+	return err
+}
+
+func (r *mysqlRepo) ListDueCompensationTasks(ctx context.Context, taskType string, now time.Time, limit int) ([]CompensationTask, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	rows, err := r.db.QueryContext(ctx, `
+SELECT task_id, order_id, task_type, status, attempts, COALESCE(last_error, '')
+FROM compensation_tasks
+WHERE task_type = ? AND status = ? AND next_attempt_at <= ?
+ORDER BY next_attempt_at ASC
+LIMIT ?
+`, taskType, TaskStatusPending, now, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]CompensationTask, 0, limit)
+	for rows.Next() {
+		var t CompensationTask
+		if err := rows.Scan(&t.TaskID, &t.OrderID, &t.TaskType, &t.Status, &t.Attempts, &t.LastError); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func (r *mysqlRepo) MarkCompensationTaskDone(ctx context.Context, taskID int64) error {
+	_, err := r.db.ExecContext(ctx, `
+UPDATE compensation_tasks SET status = ? WHERE task_id = ?
+`, TaskStatusDone, taskID)
+	return err
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"minimall-lab/internal/kit"
 	pb "minimall-protocol/gen/go/pb"
@@ -23,6 +24,19 @@ func (m *mockRepo) GetOrder(ctx context.Context, orderID string) (Order, []Order
 	return m.getOrder, m.getItems, m.getErr
 }
 func (m *mockRepo) UpdateStatus(ctx context.Context, orderID, status string) error { return nil }
+func (m *mockRepo) UpdateStatusIfCurrent(ctx context.Context, orderID, fromStatus, toStatus string) (bool, error) {
+	return true, nil
+}
+func (m *mockRepo) ListTimedOutPendingOrders(ctx context.Context, createdBeforeUnix int64, limit int) ([]Order, error) {
+	return nil, nil
+}
+func (m *mockRepo) UpsertCompensationTask(ctx context.Context, orderID, taskType, lastError string, nextAttemptAt time.Time) error {
+	return nil
+}
+func (m *mockRepo) ListDueCompensationTasks(ctx context.Context, taskType string, now time.Time, limit int) ([]CompensationTask, error) {
+	return nil, nil
+}
+func (m *mockRepo) MarkCompensationTaskDone(ctx context.Context, taskID int64) error { return nil }
 
 type mockUserClient struct{ err error }
 
@@ -73,6 +87,7 @@ func TestCreateOrder_UserNotFound(t *testing.T) {
 		&mockInventoryClient{},
 		&mockPaymentClient{},
 		nil,
+		nil,
 	)
 	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
 		UserID: "u1", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
@@ -90,6 +105,7 @@ func TestCreateOrder_Success(t *testing.T) {
 		&mockProductClient{product: &pb.Product{Price: 100}},
 		&mockInventoryClient{},
 		&pay,
+		nil,
 		nil,
 	)
 	resp, err := svc.CreateOrder(context.Background(), CreateOrderReq{
@@ -115,6 +131,7 @@ func TestCreateOrder_MultiItemRollbackOnSecondFailure(t *testing.T) {
 		inv,
 		&mockPaymentClient{},
 		nil,
+		nil,
 	)
 	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
 		UserID: "u1", Items: []OrderItemInput{
@@ -137,6 +154,7 @@ func TestGetOrder_NotFound(t *testing.T) {
 		&mockProductClient{},
 		&mockInventoryClient{},
 		&mockPaymentClient{},
+		nil,
 		nil,
 	)
 	_, _, err := svc.GetOrder(context.Background(), "noexist")
