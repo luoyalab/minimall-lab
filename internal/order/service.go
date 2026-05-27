@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"time"
 
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/kit/errors"
@@ -162,8 +163,9 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 	_ = s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending)
 	order.Status = StatusPaymentPending
 	if req.ReservationID != "" {
-		if err := s.flashSale.ConfirmReservation(ctx, req.ReservationID); err != nil {
-			s.logger.Warn("confirm flash sale reservation failed", "reservationID", req.ReservationID, "error", err)
+		if err := s.confirmFlashReservationWithRetry(ctx, orderID, req.ReservationID); err != nil {
+			s.logger.Warn("confirm flash sale reservation failed after retries",
+				"orderID", orderID, "reservationID", req.ReservationID, "error", err)
 		}
 	}
 
@@ -186,4 +188,27 @@ func (s *Service) rollback(ctx context.Context, deducted []OrderItemInput) {
 	for _, item := range deducted {
 		_ = s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
 	}
+}
+
+func (s *Service) confirmFlashReservationWithRetry(ctx context.Context, orderID, reservationID string) error {
+	var err error
+	backoff := 150 * time.Millisecond
+	for attempt := 1; attempt <= 3; attempt++ {
+		err = s.flashSale.ConfirmReservation(ctx, reservationID)
+		if err == nil {
+			return nil
+		}
+		s.logger.Warn("confirm flash reservation attempt failed",
+			"orderID", orderID, "reservationID", reservationID, "attempt", attempt, "error", err)
+		if attempt == 3 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(backoff):
+		}
+		backoff *= 2
+	}
+	return err
 }
