@@ -98,6 +98,61 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		respondPB(c, resp, err)
 	})
 
+	protected.GET("/users/:userID/addresses", func(c *gin.Context) {
+		uid := c.Param("userID")
+		if jwtUID := middleware.UserIDFromContext(c); jwtUID != "" && jwtUID != uid {
+			c.JSON(http.StatusForbidden, gin.H{"error": "token user mismatch"})
+			return
+		}
+		resp, err := opts.Clients.User.ListUserAddresses(c.Request.Context(), &pb.ListUserAddressesRequest{UserId: uid})
+		respondPB(c, resp, err)
+	})
+	protected.POST("/users/:userID/addresses", func(c *gin.Context) {
+		uid := c.Param("userID")
+		if jwtUID := middleware.UserIDFromContext(c); jwtUID != "" && jwtUID != uid {
+			c.JSON(http.StatusForbidden, gin.H{"error": "token user mismatch"})
+			return
+		}
+		var body struct {
+			ContactName string `json:"contactName"`
+			Phone       string `json:"phone"`
+			Region      string `json:"region"`
+			Detail      string `json:"detail"`
+			SetDefault  bool   `json:"setDefault"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.User.CreateUserAddress(c.Request.Context(), &pb.CreateUserAddressRequest{
+			UserId: uid, ContactName: body.ContactName, Phone: body.Phone,
+			Region: body.Region, Detail: body.Detail, SetDefault: body.SetDefault,
+		})
+		respondPB(c, resp, err)
+	})
+	protected.DELETE("/users/:userID/addresses/:addressID", func(c *gin.Context) {
+		uid := c.Param("userID")
+		if jwtUID := middleware.UserIDFromContext(c); jwtUID != "" && jwtUID != uid {
+			c.JSON(http.StatusForbidden, gin.H{"error": "token user mismatch"})
+			return
+		}
+		resp, err := opts.Clients.User.DeleteUserAddress(c.Request.Context(), &pb.DeleteUserAddressRequest{
+			UserId: uid, AddressId: c.Param("addressID"),
+		})
+		respondPB(c, resp, err)
+	})
+	protected.POST("/users/:userID/addresses/:addressID/default", func(c *gin.Context) {
+		uid := c.Param("userID")
+		if jwtUID := middleware.UserIDFromContext(c); jwtUID != "" && jwtUID != uid {
+			c.JSON(http.StatusForbidden, gin.H{"error": "token user mismatch"})
+			return
+		}
+		resp, err := opts.Clients.User.SetDefaultAddress(c.Request.Context(), &pb.SetDefaultAddressRequest{
+			UserId: uid, AddressId: c.Param("addressID"),
+		})
+		respondPB(c, resp, err)
+	})
+
 	r.POST("/categories", func(c *gin.Context) {
 		var body struct {
 			CategoryID string `json:"categoryID"`
