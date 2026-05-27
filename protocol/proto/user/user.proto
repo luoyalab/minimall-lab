@@ -18,7 +18,51 @@ message GetUserRequest {
   string user_id = 1;
 }
 
+message Address {
+  string address_id = 1;
+  string user_id = 2;
+  string contact_name = 3;
+  string phone = 4;
+  string region = 5;
+  string detail = 6;
+  bool is_default = 7;
+}
+
+message ListUserAddressesRequest {
+  string user_id = 1;
+}
+
+message ListUserAddressesResponse {
+  repeated Address addresses = 1;
+}
+
+message CreateUserAddressRequest {
+  string user_id = 1;
+  string contact_name = 2;
+  string phone = 3;
+  string region = 4;
+  string detail = 5;
+  bool set_default = 6;
+}
+
+message DeleteUserAddressRequest {
+  string user_id = 1;
+  string address_id = 2;
+}
+
+message SetDefaultAddressRequest {
+  string user_id = 1;
+  string address_id = 2;
+}
+
+message EmptyUser {}
+
 service UserService {
   rpc CreateUser(CreateUserRequest) returns (User);
   rpc GetUser(GetUserRequest) returns (User);
+
+  rpc ListUserAddresses(ListUserAddressesRequest) returns (ListUserAddressesResponse);
+  rpc CreateUserAddress(CreateUserAddressRequest) returns (Address);
+  rpc DeleteUserAddress(DeleteUserAddressRequest) returns (EmptyUser);
+  rpc SetDefaultAddress(SetDefaultAddressRequest) returns (EmptyUser);
 }
