@@ -133,6 +133,7 @@ CQRS（命令/查询分离、**Outbox 事件 + Binlog CDC** 双通道、报表 A
 - [API 接口文档](docs/api-reference.md)
 - [OpenAPI 3.1 草案](docs/openapi.yaml)
 - [文档规范](docs/documentation-standards.md)
+- [压测方案](docs/performance-test-plan.md)
 - [文档模板：API](docs/templates/api-endpoint-template.md)
 - [文档模板：RPC 变更](docs/templates/rpc-change-template.md)
 

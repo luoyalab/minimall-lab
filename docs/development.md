@@ -56,3 +56,14 @@ curl http://localhost:18000/admin/overview
 - 存活：`GET /healthz`
 - 就绪：`GET /readyz`（探测 MySQL / etcd / NATS 等已配置依赖）
 - 指标：`GET /metrics`
+
+### 压测命令（k6）
+
+```bash
+go run github.com/magefile/mage loadlogin
+go run github.com/magefile/mage loadflashsale
+go run github.com/magefile/mage loadorder
+go run github.com/magefile/mage loadmixed
+go run github.com/magefile/mage loadsoak
+```
+

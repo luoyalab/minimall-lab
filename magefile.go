@@ -133,6 +133,53 @@ func ContractSmoke() error {
 	return run("sh", "scripts/contract_smoke.sh")
 }
 
+func LoadLogin() error {
+	return runK6("scripts/load/login.js")
+}
+
+func LoadFlashsale() error {
+	return runK6("scripts/load/flashsale.js")
+}
+
+func LoadOrder() error {
+	return runK6("scripts/load/order.js")
+}
+
+func LoadMixed() error {
+	return runK6("scripts/load/mixed.js")
+}
+
+func LoadSoak() error {
+	return runK6("scripts/load/soak.js")
+}
+
+func runK6(script string) error {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	return run("docker", "run", "--rm", "--network", "host",
+		"-v", cwd+"/scripts/load:/scripts",
+		"-e", "BASE_URL="+envDefault("BASE_URL", "http://localhost:18000"),
+		"-e", "ADMIN_KEY="+envDefault("ADMIN_KEY", "minimall-admin-key"),
+		"grafana/k6:0.57.0", "run", "/scripts/"+trimLoadPrefix(script))
+}
+
+func trimLoadPrefix(script string) string {
+	const prefix = "scripts/load/"
+	if len(script) >= len(prefix) && script[:len(prefix)] == prefix {
+		return script[len(prefix):]
+	}
+	return script
+}
+
+func envDefault(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
 func compose(args ...string) error {
 	cmd := exec.Command("docker", append([]string{"compose"}, args...)...)
 	cmd.Stdout = os.Stdout
