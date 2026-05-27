@@ -2,6 +2,8 @@
 
 网关地址：`http://localhost:18000`
 
+机器可消费规范：`docs/openapi.yaml`（OpenAPI 3.1 草案，可导入 Swagger UI / Postman）。
+
 ## 1. 通用约定
 
 - `Content-Type: application/json`

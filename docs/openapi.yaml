@@ -1,0 +1,527 @@
+openapi: 3.1.0
+info:
+  title: MiniMall API
+  version: 0.1.0
+  description: |
+    MiniMall HTTP API draft spec.
+    This document focuses on the core flow:
+    auth -> catalog/inventory -> order/payment -> flash-sale -> admin analytics.
+servers:
+  - url: http://localhost:18000
+    description: Local nginx gateway
+tags:
+  - name: Auth
+  - name: User
+  - name: Product
+  - name: Inventory
+  - name: Order
+  - name: Payment
+  - name: FlashSale
+  - name: Admin
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    adminApiKey:
+      type: apiKey
+      in: header
+      name: X-Admin-Key
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    TokenRequest:
+      type: object
+      properties:
+        userID:
+          type: string
+      required: [userID]
+    TokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        userID:
+          type: string
+      required: [token, userID]
+    UserCreateRequest:
+      type: object
+      properties:
+        userID:
+          type: string
+        nickname:
+          type: string
+      required: [userID, nickname]
+    User:
+      type: object
+      properties:
+        user_id:
+          type: string
+        nickname:
+          type: string
+      required: [user_id, nickname]
+    ProductCreateRequest:
+      type: object
+      properties:
+        productID:
+          type: string
+        name:
+          type: string
+        price:
+          type: integer
+          format: int64
+        categoryID:
+          type: string
+        brandID:
+          type: string
+        spec:
+          type: string
+      required: [productID, name, price]
+    Product:
+      type: object
+      properties:
+        product_id:
+          type: string
+        name:
+          type: string
+        price:
+          type: integer
+          format: int64
+        spu_id:
+          type: string
+        status:
+          type: string
+        spec:
+          type: string
+      required: [product_id, name, price, status]
+    SetInventoryRequest:
+      type: object
+      properties:
+        productID:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+      required: [productID, quantity]
+    Inventory:
+      type: object
+      properties:
+        product_id:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+      required: [product_id, quantity]
+    OrderItemInput:
+      type: object
+      properties:
+        productID:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+      required: [productID, quantity]
+    CreateOrderRequest:
+      type: object
+      properties:
+        userID:
+          type: string
+        reservationID:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+      required: [userID, items]
+    OrderItem:
+      type: object
+      properties:
+        product_id:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        price:
+          type: integer
+          format: int64
+      required: [product_id, quantity, price]
+    PaymentSnapshot:
+      type: object
+      properties:
+        payment_id:
+          type: string
+        order_id:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        status:
+          type: string
+      required: [payment_id, order_id, amount, status]
+    Order:
+      type: object
+      properties:
+        order_id:
+          type: string
+        user_id:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        status:
+          type: string
+        reservation_id:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        payment:
+          $ref: "#/components/schemas/PaymentSnapshot"
+      required: [order_id, user_id, amount, status, items]
+    Payment:
+      type: object
+      properties:
+        payment_id:
+          type: string
+        order_id:
+          type: string
+        amount:
+          type: integer
+          format: int64
+        status:
+          type: string
+      required: [payment_id, order_id, amount, status]
+    FlashSaleReserveRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        idempotencyKey:
+          type: string
+      required: [productId]
+    FlashSaleReservation:
+      type: object
+      properties:
+        reservation_id:
+          type: string
+        activity_id:
+          type: string
+        product_id:
+          type: string
+        user_id:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        flash_price_cents:
+          type: integer
+          format: int64
+        status:
+          type: string
+        expires_unix:
+          type: integer
+          format: int64
+    FlashSaleReserveResponse:
+      type: object
+      properties:
+        reservation:
+          $ref: "#/components/schemas/FlashSaleReservation"
+    FlashSaleActivityCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        startUnix:
+          type: integer
+          format: int64
+        endUnix:
+          type: integer
+          format: int64
+        skus:
+          type: array
+          items:
+            type: object
+            properties:
+              productId:
+                type: string
+              flashPriceCents:
+                type: integer
+                format: int64
+              totalQuota:
+                type: integer
+                format: int32
+              limitPerUser:
+                type: integer
+                format: int32
+            required: [productId, flashPriceCents, totalQuota]
+      required: [title, startUnix, endUnix, skus]
+paths:
+  /auth/token:
+    post:
+      tags: [Auth]
+      summary: Issue JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+      responses:
+        "200":
+          description: Token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /users:
+    post:
+      tags: [User]
+      summary: Create or upsert user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreateRequest"
+      responses:
+        "200":
+          description: User upserted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /users/{userID}:
+    get:
+      tags: [User]
+      summary: Get user by id
+      parameters:
+        - in: path
+          name: userID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /products:
+    post:
+      tags: [Product]
+      summary: Create legacy product (product_id == sku_id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductCreateRequest"
+      responses:
+        "200":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+  /products/{productID}:
+    get:
+      tags: [Product]
+      summary: Get product
+      parameters:
+        - in: path
+          name: productID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+  /inventory:
+    post:
+      tags: [Inventory]
+      summary: Set product inventory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetInventoryRequest"
+      responses:
+        "200":
+          description: Inventory updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inventory"
+  /orders:
+    post:
+      tags: [Order]
+      summary: Create order (normal or flash-sale reservation order)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "200":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "401":
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Business conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /orders/{orderID}:
+    get:
+      tags: [Order]
+      summary: Get order by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+  /payments/{orderID}/pay:
+    post:
+      tags: [Payment]
+      summary: Pay order
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderID
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+  /flash-sales/{activityID}/reserve:
+    post:
+      tags: [FlashSale]
+      summary: Reserve flash-sale quota
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: activityID
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlashSaleReserveRequest"
+      responses:
+        "200":
+          description: Reservation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashSaleReserveResponse"
+        "409":
+          description: Sold out / user limit / conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/overview:
+    get:
+      tags: [Admin]
+      summary: Overview analytics
+      security:
+        - adminApiKey: []
+      responses:
+        "200":
+          description: Overview stats
+  /admin/orders:
+    get:
+      tags: [Admin]
+      summary: Query orders for operations
+      security:
+        - adminApiKey: []
+      parameters:
+        - in: query
+          name: userID
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            format: int32
+        - in: query
+          name: pageSize
+          schema:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: Order list for admin
+  /admin/flash-sales:
+    post:
+      tags: [Admin, FlashSale]
+      summary: Create flash-sale activity
+      security:
+        - adminApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlashSaleActivityCreateRequest"
+      responses:
+        "200":
+          description: Activity created
