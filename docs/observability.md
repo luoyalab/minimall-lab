@@ -49,6 +49,7 @@
 | user-service | `minimall_user_operations_total` | `internal/user/metrics.go` |
 | product-service | `minimall_product_operations_total`（含 `stock_*` 操作） | `internal/product/metrics.go` |
 | analytics-service | `minimall_analytics_events_consumed_total` | `internal/analytics/metrics.go` |
+| cdc-sync-service | `minimall_cdc_rows_applied_total`, `minimall_cdc_binlog_pos` | `internal/cdc/metrics.go` |
 | notification-service | `minimall_notification_events_consumed_total`, `minimall_notification_sent_total` | `internal/notification/metrics.go` |
 | api-gateway | `minimall_gateway_auth_total`, `minimall_gateway_rate_limited_total` | `internal/gateway/metrics.go` |
 

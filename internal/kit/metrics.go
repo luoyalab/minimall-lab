@@ -19,7 +19,7 @@ type Metrics struct {
 	httpDuration  *prometheus.HistogramVec
 	grpcDuration  *prometheus.HistogramVec
 	grpcTotal     *prometheus.CounterVec
-	registry *prometheus.Registry
+	registry      *prometheus.Registry
 }
 
 // Registerer exposes the per-service Prometheus registry for domain-owned metrics.
@@ -64,7 +64,7 @@ func NewMetrics(service string) *Metrics {
 		httpDuration:  httpDuration,
 		grpcDuration:  grpcDuration,
 		grpcTotal:     grpcTotal,
-		registry: reg,
+		registry:      reg,
 	}
 }
 

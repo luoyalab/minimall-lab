@@ -39,7 +39,8 @@ MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前
 | `order-service` | 订单编排 gRPC，数据在 `order_db`，发布 Outbox 事件。 |
 | `payment-service` | 支付 gRPC，数据在 `payment_db`，发布 Outbox 事件。 |
 | `notification-service` | NATS 消费者，记录用户通知。 |
-| `analytics-service` | NATS 消费者，维护 `read_db` 并提供管理概览。 |
+| `analytics-service` | CQRS 查询服务：事件投影 + 报表 API。 |
+| `cdc-sync-service` | Binlog CDC：同步 `order_db`/`payment_db` → `read_db`。 |
 | `etcd` | 服务发现。 |
 | `nats` | 事件总线。 |
 | `mysql` | 结构化存储（逻辑库隔离）。 |
@@ -64,8 +65,11 @@ Client
 ## 启动
 
 ```bash
-go run github.com/magefile/mage up
+go run github.com/magefile/mage up       # 启动（不重复编译镜像）
+go run github.com/magefile/mage rebuild  # 修改 Go 代码后重新构建
 ```
+
+若 Docker 磁盘已被旧构建占满：`go run github.com/magefile/mage prune`。
 
 API 网关：
 
@@ -109,6 +113,11 @@ curl -H "Authorization: Bearer <token>" -X POST http://localhost:18000/payments/
 
 ```bash
 curl -H "X-Admin-Key: minimall-admin-key" http://localhost:18000/admin/overview
+curl -H "X-Admin-Key: minimall-admin-key" "http://localhost:18000/admin/orders?status=PAID&sortBy=amount&pageSize=5"
+curl -H "X-Admin-Key: minimall-admin-key" "http://localhost:18000/admin/stats/daily?from=2026-05-01&to=2026-05-27"
+```
+
+CQRS（命令/查询分离、**Outbox 事件 + Binlog CDC** 双通道、报表 API）见 [docs/cqrs.md](docs/cqrs.md) 与 [docs/cqrs-cdc-requirements.md](docs/cqrs-cdc-requirements.md)。
 ```
 
 四层架构（Nginx / etcd 动态配置 / Redis+MinIO / JetStream）实现说明见 [docs/layers.md](docs/layers.md)。
@@ -167,7 +176,9 @@ protobuf 契约由独立 Go 模块 `protocol` 维护。运行时服务通过 `mi
 ```bash
 go run github.com/magefile/mage build
 go run github.com/magefile/mage up
+go run github.com/magefile/mage rebuild
 go run github.com/magefile/mage down
+go run github.com/magefile/mage prune
 ```
 
 修改 `protocol/proto` 下文件后，请执行：

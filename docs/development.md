@@ -14,10 +14,21 @@
 go run github.com/magefile/mage proto
 go run github.com/magefile/mage test
 go run github.com/magefile/mage build
-go run github.com/magefile/mage up
+go run github.com/magefile/mage up          # 启动，不重新编译镜像（可反复执行）
+go run github.com/magefile/mage rebuild     # 改代码后：编译共享镜像并重建容器
+go run github.com/magefile/mage prune       # 释放 Docker 构建缓存与悬空镜像
 ```
 
 本地构建产物输出到 `bin/`（已 gitignore）。
+
+### Docker 磁盘占用
+
+旧版 `mage up` 每次 `--build` 会并行构建 8 个镜像，重复 `go mod download` 与编译，两次即可占满数十 GB 构建缓存与悬空镜像。
+
+- 日常启动用 **`mage up`**；仅改 Go 代码后用 **`mage rebuild`**（单镜像一次编译，并 `image prune` 清理悬空层）。
+- 磁盘已满时先 **`mage prune`**，必要时：`docker system prune -a`（会删掉未使用的镜像，慎用）。
+
+清空数据库卷（MySQL tmpfs、MinIO 等）：`go run github.com/magefile/mage downvolumes`。
 
 ## 重新生成 Protobuf
 

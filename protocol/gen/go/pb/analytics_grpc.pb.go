@@ -19,7 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AnalyticsService_Overview_FullMethodName = "/minimall.v1.AnalyticsService/Overview"
+	AnalyticsService_Overview_FullMethodName     = "/minimall.v1.AnalyticsService/Overview"
+	AnalyticsService_ListOrders_FullMethodName   = "/minimall.v1.AnalyticsService/ListOrders"
+	AnalyticsService_DailyStats_FullMethodName   = "/minimall.v1.AnalyticsService/DailyStats"
+	AnalyticsService_ProductSales_FullMethodName = "/minimall.v1.AnalyticsService/ProductSales"
+	AnalyticsService_CDCStatus_FullMethodName    = "/minimall.v1.AnalyticsService/CDCStatus"
 )
 
 // AnalyticsServiceClient is the client API for AnalyticsService service.
@@ -27,6 +31,10 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AnalyticsServiceClient interface {
 	Overview(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*OverviewResponse, error)
+	ListOrders(ctx context.Context, in *OrderQuery, opts ...grpc.CallOption) (*ListOrdersResponse, error)
+	DailyStats(ctx context.Context, in *DailyStatsQuery, opts ...grpc.CallOption) (*DailyStatsResponse, error)
+	ProductSales(ctx context.Context, in *ProductSalesQuery, opts ...grpc.CallOption) (*ProductSalesResponse, error)
+	CDCStatus(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*CDCStatusResponse, error)
 }
 
 type analyticsServiceClient struct {
@@ -47,11 +55,55 @@ func (c *analyticsServiceClient) Overview(ctx context.Context, in *Empty, opts .
 	return out, nil
 }
 
+func (c *analyticsServiceClient) ListOrders(ctx context.Context, in *OrderQuery, opts ...grpc.CallOption) (*ListOrdersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOrdersResponse)
+	err := c.cc.Invoke(ctx, AnalyticsService_ListOrders_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticsServiceClient) DailyStats(ctx context.Context, in *DailyStatsQuery, opts ...grpc.CallOption) (*DailyStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DailyStatsResponse)
+	err := c.cc.Invoke(ctx, AnalyticsService_DailyStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticsServiceClient) ProductSales(ctx context.Context, in *ProductSalesQuery, opts ...grpc.CallOption) (*ProductSalesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProductSalesResponse)
+	err := c.cc.Invoke(ctx, AnalyticsService_ProductSales_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticsServiceClient) CDCStatus(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*CDCStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CDCStatusResponse)
+	err := c.cc.Invoke(ctx, AnalyticsService_CDCStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AnalyticsServiceServer is the server API for AnalyticsService service.
 // All implementations must embed UnimplementedAnalyticsServiceServer
 // for forward compatibility.
 type AnalyticsServiceServer interface {
 	Overview(context.Context, *Empty) (*OverviewResponse, error)
+	ListOrders(context.Context, *OrderQuery) (*ListOrdersResponse, error)
+	DailyStats(context.Context, *DailyStatsQuery) (*DailyStatsResponse, error)
+	ProductSales(context.Context, *ProductSalesQuery) (*ProductSalesResponse, error)
+	CDCStatus(context.Context, *Empty) (*CDCStatusResponse, error)
 	mustEmbedUnimplementedAnalyticsServiceServer()
 }
 
@@ -64,6 +116,18 @@ type UnimplementedAnalyticsServiceServer struct{}
 
 func (UnimplementedAnalyticsServiceServer) Overview(context.Context, *Empty) (*OverviewResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Overview not implemented")
+}
+func (UnimplementedAnalyticsServiceServer) ListOrders(context.Context, *OrderQuery) (*ListOrdersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOrders not implemented")
+}
+func (UnimplementedAnalyticsServiceServer) DailyStats(context.Context, *DailyStatsQuery) (*DailyStatsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DailyStats not implemented")
+}
+func (UnimplementedAnalyticsServiceServer) ProductSales(context.Context, *ProductSalesQuery) (*ProductSalesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ProductSales not implemented")
+}
+func (UnimplementedAnalyticsServiceServer) CDCStatus(context.Context, *Empty) (*CDCStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CDCStatus not implemented")
 }
 func (UnimplementedAnalyticsServiceServer) mustEmbedUnimplementedAnalyticsServiceServer() {}
 func (UnimplementedAnalyticsServiceServer) testEmbeddedByValue()                          {}
@@ -104,6 +168,78 @@ func _AnalyticsService_Overview_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AnalyticsService_ListOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OrderQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticsServiceServer).ListOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticsService_ListOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticsServiceServer).ListOrders(ctx, req.(*OrderQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticsService_DailyStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DailyStatsQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticsServiceServer).DailyStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticsService_DailyStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticsServiceServer).DailyStats(ctx, req.(*DailyStatsQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticsService_ProductSales_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProductSalesQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticsServiceServer).ProductSales(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticsService_ProductSales_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticsServiceServer).ProductSales(ctx, req.(*ProductSalesQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticsService_CDCStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticsServiceServer).CDCStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticsService_CDCStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticsServiceServer).CDCStatus(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AnalyticsService_ServiceDesc is the grpc.ServiceDesc for AnalyticsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +250,22 @@ var AnalyticsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Overview",
 			Handler:    _AnalyticsService_Overview_Handler,
+		},
+		{
+			MethodName: "ListOrders",
+			Handler:    _AnalyticsService_ListOrders_Handler,
+		},
+		{
+			MethodName: "DailyStats",
+			Handler:    _AnalyticsService_DailyStats_Handler,
+		},
+		{
+			MethodName: "ProductSales",
+			Handler:    _AnalyticsService_ProductSales_Handler,
+		},
+		{
+			MethodName: "CDCStatus",
+			Handler:    _AnalyticsService_CDCStatus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

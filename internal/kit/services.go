@@ -9,4 +9,5 @@ const (
 	ServicePayment      = "payment-service"
 	ServiceNotification = "notification-service"
 	ServiceAnalytics    = "analytics-service"
+	ServiceRating       = "rating-service"
 )

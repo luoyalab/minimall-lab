@@ -81,6 +81,655 @@ func (x *OverviewResponse) GetRevenue() int64 {
 	return 0
 }
 
+type OrderReadModel struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Amount        int64                  `protobuf:"varint,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	PaymentId     string                 `protobuf:"bytes,5,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	CreatedAtUnix int64                  `protobuf:"varint,6,opt,name=created_at_unix,json=createdAtUnix,proto3" json:"created_at_unix,omitempty"`
+	PaidAtUnix    int64                  `protobuf:"varint,7,opt,name=paid_at_unix,json=paidAtUnix,proto3" json:"paid_at_unix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OrderReadModel) Reset() {
+	*x = OrderReadModel{}
+	mi := &file_analytics_analytics_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrderReadModel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrderReadModel) ProtoMessage() {}
+
+func (x *OrderReadModel) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrderReadModel.ProtoReflect.Descriptor instead.
+func (*OrderReadModel) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *OrderReadModel) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+func (x *OrderReadModel) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *OrderReadModel) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *OrderReadModel) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *OrderReadModel) GetPaymentId() string {
+	if x != nil {
+		return x.PaymentId
+	}
+	return ""
+}
+
+func (x *OrderReadModel) GetCreatedAtUnix() int64 {
+	if x != nil {
+		return x.CreatedAtUnix
+	}
+	return 0
+}
+
+func (x *OrderReadModel) GetPaidAtUnix() int64 {
+	if x != nil {
+		return x.PaidAtUnix
+	}
+	return 0
+}
+
+// Multi-dimensional filter, sort, and pagination for admin/reporting.
+type OrderQuery struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserId          string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Status          string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	CreatedFromUnix int64                  `protobuf:"varint,3,opt,name=created_from_unix,json=createdFromUnix,proto3" json:"created_from_unix,omitempty"`
+	CreatedToUnix   int64                  `protobuf:"varint,4,opt,name=created_to_unix,json=createdToUnix,proto3" json:"created_to_unix,omitempty"`
+	SortBy          string                 `protobuf:"bytes,5,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`          // created_at | amount | status
+	SortOrder       string                 `protobuf:"bytes,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"` // asc | desc
+	Page            int32                  `protobuf:"varint,7,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize        int32                  `protobuf:"varint,8,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *OrderQuery) Reset() {
+	*x = OrderQuery{}
+	mi := &file_analytics_analytics_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OrderQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OrderQuery) ProtoMessage() {}
+
+func (x *OrderQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OrderQuery.ProtoReflect.Descriptor instead.
+func (*OrderQuery) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *OrderQuery) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *OrderQuery) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *OrderQuery) GetCreatedFromUnix() int64 {
+	if x != nil {
+		return x.CreatedFromUnix
+	}
+	return 0
+}
+
+func (x *OrderQuery) GetCreatedToUnix() int64 {
+	if x != nil {
+		return x.CreatedToUnix
+	}
+	return 0
+}
+
+func (x *OrderQuery) GetSortBy() string {
+	if x != nil {
+		return x.SortBy
+	}
+	return ""
+}
+
+func (x *OrderQuery) GetSortOrder() string {
+	if x != nil {
+		return x.SortOrder
+	}
+	return ""
+}
+
+func (x *OrderQuery) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *OrderQuery) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListOrdersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Orders        []*OrderReadModel      `protobuf:"bytes,1,rep,name=orders,proto3" json:"orders,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOrdersResponse) Reset() {
+	*x = ListOrdersResponse{}
+	mi := &file_analytics_analytics_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOrdersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOrdersResponse) ProtoMessage() {}
+
+func (x *ListOrdersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOrdersResponse.ProtoReflect.Descriptor instead.
+func (*ListOrdersResponse) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListOrdersResponse) GetOrders() []*OrderReadModel {
+	if x != nil {
+		return x.Orders
+	}
+	return nil
+}
+
+func (x *ListOrdersResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ListOrdersResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListOrdersResponse) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type DailyStat struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StatDate      string                 `protobuf:"bytes,1,opt,name=stat_date,json=statDate,proto3" json:"stat_date,omitempty"` // YYYY-MM-DD
+	OrderCount    int64                  `protobuf:"varint,2,opt,name=order_count,json=orderCount,proto3" json:"order_count,omitempty"`
+	PaidCount     int64                  `protobuf:"varint,3,opt,name=paid_count,json=paidCount,proto3" json:"paid_count,omitempty"`
+	Revenue       int64                  `protobuf:"varint,4,opt,name=revenue,proto3" json:"revenue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DailyStat) Reset() {
+	*x = DailyStat{}
+	mi := &file_analytics_analytics_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DailyStat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DailyStat) ProtoMessage() {}
+
+func (x *DailyStat) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DailyStat.ProtoReflect.Descriptor instead.
+func (*DailyStat) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *DailyStat) GetStatDate() string {
+	if x != nil {
+		return x.StatDate
+	}
+	return ""
+}
+
+func (x *DailyStat) GetOrderCount() int64 {
+	if x != nil {
+		return x.OrderCount
+	}
+	return 0
+}
+
+func (x *DailyStat) GetPaidCount() int64 {
+	if x != nil {
+		return x.PaidCount
+	}
+	return 0
+}
+
+func (x *DailyStat) GetRevenue() int64 {
+	if x != nil {
+		return x.Revenue
+	}
+	return 0
+}
+
+type DailyStatsQuery struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FromDate      string                 `protobuf:"bytes,1,opt,name=from_date,json=fromDate,proto3" json:"from_date,omitempty"` // YYYY-MM-DD
+	ToDate        string                 `protobuf:"bytes,2,opt,name=to_date,json=toDate,proto3" json:"to_date,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DailyStatsQuery) Reset() {
+	*x = DailyStatsQuery{}
+	mi := &file_analytics_analytics_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DailyStatsQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DailyStatsQuery) ProtoMessage() {}
+
+func (x *DailyStatsQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DailyStatsQuery.ProtoReflect.Descriptor instead.
+func (*DailyStatsQuery) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DailyStatsQuery) GetFromDate() string {
+	if x != nil {
+		return x.FromDate
+	}
+	return ""
+}
+
+func (x *DailyStatsQuery) GetToDate() string {
+	if x != nil {
+		return x.ToDate
+	}
+	return ""
+}
+
+type DailyStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*DailyStat           `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DailyStatsResponse) Reset() {
+	*x = DailyStatsResponse{}
+	mi := &file_analytics_analytics_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DailyStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DailyStatsResponse) ProtoMessage() {}
+
+func (x *DailyStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DailyStatsResponse.ProtoReflect.Descriptor instead.
+func (*DailyStatsResponse) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DailyStatsResponse) GetItems() []*DailyStat {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type ProductSalesStat struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	Quantity      int64                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Revenue       int64                  `protobuf:"varint,3,opt,name=revenue,proto3" json:"revenue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProductSalesStat) Reset() {
+	*x = ProductSalesStat{}
+	mi := &file_analytics_analytics_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProductSalesStat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProductSalesStat) ProtoMessage() {}
+
+func (x *ProductSalesStat) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProductSalesStat.ProtoReflect.Descriptor instead.
+func (*ProductSalesStat) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ProductSalesStat) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *ProductSalesStat) GetQuantity() int64 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *ProductSalesStat) GetRevenue() int64 {
+	if x != nil {
+		return x.Revenue
+	}
+	return 0
+}
+
+type ProductSalesQuery struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProductSalesQuery) Reset() {
+	*x = ProductSalesQuery{}
+	mi := &file_analytics_analytics_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProductSalesQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProductSalesQuery) ProtoMessage() {}
+
+func (x *ProductSalesQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProductSalesQuery.ProtoReflect.Descriptor instead.
+func (*ProductSalesQuery) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ProductSalesQuery) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ProductSalesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*ProductSalesStat    `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProductSalesResponse) Reset() {
+	*x = ProductSalesResponse{}
+	mi := &file_analytics_analytics_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProductSalesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProductSalesResponse) ProtoMessage() {}
+
+func (x *ProductSalesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProductSalesResponse.ProtoReflect.Descriptor instead.
+func (*ProductSalesResponse) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ProductSalesResponse) GetItems() []*ProductSalesStat {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type CDCStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StreamName    string                 `protobuf:"bytes,1,opt,name=stream_name,json=streamName,proto3" json:"stream_name,omitempty"`
+	BinlogFile    string                 `protobuf:"bytes,2,opt,name=binlog_file,json=binlogFile,proto3" json:"binlog_file,omitempty"`
+	BinlogPos     uint64                 `protobuf:"varint,3,opt,name=binlog_pos,json=binlogPos,proto3" json:"binlog_pos,omitempty"`
+	UpdatedAtUnix int64                  `protobuf:"varint,4,opt,name=updated_at_unix,json=updatedAtUnix,proto3" json:"updated_at_unix,omitempty"`
+	Active        bool                   `protobuf:"varint,5,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CDCStatusResponse) Reset() {
+	*x = CDCStatusResponse{}
+	mi := &file_analytics_analytics_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CDCStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CDCStatusResponse) ProtoMessage() {}
+
+func (x *CDCStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_analytics_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CDCStatusResponse.ProtoReflect.Descriptor instead.
+func (*CDCStatusResponse) Descriptor() ([]byte, []int) {
+	return file_analytics_analytics_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CDCStatusResponse) GetStreamName() string {
+	if x != nil {
+		return x.StreamName
+	}
+	return ""
+}
+
+func (x *CDCStatusResponse) GetBinlogFile() string {
+	if x != nil {
+		return x.BinlogFile
+	}
+	return ""
+}
+
+func (x *CDCStatusResponse) GetBinlogPos() uint64 {
+	if x != nil {
+		return x.BinlogPos
+	}
+	return 0
+}
+
+func (x *CDCStatusResponse) GetUpdatedAtUnix() int64 {
+	if x != nil {
+		return x.UpdatedAtUnix
+	}
+	return 0
+}
+
+func (x *CDCStatusResponse) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
 var File_analytics_analytics_proto protoreflect.FileDescriptor
 
 const file_analytics_analytics_proto_rawDesc = "" +
@@ -90,9 +739,71 @@ const file_analytics_analytics_proto_rawDesc = "" +
 	"\ftotal_orders\x18\x01 \x01(\x03R\vtotalOrders\x12\x1f\n" +
 	"\vpaid_orders\x18\x02 \x01(\x03R\n" +
 	"paidOrders\x12\x18\n" +
-	"\arevenue\x18\x03 \x01(\x03R\arevenue2Q\n" +
+	"\arevenue\x18\x03 \x01(\x03R\arevenue\"\xdd\x01\n" +
+	"\x0eOrderReadModel\x12\x19\n" +
+	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06amount\x18\x03 \x01(\x03R\x06amount\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1d\n" +
+	"\n" +
+	"payment_id\x18\x05 \x01(\tR\tpaymentId\x12&\n" +
+	"\x0fcreated_at_unix\x18\x06 \x01(\x03R\rcreatedAtUnix\x12 \n" +
+	"\fpaid_at_unix\x18\a \x01(\x03R\n" +
+	"paidAtUnix\"\xfa\x01\n" +
+	"\n" +
+	"OrderQuery\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12*\n" +
+	"\x11created_from_unix\x18\x03 \x01(\x03R\x0fcreatedFromUnix\x12&\n" +
+	"\x0fcreated_to_unix\x18\x04 \x01(\x03R\rcreatedToUnix\x12\x17\n" +
+	"\asort_by\x18\x05 \x01(\tR\x06sortBy\x12\x1d\n" +
+	"\n" +
+	"sort_order\x18\x06 \x01(\tR\tsortOrder\x12\x12\n" +
+	"\x04page\x18\a \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\b \x01(\x05R\bpageSize\"\x90\x01\n" +
+	"\x12ListOrdersResponse\x123\n" +
+	"\x06orders\x18\x01 \x03(\v2\x1b.minimall.v1.OrderReadModelR\x06orders\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\x82\x01\n" +
+	"\tDailyStat\x12\x1b\n" +
+	"\tstat_date\x18\x01 \x01(\tR\bstatDate\x12\x1f\n" +
+	"\vorder_count\x18\x02 \x01(\x03R\n" +
+	"orderCount\x12\x1d\n" +
+	"\n" +
+	"paid_count\x18\x03 \x01(\x03R\tpaidCount\x12\x18\n" +
+	"\arevenue\x18\x04 \x01(\x03R\arevenue\"G\n" +
+	"\x0fDailyStatsQuery\x12\x1b\n" +
+	"\tfrom_date\x18\x01 \x01(\tR\bfromDate\x12\x17\n" +
+	"\ato_date\x18\x02 \x01(\tR\x06toDate\"B\n" +
+	"\x12DailyStatsResponse\x12,\n" +
+	"\x05items\x18\x01 \x03(\v2\x16.minimall.v1.DailyStatR\x05items\"g\n" +
+	"\x10ProductSalesStat\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
+	"\bquantity\x18\x02 \x01(\x03R\bquantity\x12\x18\n" +
+	"\arevenue\x18\x03 \x01(\x03R\arevenue\")\n" +
+	"\x11ProductSalesQuery\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\"K\n" +
+	"\x14ProductSalesResponse\x123\n" +
+	"\x05items\x18\x01 \x03(\v2\x1d.minimall.v1.ProductSalesStatR\x05items\"\xb4\x01\n" +
+	"\x11CDCStatusResponse\x12\x1f\n" +
+	"\vstream_name\x18\x01 \x01(\tR\n" +
+	"streamName\x12\x1f\n" +
+	"\vbinlog_file\x18\x02 \x01(\tR\n" +
+	"binlogFile\x12\x1d\n" +
+	"\n" +
+	"binlog_pos\x18\x03 \x01(\x04R\tbinlogPos\x12&\n" +
+	"\x0fupdated_at_unix\x18\x04 \x01(\x03R\rupdatedAtUnix\x12\x16\n" +
+	"\x06active\x18\x05 \x01(\bR\x06active2\xfa\x02\n" +
 	"\x10AnalyticsService\x12=\n" +
-	"\bOverview\x12\x12.minimall.v1.Empty\x1a\x1d.minimall.v1.OverviewResponseB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
+	"\bOverview\x12\x12.minimall.v1.Empty\x1a\x1d.minimall.v1.OverviewResponse\x12F\n" +
+	"\n" +
+	"ListOrders\x12\x17.minimall.v1.OrderQuery\x1a\x1f.minimall.v1.ListOrdersResponse\x12K\n" +
+	"\n" +
+	"DailyStats\x12\x1c.minimall.v1.DailyStatsQuery\x1a\x1f.minimall.v1.DailyStatsResponse\x12Q\n" +
+	"\fProductSales\x12\x1e.minimall.v1.ProductSalesQuery\x1a!.minimall.v1.ProductSalesResponse\x12?\n" +
+	"\tCDCStatus\x12\x12.minimall.v1.Empty\x1a\x1e.minimall.v1.CDCStatusResponseB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
 
 var (
 	file_analytics_analytics_proto_rawDescOnce sync.Once
@@ -106,19 +817,40 @@ func file_analytics_analytics_proto_rawDescGZIP() []byte {
 	return file_analytics_analytics_proto_rawDescData
 }
 
-var file_analytics_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_analytics_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_analytics_analytics_proto_goTypes = []any{
-	(*OverviewResponse)(nil), // 0: minimall.v1.OverviewResponse
-	(*Empty)(nil),            // 1: minimall.v1.Empty
+	(*OverviewResponse)(nil),     // 0: minimall.v1.OverviewResponse
+	(*OrderReadModel)(nil),       // 1: minimall.v1.OrderReadModel
+	(*OrderQuery)(nil),           // 2: minimall.v1.OrderQuery
+	(*ListOrdersResponse)(nil),   // 3: minimall.v1.ListOrdersResponse
+	(*DailyStat)(nil),            // 4: minimall.v1.DailyStat
+	(*DailyStatsQuery)(nil),      // 5: minimall.v1.DailyStatsQuery
+	(*DailyStatsResponse)(nil),   // 6: minimall.v1.DailyStatsResponse
+	(*ProductSalesStat)(nil),     // 7: minimall.v1.ProductSalesStat
+	(*ProductSalesQuery)(nil),    // 8: minimall.v1.ProductSalesQuery
+	(*ProductSalesResponse)(nil), // 9: minimall.v1.ProductSalesResponse
+	(*CDCStatusResponse)(nil),    // 10: minimall.v1.CDCStatusResponse
+	(*Empty)(nil),                // 11: minimall.v1.Empty
 }
 var file_analytics_analytics_proto_depIdxs = []int32{
-	1, // 0: minimall.v1.AnalyticsService.Overview:input_type -> minimall.v1.Empty
-	0, // 1: minimall.v1.AnalyticsService.Overview:output_type -> minimall.v1.OverviewResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1,  // 0: minimall.v1.ListOrdersResponse.orders:type_name -> minimall.v1.OrderReadModel
+	4,  // 1: minimall.v1.DailyStatsResponse.items:type_name -> minimall.v1.DailyStat
+	7,  // 2: minimall.v1.ProductSalesResponse.items:type_name -> minimall.v1.ProductSalesStat
+	11, // 3: minimall.v1.AnalyticsService.Overview:input_type -> minimall.v1.Empty
+	2,  // 4: minimall.v1.AnalyticsService.ListOrders:input_type -> minimall.v1.OrderQuery
+	5,  // 5: minimall.v1.AnalyticsService.DailyStats:input_type -> minimall.v1.DailyStatsQuery
+	8,  // 6: minimall.v1.AnalyticsService.ProductSales:input_type -> minimall.v1.ProductSalesQuery
+	11, // 7: minimall.v1.AnalyticsService.CDCStatus:input_type -> minimall.v1.Empty
+	0,  // 8: minimall.v1.AnalyticsService.Overview:output_type -> minimall.v1.OverviewResponse
+	3,  // 9: minimall.v1.AnalyticsService.ListOrders:output_type -> minimall.v1.ListOrdersResponse
+	6,  // 10: minimall.v1.AnalyticsService.DailyStats:output_type -> minimall.v1.DailyStatsResponse
+	9,  // 11: minimall.v1.AnalyticsService.ProductSales:output_type -> minimall.v1.ProductSalesResponse
+	10, // 12: minimall.v1.AnalyticsService.CDCStatus:output_type -> minimall.v1.CDCStatusResponse
+	8,  // [8:13] is the sub-list for method output_type
+	3,  // [3:8] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_analytics_analytics_proto_init() }
@@ -133,7 +865,7 @@ func file_analytics_analytics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analytics_analytics_proto_rawDesc), len(file_analytics_analytics_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

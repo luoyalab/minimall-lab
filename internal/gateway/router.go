@@ -2,7 +2,9 @@ package gateway
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -119,6 +121,16 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		resp, err := opts.Clients.Product.GetProduct(c.Request.Context(), &pb.GetProductRequest{ProductId: c.Param("productID")})
 		respondPB(c, resp, err)
 	})
+	r.GET("/products/:productID/ratings", func(c *gin.Context) {
+		page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+		pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+		resp, err := opts.Clients.Rating.ListProductRatings(c.Request.Context(), &pb.ListProductRatingsQuery{
+			ProductId: c.Param("productID"),
+			Page:      int32(page),
+			PageSize:  int32(pageSize),
+		})
+		respondPB(c, resp, err)
+	})
 	protected.POST("/products/:productID/image/upload-url", func(c *gin.Context) {
 		resp, err := opts.Clients.Product.GetImageUploadURL(c.Request.Context(), &pb.GetProductRequest{ProductId: c.Param("productID")})
 		respondPB(c, resp, err)
@@ -187,6 +199,53 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		respondPB(c, resp, err)
 	})
 
+	protected.POST("/orders/:orderID/ratings", func(c *gin.Context) {
+		userID := middleware.UserIDFromContext(c)
+		var body struct {
+			ProductID string `json:"productID"`
+			Stars     int32  `json:"stars"`
+			Content   string `json:"content"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.Rating.CreateRating(c.Request.Context(), &pb.CreateRatingRequest{
+			OrderId:   c.Param("orderID"),
+			ProductId: body.ProductID,
+			UserId:    userID,
+			Stars:     body.Stars,
+			Content:   body.Content,
+		})
+		respondPB(c, resp, err)
+	})
+
+	protected.POST("/ratings/:ratingID/replies", func(c *gin.Context) {
+		userID := middleware.UserIDFromContext(c)
+		var body struct {
+			ParentReplyID string `json:"parentReplyID"`
+			Content       string `json:"content"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.Rating.CreateRatingReply(c.Request.Context(), &pb.CreateRatingReplyRequest{
+			RatingId:      c.Param("ratingID"),
+			ParentReplyId: body.ParentReplyID,
+			UserId:        userID,
+			Content:       body.Content,
+		})
+		respondPB(c, resp, err)
+	})
+
+	r.GET("/ratings/:ratingID/replies", func(c *gin.Context) {
+		resp, err := opts.Clients.Rating.ListRatingReplies(c.Request.Context(), &pb.ListRatingRepliesQuery{
+			RatingId: c.Param("ratingID"),
+		})
+		respondPB(c, resp, err)
+	})
+
 	protected.POST("/payments/:orderID/pay", func(c *gin.Context) {
 		resp, err := opts.Clients.Payment.PayOrder(c.Request.Context(), &pb.PayOrderRequest{OrderId: c.Param("orderID")})
 		respondPB(c, resp, err)
@@ -199,6 +258,63 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 	admin := r.Group("/admin", middleware.RequireAdminKey(opts.Settings))
 	admin.GET("/overview", func(c *gin.Context) {
 		resp, err := opts.Clients.Analytics.Overview(c.Request.Context(), &pb.Empty{})
+		respondPB(c, resp, err)
+	})
+	admin.GET("/orders", func(c *gin.Context) {
+		q := &pb.OrderQuery{
+			UserId:    c.Query("userID"),
+			Status:    c.Query("status"),
+			SortBy:    c.DefaultQuery("sortBy", "created_at"),
+			SortOrder: c.DefaultQuery("sortOrder", "desc"),
+		}
+		if v := c.Query("createdFrom"); v != "" {
+			if ts, err := parseUnixQuery(v); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+				return
+			} else {
+				q.CreatedFromUnix = ts
+			}
+		}
+		if v := c.Query("createdTo"); v != "" {
+			if ts, err := parseUnixQuery(v); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+				return
+			} else {
+				q.CreatedToUnix = ts
+			}
+		}
+		if p := c.Query("page"); p != "" {
+			if n, err := strconv.Atoi(p); err == nil {
+				q.Page = int32(n)
+			}
+		}
+		if ps := c.Query("pageSize"); ps != "" {
+			if n, err := strconv.Atoi(ps); err == nil {
+				q.PageSize = int32(n)
+			}
+		}
+		resp, err := opts.Clients.Analytics.ListOrders(c.Request.Context(), q)
+		respondPB(c, resp, err)
+	})
+	admin.GET("/stats/daily", func(c *gin.Context) {
+		resp, err := opts.Clients.Analytics.DailyStats(c.Request.Context(), &pb.DailyStatsQuery{
+			FromDate: c.Query("from"),
+			ToDate:   c.Query("to"),
+		})
+		respondPB(c, resp, err)
+	})
+	admin.GET("/products/sales", func(c *gin.Context) {
+		var limit int32
+		if v := c.Query("limit"); v != "" {
+			if n, err := strconv.Atoi(v); err == nil {
+				limit = int32(n)
+			}
+		}
+		resp, err := opts.Clients.Analytics.ProductSales(c.Request.Context(), &pb.ProductSalesQuery{Limit: limit})
+		respondPB(c, resp, err)
+	})
+	admin.GET("/cdc/status", func(c *gin.Context) {
+		resp, err := opts.Clients.Analytics.CDCStatus(c.Request.Context(), &pb.Empty{})
 		respondPB(c, resp, err)
 	})
 
@@ -219,6 +335,12 @@ func respondPB(c *gin.Context, out any, err error) {
 
 func errorCodeToHTTP(c int) int {
 	switch {
+	case c == errors.ErrBadRequest:
+		return http.StatusBadRequest
+	case c == errors.ErrNotFound:
+		return http.StatusNotFound
+	case c == errors.ErrConflict:
+		return http.StatusConflict
 	case c >= 10001 && c <= 19999:
 		return http.StatusNotFound
 	case c >= 20001 && c <= 29999:
@@ -228,4 +350,12 @@ func errorCodeToHTTP(c int) int {
 	default:
 		return http.StatusInternalServerError
 	}
+}
+
+func parseUnixQuery(v string) (int64, error) {
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("invalid unix timestamp: %s", v)
+	}
+	return n, nil
 }

@@ -1,15 +1,23 @@
+# syntax=docker/dockerfile:1
+
+# One compile for all Go services — avoids 8× duplicate golang layers and build cache on `compose up --build`.
 FROM golang:1.25-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum* ./
 COPY protocol/go.mod protocol/go.sum* ./protocol/
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 COPY . .
-ARG TARGET
-RUN CGO_ENABLED=0 GOOS=linux go build -o /out/app ./cmd/${TARGET}
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    set -e; \
+    for svc in user-service product-service order-service payment-service \
+        notification-service analytics-service cdc-sync-service rating-service api-gateway; do \
+      CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/"$svc" ./cmd/"$svc"; \
+    done
 
 FROM alpine:3.20
 WORKDIR /app
-COPY --from=build /out/app /app/app
+COPY --from=build /out/ /app/bin/
 COPY configs /app/configs
-EXPOSE 8080
-ENTRYPOINT ["/app/app"]
+EXPOSE 8080 9090

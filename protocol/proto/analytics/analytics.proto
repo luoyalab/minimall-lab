@@ -6,12 +6,85 @@ import "common/common.proto";
 
 option go_package = "minimall-protocol/gen/go/pb;pb";
 
+// --- Query-side read models (CQRS) ---
+
 message OverviewResponse {
   int64 total_orders = 1;
   int64 paid_orders = 2;
   int64 revenue = 3;
 }
 
+message OrderReadModel {
+  string order_id = 1;
+  string user_id = 2;
+  int64 amount = 3;
+  string status = 4;
+  string payment_id = 5;
+  int64 created_at_unix = 6;
+  int64 paid_at_unix = 7;
+}
+
+// Multi-dimensional filter, sort, and pagination for admin/reporting.
+message OrderQuery {
+  string user_id = 1;
+  string status = 2;
+  int64 created_from_unix = 3;
+  int64 created_to_unix = 4;
+  string sort_by = 5;     // created_at | amount | status
+  string sort_order = 6;  // asc | desc
+  int32 page = 7;
+  int32 page_size = 8;
+}
+
+message ListOrdersResponse {
+  repeated OrderReadModel orders = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message DailyStat {
+  string stat_date = 1; // YYYY-MM-DD
+  int64 order_count = 2;
+  int64 paid_count = 3;
+  int64 revenue = 4;
+}
+
+message DailyStatsQuery {
+  string from_date = 1; // YYYY-MM-DD
+  string to_date = 2;
+}
+
+message DailyStatsResponse {
+  repeated DailyStat items = 1;
+}
+
+message ProductSalesStat {
+  string product_id = 1;
+  int64 quantity = 2;
+  int64 revenue = 3;
+}
+
+message ProductSalesQuery {
+  int32 limit = 1;
+}
+
+message ProductSalesResponse {
+  repeated ProductSalesStat items = 1;
+}
+
+message CDCStatusResponse {
+  string stream_name = 1;
+  string binlog_file = 2;
+  uint64 binlog_pos = 3;
+  int64 updated_at_unix = 4;
+  bool active = 5;
+}
+
 service AnalyticsService {
   rpc Overview(Empty) returns (OverviewResponse);
+  rpc ListOrders(OrderQuery) returns (ListOrdersResponse);
+  rpc DailyStats(DailyStatsQuery) returns (DailyStatsResponse);
+  rpc ProductSales(ProductSalesQuery) returns (ProductSalesResponse);
+  rpc CDCStatus(Empty) returns (CDCStatusResponse);
 }

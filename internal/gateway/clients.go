@@ -14,6 +14,7 @@ type Clients struct {
 	Order     pb.OrderServiceClient
 	Payment   pb.PaymentServiceClient
 	Analytics pb.AnalyticsServiceClient
+	Rating    pb.RatingServiceClient
 }
 
 func NewClients(ctx context.Context, pool *kit.RPCPool) (*Clients, error) {
@@ -37,11 +38,16 @@ func NewClients(ctx context.Context, pool *kit.RPCPool) (*Clients, error) {
 	if err != nil {
 		return nil, err
 	}
+	ratingConn, err := pool.Conn(ctx, kit.ServiceRating)
+	if err != nil {
+		return nil, err
+	}
 	return &Clients{
 		User:      pb.NewUserServiceClient(userConn),
 		Product:   pb.NewProductServiceClient(productConn),
 		Order:     pb.NewOrderServiceClient(orderConn),
 		Payment:   pb.NewPaymentServiceClient(payConn),
 		Analytics: pb.NewAnalyticsServiceClient(analyticsConn),
+		Rating:    pb.NewRatingServiceClient(ratingConn),
 	}, nil
 }

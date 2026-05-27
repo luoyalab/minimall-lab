@@ -9,18 +9,19 @@ import (
 )
 
 type Config struct {
-	Service   ServiceConfig   `mapstructure:"service"`
-	HTTP      HTTPConfig      `mapstructure:"http"`
-	GRPC      GRPCConfig      `mapstructure:"grpc"`
-	Etcd      EtcdConfig      `mapstructure:"etcd"`
-	MySQL     MySQLConfig     `mapstructure:"mysql"`
-	Redis     RedisConfig     `mapstructure:"redis"`
-	MinIO     MinIOConfig     `mapstructure:"minio"`
-	NATS      NATSConfig      `mapstructure:"nats"`
-	Outbox    OutboxConfig    `mapstructure:"outbox"`
-	ReadModel ReadModelConfig `mapstructure:"readModel"`
-	Gateway        GatewayConfig        `mapstructure:"gateway"`
-	Observability  ObservabilityConfig  `mapstructure:"observability"`
+	Service       ServiceConfig       `mapstructure:"service"`
+	HTTP          HTTPConfig          `mapstructure:"http"`
+	GRPC          GRPCConfig          `mapstructure:"grpc"`
+	Etcd          EtcdConfig          `mapstructure:"etcd"`
+	MySQL         MySQLConfig         `mapstructure:"mysql"`
+	Redis         RedisConfig         `mapstructure:"redis"`
+	MinIO         MinIOConfig         `mapstructure:"minio"`
+	NATS          NATSConfig          `mapstructure:"nats"`
+	Outbox        OutboxConfig        `mapstructure:"outbox"`
+	ReadModel     ReadModelConfig     `mapstructure:"readModel"`
+	CDC           CDCConfig           `mapstructure:"cdc"`
+	Gateway       GatewayConfig       `mapstructure:"gateway"`
+	Observability ObservabilityConfig `mapstructure:"observability"`
 }
 
 type ObservabilityConfig struct {
@@ -49,11 +50,11 @@ type EtcdConfig struct {
 }
 
 type MySQLConfig struct {
-	UserDSN      string `mapstructure:"userDSN"`
+	UserDSN    string `mapstructure:"userDSN"`
 	ProductDSN string `mapstructure:"productDSN"`
 	OrderDSN   string `mapstructure:"orderDSN"`
-	PaymentDSN   string `mapstructure:"paymentDSN"`
-	ReadDSN      string `mapstructure:"readDSN"`
+	PaymentDSN string `mapstructure:"paymentDSN"`
+	ReadDSN    string `mapstructure:"readDSN"`
 }
 
 type RedisConfig struct {
@@ -72,7 +73,7 @@ type MinIOConfig struct {
 
 type NATSConfig struct {
 	URL       string `mapstructure:"url"`
-	Mode      string `mapstructure:"mode"` // core | jetstream; chosen per service
+	Mode      string `mapstructure:"mode"`      // core | jetstream; chosen per service
 	JetStream bool   `mapstructure:"jetstream"` // deprecated: use mode: jetstream
 }
 
@@ -90,6 +91,18 @@ type OutboxConfig struct {
 
 type ReadModelConfig struct {
 	Enabled bool `mapstructure:"enabled"`
+}
+
+// CDCConfig is used by cdc-sync-service for MySQL binlog replication.
+type CDCConfig struct {
+	Addr       string   `mapstructure:"addr"`
+	User       string   `mapstructure:"user"`
+	Password   string   `mapstructure:"password"`
+	ServerID   uint32   `mapstructure:"serverID"`
+	StreamName string   `mapstructure:"streamName"`
+	Tables     []string `mapstructure:"tables"`
+	// SourceDSN is root/application DSN for bootstrap SELECT (cross-schema).
+	SourceDSN string `mapstructure:"sourceDSN"`
 }
 
 func LoadConfig(defaultPath string) (Config, error) {

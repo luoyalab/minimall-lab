@@ -22,7 +22,7 @@ Client
 | product-service | 商品目录与库存（行级锁扣减） | `product_db` |
 | order-service | 订单编排与 Outbox | `order_db` |
 | payment-service | 支付生命周期与 Outbox | `payment_db` |
-| analytics-service | 读模型与管理统计 | `read_db` |
+| analytics-service | CQRS 查询侧：事件投影 + 报表/筛选/排序 | `read_db` |
 | notification-service | 异步通知副作用 | 无 |
 
 各服务启动时仅执行自己的 `migrations/<db>`。`goose_db_version` 表位于各服务自有库内，DDL 版本状态按服务边界隔离。
@@ -66,6 +66,8 @@ api-gateway
 ```
 
 事件 payload 使用 `events.proto` 定义的消息，经 `protojson` 序列化；消费者按 `event_type` 反序列化对应消息类型。
+
+CQRS 查询侧设计（读模型、聚合表、管理端 API）见 [cqrs.md](cqrs.md)。
 
 ## 为何选用 MySQL
 

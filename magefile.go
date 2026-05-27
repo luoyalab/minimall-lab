@@ -15,6 +15,8 @@ var services = []string{
 	"payment-service",
 	"notification-service",
 	"analytics-service",
+	"rating-service",
+	"cdc-sync-service",
 	"api-gateway",
 }
 
@@ -38,16 +40,41 @@ func Tidy() error {
 	return run("go", "mod", "tidy")
 }
 
+// Up starts the stack without rebuilding images (safe to run repeatedly).
 func Up() error {
-	return run("docker", "compose", "up", "--build", "--remove-orphans")
+	return compose("up", "--remove-orphans")
+}
+
+// Rebuild compiles the shared Go image and recreates containers; prunes dangling images afterward.
+func Rebuild() error {
+	if err := compose("build"); err != nil {
+		return err
+	}
+	if err := run("docker", "image", "prune", "-f"); err != nil {
+		return err
+	}
+	return compose("up", "--remove-orphans", "--force-recreate")
+}
+
+// Prune frees Docker build cache and unused images (run if disk is full after past rebuilds).
+func Prune() error {
+	if err := run("docker", "builder", "prune", "-f"); err != nil {
+		return err
+	}
+	return run("docker", "image", "prune", "-f")
 }
 
 func Down() error {
-	return run("docker", "compose", "down", "-v", "--remove-orphans")
+	return compose("down", "--remove-orphans")
+}
+
+// DownVolumes stops the stack and deletes compose volumes (MySQL tmpfs data, MinIO, etc.).
+func DownVolumes() error {
+	return compose("down", "-v", "--remove-orphans")
 }
 
 func Logs() error {
-	return run("docker", "compose", "logs", "-f")
+	return compose("logs", "-f")
 }
 
 func Proto() {
@@ -59,6 +86,7 @@ func Proto() {
 		"protocol/proto/payment/payment.proto",
 		"protocol/proto/order/order.proto",
 		"protocol/proto/analytics/analytics.proto",
+		"protocol/proto/rating/rating.proto",
 	}
 	args := []string{
 		"-I", "protocol/proto",
@@ -75,6 +103,18 @@ func Proto() {
 
 func Migrations() {
 	fmt.Println("Migrations are stored under migrations/<db>/001_init.sql and are mirrored by service bootstrap schema initialization.")
+}
+
+func compose(args ...string) error {
+	cmd := exec.Command("docker", append([]string{"compose"}, args...)...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.Stdin = os.Stdin
+	cmd.Env = append(os.Environ(),
+		"DOCKER_BUILDKIT=1",
+		"COMPOSE_DOCKER_CLI_BUILD=1",
+	)
+	return cmd.Run()
 }
 
 func run(name string, args ...string) error {

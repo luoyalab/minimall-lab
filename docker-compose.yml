@@ -4,6 +4,13 @@ x-observability-env: &observability-env
   MINIMALL_OBSERVABILITY_OTLPENDPOINT: jaeger:4317
   MINIMALL_OBSERVABILITY_TRACINGINSECURE: "true"
 
+# Single image for all Go binaries — one `docker compose build` instead of eight.
+x-go-services: &go-services
+  image: minimall-lab/go-services:dev
+  build:
+    context: .
+    dockerfile: Dockerfile
+
 services:
   mysql:
     # WSL2 上命名卷无法对 SSL 密钥 chmod；本地开发用 tmpfs 存数据（重启容器会丢库，需重新 init）
@@ -12,6 +19,10 @@ services:
       - --ssl=0
       - --require_secure_transport=OFF
       - --default-authentication-plugin=mysql_native_password
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog_format=ROW
+      - --binlog_row_image=FULL
     environment:
       MYSQL_ROOT_PASSWORD: minimall
     ports:
@@ -20,6 +31,7 @@ services:
       - /var/lib/mysql:rw,noexec,nosuid,size=1g
     volumes:
       - ./deployments/mysql-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./deployments/mysql/02-cdc-user.sql:/docker-entrypoint-initdb.d/02-cdc-user.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-uroot", "-pminimall"]
       interval: 5s
@@ -84,12 +96,14 @@ services:
       - nats-data:/data
 
   user-service:
-    build: { context: ., args: { TARGET: user-service } }
+    <<: *go-services
+    command: ["/app/bin/user-service"]
     environment: *observability-env
     depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_healthy } }
 
   product-service:
-    build: { context: ., args: { TARGET: product-service } }
+    <<: *go-services
+    command: ["/app/bin/product-service"]
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
@@ -98,12 +112,14 @@ services:
       minio: { condition: service_healthy }
 
   payment-service:
-    build: { context: ., args: { TARGET: payment-service } }
+    <<: *go-services
+    command: ["/app/bin/payment-service"]
     environment: *observability-env
     depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   order-service:
-    build: { context: ., args: { TARGET: order-service } }
+    <<: *go-services
+    command: ["/app/bin/order-service"]
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
@@ -114,17 +130,38 @@ services:
       payment-service: { condition: service_started }
 
   analytics-service:
-    build: { context: ., args: { TARGET: analytics-service } }
+    <<: *go-services
+    command: ["/app/bin/analytics-service"]
     environment: *observability-env
     depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
+  rating-service:
+    <<: *go-services
+    command: ["/app/bin/rating-service"]
+    environment: *observability-env
+    depends_on:
+      mysql: { condition: service_healthy }
+      analytics-service: { condition: service_started }
+      etcd: { condition: service_healthy }
+
+  cdc-sync-service:
+    <<: *go-services
+    command: ["/app/bin/cdc-sync-service"]
+    environment: *observability-env
+    depends_on:
+      mysql: { condition: service_healthy }
+      order-service: { condition: service_started }
+      payment-service: { condition: service_started }
+
   notification-service:
-    build: { context: ., args: { TARGET: notification-service } }
+    <<: *go-services
+    command: ["/app/bin/notification-service"]
     environment: *observability-env
     depends_on: { nats: { condition: service_started }, etcd: { condition: service_healthy } }
 
   api-gateway:
-    build: { context: ., args: { TARGET: api-gateway } }
+    <<: *go-services
+    command: ["/app/bin/api-gateway"]
     environment: *observability-env
     depends_on:
       etcd: { condition: service_healthy }
