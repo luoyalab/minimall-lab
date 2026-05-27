@@ -7,7 +7,7 @@ type EventPublisher interface {
 
 // EventSubscriber consumes integration messages from the message bus.
 type EventSubscriber interface {
-	Subscribe(subject, queue string, handler func(BusMessage)) error
+	Subscribe(subject, queue string, handler func(BusMessage) error) error
 }
 
 var (

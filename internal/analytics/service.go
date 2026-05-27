@@ -33,8 +33,8 @@ func NewService(repo Repository, subscriber kit.EventSubscriber, metrics *Metric
 }
 
 func (s *Service) Start() error {
-	return s.subscriber.Subscribe(events.SubjectOrderEvents, kit.ServiceAnalytics, func(msg kit.BusMessage) {
-		s.projector.Handle(context.Background(), msg)
+	return s.subscriber.Subscribe(events.SubjectOrderEvents, kit.ServiceAnalytics, func(msg kit.BusMessage) error {
+		return s.projector.Handle(context.Background(), msg)
 	})
 }
 

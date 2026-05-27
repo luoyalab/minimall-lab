@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"google.golang.org/protobuf/encoding/protojson"
@@ -28,17 +29,19 @@ func NewConsumer(subscriber kit.EventSubscriber, svc *Service, logger *slog.Logg
 }
 
 func (c *Consumer) Start() error {
-	return c.subscriber.Subscribe(events.SubjectOrderEvents, kit.ServiceOrder, func(msg kit.BusMessage) {
+	return c.subscriber.Subscribe(events.SubjectOrderEvents, kit.ServiceOrder, func(msg kit.BusMessage) error {
 		if msg.Type != events.TypePaymentSucceeded {
-			return
+			return nil
 		}
 		var e pb.PaymentSucceededEvent
 		if err := protojson.Unmarshal(msg.Payload, &e); err != nil {
 			c.logger.Warn("decode payment succeeded event", "error", err)
-			return
+			return nil
 		}
 		if err := c.svc.HandlePaymentSucceeded(context.Background(), e.OrderId); err != nil {
 			c.logger.Warn("handle payment succeeded", "orderID", e.OrderId, "error", err)
+			return fmt.Errorf("handle payment succeeded: %w", err)
 		}
+		return nil
 	})
 }

@@ -65,7 +65,7 @@ func (b *JetStreamBus) Publish(subject string, msg BusMessage) error {
 	return err
 }
 
-func (b *JetStreamBus) Subscribe(subject, queue string, handler func(BusMessage)) error {
+func (b *JetStreamBus) Subscribe(subject, queue string, handler func(BusMessage) error) error {
 	if b == nil || b.js == nil {
 		return fmt.Errorf("jetstream is not initialized")
 	}
@@ -76,7 +76,11 @@ func (b *JetStreamBus) Subscribe(subject, queue string, handler func(BusMessage)
 			_ = msg.Nak()
 			return
 		}
-		handler(event)
+		if err := handler(event); err != nil {
+			slog.Warn("event handler failed, nacking for retry", "subject", subject, "type", event.Type, "error", err)
+			_ = msg.Nak()
+			return
+		}
 		_ = msg.Ack()
 	},
 		nats.BindStream(b.stream),

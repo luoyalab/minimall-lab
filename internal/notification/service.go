@@ -21,14 +21,14 @@ func NewService(subscriber kit.EventSubscriber, metrics *Metrics, logger *slog.L
 }
 
 func (s *Service) Start() error {
-	return s.subscriber.Subscribe(events.SubjectOrderEvents, kit.ServiceNotification, func(msg kit.BusMessage) {
+	return s.subscriber.Subscribe(events.SubjectOrderEvents, kit.ServiceNotification, func(msg kit.BusMessage) error {
 		switch msg.Type {
 		case events.TypeOrderCreated:
 			var e pb.OrderCreatedEvent
 			if err := protojson.Unmarshal(msg.Payload, &e); err != nil {
 				s.logger.Warn("decode order created event", "error", err)
 				s.metrics.RecordEventConsumed(events.TypeOrderCreated, kit.MetricResultFailure)
-				return
+				return nil
 			}
 			s.logger.Info("notify order created", "orderID", e.OrderId, "userID", e.UserId)
 			s.metrics.RecordNotification(events.TypeOrderCreated)
@@ -38,7 +38,7 @@ func (s *Service) Start() error {
 			if err := protojson.Unmarshal(msg.Payload, &e); err != nil {
 				s.logger.Warn("decode payment succeeded event", "error", err)
 				s.metrics.RecordEventConsumed(events.TypePaymentSucceeded, kit.MetricResultFailure)
-				return
+				return nil
 			}
 			s.logger.Info("notify payment succeeded", "orderID", e.OrderId, "paymentID", e.PaymentId)
 			s.metrics.RecordNotification(events.TypePaymentSucceeded)
@@ -46,5 +46,6 @@ func (s *Service) Start() error {
 		default:
 			s.logger.Debug("ignored event", "type", msg.Type)
 		}
+		return nil
 	})
 }

@@ -153,15 +153,22 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 
 	payment, err := s.payments.CreatePayment(ctx, orderID, amount)
 	if err != nil {
+		s.rollback(ctx, deducted)
 		if req.ReservationID != "" {
 			_ = s.flashSale.CancelReservation(ctx, req.ReservationID)
-			s.rollback(ctx, deducted)
 		}
 		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, err
 	}
 
-	_ = s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending)
+	if err := s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending); err != nil {
+		s.rollback(ctx, deducted)
+		if req.ReservationID != "" {
+			_ = s.flashSale.CancelReservation(ctx, req.ReservationID)
+		}
+		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+		return nil, err
+	}
 	order.Status = StatusPaymentPending
 
 	s.metrics.RecordOrder(kit.MetricResultSuccess, amount)
@@ -227,13 +234,25 @@ func (s *Service) CompensatePaymentTimeout(ctx context.Context, timeout time.Dur
 			continue
 		}
 		_, items, err := s.repo.GetOrder(ctx, o.OrderID)
-		if err == nil {
-			for _, item := range items {
-				_ = s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
+		if err != nil {
+			s.logger.Warn("load order items for compensation failed", "orderID", o.OrderID, "error", err)
+			continue
+		}
+		compensationOK := true
+		for _, item := range items {
+			if err := s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity)); err != nil {
+				s.logger.Warn("rollback stock failed", "orderID", o.OrderID, "productID", item.ProductID, "error", err)
+				compensationOK = false
 			}
 		}
 		if o.ReservationID != "" && s.flashSale != nil {
-			_ = s.flashSale.CancelReservation(ctx, o.ReservationID)
+			if err := s.flashSale.CancelReservation(ctx, o.ReservationID); err != nil {
+				s.logger.Warn("cancel reservation in compensation failed", "orderID", o.OrderID, "reservationID", o.ReservationID, "error", err)
+				compensationOK = false
+			}
+		}
+		if !compensationOK {
+			continue
 		}
 		count++
 	}

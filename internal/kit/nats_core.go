@@ -28,7 +28,7 @@ func (b *CoreEventBus) Publish(subject string, msg BusMessage) error {
 	return b.conn.Publish(subject, data)
 }
 
-func (b *CoreEventBus) Subscribe(subject, queue string, handler func(BusMessage)) error {
+func (b *CoreEventBus) Subscribe(subject, queue string, handler func(BusMessage) error) error {
 	if b == nil || b.conn == nil {
 		return fmt.Errorf("nats core: connection is not initialized")
 	}
@@ -38,7 +38,9 @@ func (b *CoreEventBus) Subscribe(subject, queue string, handler func(BusMessage)
 			slog.Warn("drop invalid event", "subject", subject, "error", err)
 			return
 		}
-		handler(event)
+		if err := handler(event); err != nil {
+			slog.Warn("event handler failed (core nats, no retry)", "subject", subject, "type", event.Type, "error", err)
+		}
 	})
 	return err
 }

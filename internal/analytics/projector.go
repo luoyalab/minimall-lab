@@ -2,6 +2,7 @@ package analytics
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -23,19 +24,19 @@ func NewProjector(repo Repository, metrics *Metrics, logger *slog.Logger) *Proje
 	return &Projector{repo: repo, metrics: metrics, logger: logger}
 }
 
-func (p *Projector) Handle(ctx context.Context, msg kit.BusMessage) {
+func (p *Projector) Handle(ctx context.Context, msg kit.BusMessage) error {
 	switch msg.Type {
 	case events.TypeOrderCreated:
 		var e pb.OrderCreatedEvent
 		if err := protojson.Unmarshal(msg.Payload, &e); err != nil {
 			p.logger.Warn("decode order created event", "error", err)
 			p.metrics.RecordEventConsumed(events.TypeOrderCreated, kit.MetricResultFailure)
-			return
+			return nil
 		}
 		if err := p.repo.UpsertReadModel(ctx, e.OrderId, e.UserId, e.Status, e.Amount); err != nil {
 			p.logger.Warn("project order created", "error", err)
 			p.metrics.RecordEventConsumed(events.TypeOrderCreated, kit.MetricResultFailure)
-			return
+			return fmt.Errorf("project order created: %w", err)
 		}
 		if err := p.repo.IncrDailyOrderCreated(ctx, time.Now().UTC()); err != nil {
 			p.logger.Warn("daily stats order created", "error", err)
@@ -46,15 +47,16 @@ func (p *Projector) Handle(ctx context.Context, msg kit.BusMessage) {
 		if err := protojson.Unmarshal(msg.Payload, &e); err != nil {
 			p.logger.Warn("decode payment succeeded event", "error", err)
 			p.metrics.RecordEventConsumed(events.TypePaymentSucceeded, kit.MetricResultFailure)
-			return
+			return nil
 		}
 		if err := p.repo.MarkOrderPaid(ctx, e.OrderId, e.PaymentId, e.Amount); err != nil {
 			p.logger.Warn("project payment succeeded", "error", err)
 			p.metrics.RecordEventConsumed(events.TypePaymentSucceeded, kit.MetricResultFailure)
-			return
+			return fmt.Errorf("project payment succeeded: %w", err)
 		}
 		p.metrics.RecordEventConsumed(events.TypePaymentSucceeded, kit.MetricResultSuccess)
 	default:
 		p.logger.Debug("ignored event", "type", msg.Type)
 	}
+	return nil
 }
