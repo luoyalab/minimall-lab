@@ -21,19 +21,337 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type Category struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CategoryId    string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ParentId      string                 `protobuf:"bytes,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	SortOrder     int32                  `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Category) Reset() {
+	*x = Category{}
+	mi := &file_product_product_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Category) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Category) ProtoMessage() {}
+
+func (x *Category) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Category.ProtoReflect.Descriptor instead.
+func (*Category) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Category) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *Category) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Category) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+func (x *Category) GetSortOrder() int32 {
+	if x != nil {
+		return x.SortOrder
+	}
+	return 0
+}
+
+type Brand struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BrandId       string                 `protobuf:"bytes,1,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Brand) Reset() {
+	*x = Brand{}
+	mi := &file_product_product_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Brand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Brand) ProtoMessage() {}
+
+func (x *Brand) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Brand.ProtoReflect.Descriptor instead.
+func (*Brand) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Brand) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *Brand) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type Spu struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SpuId         string                 `protobuf:"bytes,1,opt,name=spu_id,json=spuId,proto3" json:"spu_id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	CategoryId    string                 `protobuf:"bytes,3,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	BrandId       string                 `protobuf:"bytes,4,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	ImageUrl      string                 `protobuf:"bytes,7,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	CreatedAtUnix int64                  `protobuf:"varint,8,opt,name=created_at_unix,json=createdAtUnix,proto3" json:"created_at_unix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Spu) Reset() {
+	*x = Spu{}
+	mi := &file_product_product_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Spu) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Spu) ProtoMessage() {}
+
+func (x *Spu) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Spu.ProtoReflect.Descriptor instead.
+func (*Spu) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Spu) GetSpuId() string {
+	if x != nil {
+		return x.SpuId
+	}
+	return ""
+}
+
+func (x *Spu) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Spu) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *Spu) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *Spu) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Spu) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Spu) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+func (x *Spu) GetCreatedAtUnix() int64 {
+	if x != nil {
+		return x.CreatedAtUnix
+	}
+	return 0
+}
+
+type Sku struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SkuId         string                 `protobuf:"bytes,1,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	SpuId         string                 `protobuf:"bytes,2,opt,name=spu_id,json=spuId,proto3" json:"spu_id,omitempty"`
+	Spec          string                 `protobuf:"bytes,3,opt,name=spec,proto3" json:"spec,omitempty"`
+	Price         int64                  `protobuf:"varint,4,opt,name=price,proto3" json:"price,omitempty"`
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	ImageUrl      string                 `protobuf:"bytes,6,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	Title         string                 `protobuf:"bytes,7,opt,name=title,proto3" json:"title,omitempty"` // SPU title for display
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Sku) Reset() {
+	*x = Sku{}
+	mi := &file_product_product_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Sku) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Sku) ProtoMessage() {}
+
+func (x *Sku) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Sku.ProtoReflect.Descriptor instead.
+func (*Sku) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Sku) GetSkuId() string {
+	if x != nil {
+		return x.SkuId
+	}
+	return ""
+}
+
+func (x *Sku) GetSpuId() string {
+	if x != nil {
+		return x.SpuId
+	}
+	return ""
+}
+
+func (x *Sku) GetSpec() string {
+	if x != nil {
+		return x.Spec
+	}
+	return ""
+}
+
+func (x *Sku) GetPrice() int64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+func (x *Sku) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Sku) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+func (x *Sku) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+// Legacy sellable unit view: product_id == sku_id.
 type Product struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Price         int64                  `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
 	ImageUrl      string                 `protobuf:"bytes,4,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	SpuId         string                 `protobuf:"bytes,5,opt,name=spu_id,json=spuId,proto3" json:"spu_id,omitempty"`
+	CategoryId    string                 `protobuf:"bytes,6,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	BrandId       string                 `protobuf:"bytes,7,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Status        string                 `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	Spec          string                 `protobuf:"bytes,9,opt,name=spec,proto3" json:"spec,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Product) Reset() {
 	*x = Product{}
-	mi := &file_product_product_proto_msgTypes[0]
+	mi := &file_product_product_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +363,7 @@ func (x *Product) String() string {
 func (*Product) ProtoMessage() {}
 
 func (x *Product) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[0]
+	mi := &file_product_product_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +376,7 @@ func (x *Product) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Product.ProtoReflect.Descriptor instead.
 func (*Product) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{0}
+	return file_product_product_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Product) GetProductId() string {
@@ -89,6 +407,41 @@ func (x *Product) GetImageUrl() string {
 	return ""
 }
 
+func (x *Product) GetSpuId() string {
+	if x != nil {
+		return x.SpuId
+	}
+	return ""
+}
+
+func (x *Product) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *Product) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *Product) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Product) GetSpec() string {
+	if x != nil {
+		return x.Spec
+	}
+	return ""
+}
+
 type ImageUploadURL struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UploadUrl     string                 `protobuf:"bytes,1,opt,name=upload_url,json=uploadUrl,proto3" json:"upload_url,omitempty"`
@@ -99,7 +452,7 @@ type ImageUploadURL struct {
 
 func (x *ImageUploadURL) Reset() {
 	*x = ImageUploadURL{}
-	mi := &file_product_product_proto_msgTypes[1]
+	mi := &file_product_product_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -111,7 +464,7 @@ func (x *ImageUploadURL) String() string {
 func (*ImageUploadURL) ProtoMessage() {}
 
 func (x *ImageUploadURL) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[1]
+	mi := &file_product_product_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -124,7 +477,7 @@ func (x *ImageUploadURL) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImageUploadURL.ProtoReflect.Descriptor instead.
 func (*ImageUploadURL) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{1}
+	return file_product_product_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ImageUploadURL) GetUploadUrl() string {
@@ -151,7 +504,7 @@ type ConfirmProductImageRequest struct {
 
 func (x *ConfirmProductImageRequest) Reset() {
 	*x = ConfirmProductImageRequest{}
-	mi := &file_product_product_proto_msgTypes[2]
+	mi := &file_product_product_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -163,7 +516,7 @@ func (x *ConfirmProductImageRequest) String() string {
 func (*ConfirmProductImageRequest) ProtoMessage() {}
 
 func (x *ConfirmProductImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[2]
+	mi := &file_product_product_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -176,7 +529,7 @@ func (x *ConfirmProductImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmProductImageRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmProductImageRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{2}
+	return file_product_product_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ConfirmProductImageRequest) GetProductId() string {
@@ -198,13 +551,16 @@ type CreateProductRequest struct {
 	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Price         int64                  `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
+	CategoryId    string                 `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	BrandId       string                 `protobuf:"bytes,5,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Spec          string                 `protobuf:"bytes,6,opt,name=spec,proto3" json:"spec,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateProductRequest) Reset() {
 	*x = CreateProductRequest{}
-	mi := &file_product_product_proto_msgTypes[3]
+	mi := &file_product_product_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -216,7 +572,7 @@ func (x *CreateProductRequest) String() string {
 func (*CreateProductRequest) ProtoMessage() {}
 
 func (x *CreateProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[3]
+	mi := &file_product_product_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -229,7 +585,7 @@ func (x *CreateProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProductRequest.ProtoReflect.Descriptor instead.
 func (*CreateProductRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{3}
+	return file_product_product_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateProductRequest) GetProductId() string {
@@ -253,6 +609,27 @@ func (x *CreateProductRequest) GetPrice() int64 {
 	return 0
 }
 
+func (x *CreateProductRequest) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *CreateProductRequest) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *CreateProductRequest) GetSpec() string {
+	if x != nil {
+		return x.Spec
+	}
+	return ""
+}
+
 type GetProductRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
@@ -262,7 +639,7 @@ type GetProductRequest struct {
 
 func (x *GetProductRequest) Reset() {
 	*x = GetProductRequest{}
-	mi := &file_product_product_proto_msgTypes[4]
+	mi := &file_product_product_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -274,7 +651,7 @@ func (x *GetProductRequest) String() string {
 func (*GetProductRequest) ProtoMessage() {}
 
 func (x *GetProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[4]
+	mi := &file_product_product_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -287,7 +664,7 @@ func (x *GetProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProductRequest.ProtoReflect.Descriptor instead.
 func (*GetProductRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{4}
+	return file_product_product_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetProductRequest) GetProductId() string {
@@ -297,16 +674,95 @@ func (x *GetProductRequest) GetProductId() string {
 	return ""
 }
 
+type ListProductsQuery struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CategoryId    string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	BrandId       string                 `protobuf:"bytes,2,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Page          int32                  `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProductsQuery) Reset() {
+	*x = ListProductsQuery{}
+	mi := &file_product_product_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProductsQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProductsQuery) ProtoMessage() {}
+
+func (x *ListProductsQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProductsQuery.ProtoReflect.Descriptor instead.
+func (*ListProductsQuery) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListProductsQuery) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *ListProductsQuery) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *ListProductsQuery) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ListProductsQuery) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListProductsQuery) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
 type ListProductsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Products      []*Product             `protobuf:"bytes,1,rep,name=products,proto3" json:"products,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListProductsResponse) Reset() {
 	*x = ListProductsResponse{}
-	mi := &file_product_product_proto_msgTypes[5]
+	mi := &file_product_product_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -318,7 +774,7 @@ func (x *ListProductsResponse) String() string {
 func (*ListProductsResponse) ProtoMessage() {}
 
 func (x *ListProductsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[5]
+	mi := &file_product_product_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -331,7 +787,7 @@ func (x *ListProductsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProductsResponse.ProtoReflect.Descriptor instead.
 func (*ListProductsResponse) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{5}
+	return file_product_product_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListProductsResponse) GetProducts() []*Product {
@@ -341,177 +797,52 @@ func (x *ListProductsResponse) GetProducts() []*Product {
 	return nil
 }
 
-type SetStockRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
-	Quantity      int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SetStockRequest) Reset() {
-	*x = SetStockRequest{}
-	mi := &file_product_product_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetStockRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetStockRequest) ProtoMessage() {}
-
-func (x *SetStockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[6]
+func (x *ListProductsResponse) GetTotal() int64 {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SetStockRequest.ProtoReflect.Descriptor instead.
-func (*SetStockRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *SetStockRequest) GetProductId() string {
-	if x != nil {
-		return x.ProductId
-	}
-	return ""
-}
-
-func (x *SetStockRequest) GetQuantity() int32 {
-	if x != nil {
-		return x.Quantity
+		return x.Total
 	}
 	return 0
 }
 
-type GetStockRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetStockRequest) Reset() {
-	*x = GetStockRequest{}
-	mi := &file_product_product_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetStockRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetStockRequest) ProtoMessage() {}
-
-func (x *GetStockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[7]
+func (x *ListProductsResponse) GetPage() int32 {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetStockRequest.ProtoReflect.Descriptor instead.
-func (*GetStockRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *GetStockRequest) GetProductId() string {
-	if x != nil {
-		return x.ProductId
-	}
-	return ""
-}
-
-type StockResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
-	Quantity      int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StockResponse) Reset() {
-	*x = StockResponse{}
-	mi := &file_product_product_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StockResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StockResponse) ProtoMessage() {}
-
-func (x *StockResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StockResponse.ProtoReflect.Descriptor instead.
-func (*StockResponse) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *StockResponse) GetProductId() string {
-	if x != nil {
-		return x.ProductId
-	}
-	return ""
-}
-
-func (x *StockResponse) GetQuantity() int32 {
-	if x != nil {
-		return x.Quantity
+		return x.Page
 	}
 	return 0
 }
 
-type StockMutationRequest struct {
+func (x *ListProductsResponse) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type CreateCategoryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
-	Quantity      int32                  `protobuf:"varint,2,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	CategoryId    string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ParentId      string                 `protobuf:"bytes,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	SortOrder     int32                  `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *StockMutationRequest) Reset() {
-	*x = StockMutationRequest{}
-	mi := &file_product_product_proto_msgTypes[9]
+func (x *CreateCategoryRequest) Reset() {
+	*x = CreateCategoryRequest{}
+	mi := &file_product_product_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *StockMutationRequest) String() string {
+func (x *CreateCategoryRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*StockMutationRequest) ProtoMessage() {}
+func (*CreateCategoryRequest) ProtoMessage() {}
 
-func (x *StockMutationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_product_proto_msgTypes[9]
+func (x *CreateCategoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -522,36 +853,756 @@ func (x *StockMutationRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use StockMutationRequest.ProtoReflect.Descriptor instead.
-func (*StockMutationRequest) Descriptor() ([]byte, []int) {
-	return file_product_product_proto_rawDescGZIP(), []int{9}
+// Deprecated: Use CreateCategoryRequest.ProtoReflect.Descriptor instead.
+func (*CreateCategoryRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *StockMutationRequest) GetProductId() string {
+func (x *CreateCategoryRequest) GetCategoryId() string {
 	if x != nil {
-		return x.ProductId
+		return x.CategoryId
 	}
 	return ""
 }
 
-func (x *StockMutationRequest) GetQuantity() int32 {
+func (x *CreateCategoryRequest) GetName() string {
 	if x != nil {
-		return x.Quantity
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateCategoryRequest) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+func (x *CreateCategoryRequest) GetSortOrder() int32 {
+	if x != nil {
+		return x.SortOrder
 	}
 	return 0
+}
+
+type ListCategoriesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Categories    []*Category            `protobuf:"bytes,1,rep,name=categories,proto3" json:"categories,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCategoriesResponse) Reset() {
+	*x = ListCategoriesResponse{}
+	mi := &file_product_product_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCategoriesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCategoriesResponse) ProtoMessage() {}
+
+func (x *ListCategoriesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCategoriesResponse.ProtoReflect.Descriptor instead.
+func (*ListCategoriesResponse) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListCategoriesResponse) GetCategories() []*Category {
+	if x != nil {
+		return x.Categories
+	}
+	return nil
+}
+
+type CreateBrandRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BrandId       string                 `protobuf:"bytes,1,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBrandRequest) Reset() {
+	*x = CreateBrandRequest{}
+	mi := &file_product_product_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBrandRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBrandRequest) ProtoMessage() {}
+
+func (x *CreateBrandRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBrandRequest.ProtoReflect.Descriptor instead.
+func (*CreateBrandRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CreateBrandRequest) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *CreateBrandRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type ListBrandsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Brands        []*Brand               `protobuf:"bytes,1,rep,name=brands,proto3" json:"brands,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBrandsResponse) Reset() {
+	*x = ListBrandsResponse{}
+	mi := &file_product_product_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBrandsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBrandsResponse) ProtoMessage() {}
+
+func (x *ListBrandsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBrandsResponse.ProtoReflect.Descriptor instead.
+func (*ListBrandsResponse) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListBrandsResponse) GetBrands() []*Brand {
+	if x != nil {
+		return x.Brands
+	}
+	return nil
+}
+
+type CreateSpuRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SpuId         string                 `protobuf:"bytes,1,opt,name=spu_id,json=spuId,proto3" json:"spu_id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	CategoryId    string                 `protobuf:"bytes,3,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	BrandId       string                 `protobuf:"bytes,4,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSpuRequest) Reset() {
+	*x = CreateSpuRequest{}
+	mi := &file_product_product_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSpuRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSpuRequest) ProtoMessage() {}
+
+func (x *CreateSpuRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSpuRequest.ProtoReflect.Descriptor instead.
+func (*CreateSpuRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CreateSpuRequest) GetSpuId() string {
+	if x != nil {
+		return x.SpuId
+	}
+	return ""
+}
+
+func (x *CreateSpuRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CreateSpuRequest) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *CreateSpuRequest) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *CreateSpuRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateSpuRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type GetSpuRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SpuId         string                 `protobuf:"bytes,1,opt,name=spu_id,json=spuId,proto3" json:"spu_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSpuRequest) Reset() {
+	*x = GetSpuRequest{}
+	mi := &file_product_product_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSpuRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSpuRequest) ProtoMessage() {}
+
+func (x *GetSpuRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSpuRequest.ProtoReflect.Descriptor instead.
+func (*GetSpuRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetSpuRequest) GetSpuId() string {
+	if x != nil {
+		return x.SpuId
+	}
+	return ""
+}
+
+type SpuQuery struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CategoryId    string                 `protobuf:"bytes,1,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	BrandId       string                 `protobuf:"bytes,2,opt,name=brand_id,json=brandId,proto3" json:"brand_id,omitempty"`
+	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Page          int32                  `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SpuQuery) Reset() {
+	*x = SpuQuery{}
+	mi := &file_product_product_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SpuQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SpuQuery) ProtoMessage() {}
+
+func (x *SpuQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SpuQuery.ProtoReflect.Descriptor instead.
+func (*SpuQuery) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SpuQuery) GetCategoryId() string {
+	if x != nil {
+		return x.CategoryId
+	}
+	return ""
+}
+
+func (x *SpuQuery) GetBrandId() string {
+	if x != nil {
+		return x.BrandId
+	}
+	return ""
+}
+
+func (x *SpuQuery) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SpuQuery) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *SpuQuery) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListSpusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Spus          []*Spu                 `protobuf:"bytes,1,rep,name=spus,proto3" json:"spus,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSpusResponse) Reset() {
+	*x = ListSpusResponse{}
+	mi := &file_product_product_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSpusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSpusResponse) ProtoMessage() {}
+
+func (x *ListSpusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSpusResponse.ProtoReflect.Descriptor instead.
+func (*ListSpusResponse) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListSpusResponse) GetSpus() []*Spu {
+	if x != nil {
+		return x.Spus
+	}
+	return nil
+}
+
+func (x *ListSpusResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ListSpusResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListSpusResponse) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type CreateSkuRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SkuId         string                 `protobuf:"bytes,1,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	SpuId         string                 `protobuf:"bytes,2,opt,name=spu_id,json=spuId,proto3" json:"spu_id,omitempty"`
+	Spec          string                 `protobuf:"bytes,3,opt,name=spec,proto3" json:"spec,omitempty"`
+	Price         int64                  `protobuf:"varint,4,opt,name=price,proto3" json:"price,omitempty"`
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSkuRequest) Reset() {
+	*x = CreateSkuRequest{}
+	mi := &file_product_product_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSkuRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSkuRequest) ProtoMessage() {}
+
+func (x *CreateSkuRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSkuRequest.ProtoReflect.Descriptor instead.
+func (*CreateSkuRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *CreateSkuRequest) GetSkuId() string {
+	if x != nil {
+		return x.SkuId
+	}
+	return ""
+}
+
+func (x *CreateSkuRequest) GetSpuId() string {
+	if x != nil {
+		return x.SpuId
+	}
+	return ""
+}
+
+func (x *CreateSkuRequest) GetSpec() string {
+	if x != nil {
+		return x.Spec
+	}
+	return ""
+}
+
+func (x *CreateSkuRequest) GetPrice() int64 {
+	if x != nil {
+		return x.Price
+	}
+	return 0
+}
+
+func (x *CreateSkuRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type GetSkuRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SkuId         string                 `protobuf:"bytes,1,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSkuRequest) Reset() {
+	*x = GetSkuRequest{}
+	mi := &file_product_product_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSkuRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSkuRequest) ProtoMessage() {}
+
+func (x *GetSkuRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSkuRequest.ProtoReflect.Descriptor instead.
+func (*GetSkuRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetSkuRequest) GetSkuId() string {
+	if x != nil {
+		return x.SkuId
+	}
+	return ""
+}
+
+type ListSkusBySpuRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SpuId         string                 `protobuf:"bytes,1,opt,name=spu_id,json=spuId,proto3" json:"spu_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSkusBySpuRequest) Reset() {
+	*x = ListSkusBySpuRequest{}
+	mi := &file_product_product_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSkusBySpuRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSkusBySpuRequest) ProtoMessage() {}
+
+func (x *ListSkusBySpuRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSkusBySpuRequest.ProtoReflect.Descriptor instead.
+func (*ListSkusBySpuRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ListSkusBySpuRequest) GetSpuId() string {
+	if x != nil {
+		return x.SpuId
+	}
+	return ""
+}
+
+type ListSkusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Skus          []*Sku                 `protobuf:"bytes,1,rep,name=skus,proto3" json:"skus,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSkusResponse) Reset() {
+	*x = ListSkusResponse{}
+	mi := &file_product_product_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSkusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSkusResponse) ProtoMessage() {}
+
+func (x *ListSkusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSkusResponse.ProtoReflect.Descriptor instead.
+func (*ListSkusResponse) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListSkusResponse) GetSkus() []*Sku {
+	if x != nil {
+		return x.Skus
+	}
+	return nil
+}
+
+type UpdateSkuStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SkuId         string                 `protobuf:"bytes,1,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateSkuStatusRequest) Reset() {
+	*x = UpdateSkuStatusRequest{}
+	mi := &file_product_product_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSkuStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSkuStatusRequest) ProtoMessage() {}
+
+func (x *UpdateSkuStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSkuStatusRequest.ProtoReflect.Descriptor instead.
+func (*UpdateSkuStatusRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *UpdateSkuStatusRequest) GetSkuId() string {
+	if x != nil {
+		return x.SkuId
+	}
+	return ""
+}
+
+func (x *UpdateSkuStatusRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
 }
 
 var File_product_product_proto protoreflect.FileDescriptor
 
 const file_product_product_proto_rawDesc = "" +
 	"\n" +
-	"\x15product/product.proto\x12\vminimall.v1\x1a\x13common/common.proto\"o\n" +
+	"\x15product/product.proto\x12\vminimall.v1\x1a\x13common/common.proto\"{\n" +
+	"\bCategory\x12\x1f\n" +
+	"\vcategory_id\x18\x01 \x01(\tR\n" +
+	"categoryId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
+	"\tparent_id\x18\x03 \x01(\tR\bparentId\x12\x1d\n" +
+	"\n" +
+	"sort_order\x18\x04 \x01(\x05R\tsortOrder\"6\n" +
+	"\x05Brand\x12\x19\n" +
+	"\bbrand_id\x18\x01 \x01(\tR\abrandId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xed\x01\n" +
+	"\x03Spu\x12\x15\n" +
+	"\x06spu_id\x18\x01 \x01(\tR\x05spuId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1f\n" +
+	"\vcategory_id\x18\x03 \x01(\tR\n" +
+	"categoryId\x12\x19\n" +
+	"\bbrand_id\x18\x04 \x01(\tR\abrandId\x12 \n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\x12\x1b\n" +
+	"\timage_url\x18\a \x01(\tR\bimageUrl\x12&\n" +
+	"\x0fcreated_at_unix\x18\b \x01(\x03R\rcreatedAtUnix\"\xa8\x01\n" +
+	"\x03Sku\x12\x15\n" +
+	"\x06sku_id\x18\x01 \x01(\tR\x05skuId\x12\x15\n" +
+	"\x06spu_id\x18\x02 \x01(\tR\x05spuId\x12\x12\n" +
+	"\x04spec\x18\x03 \x01(\tR\x04spec\x12\x14\n" +
+	"\x05price\x18\x04 \x01(\x03R\x05price\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12\x1b\n" +
+	"\timage_url\x18\x06 \x01(\tR\bimageUrl\x12\x14\n" +
+	"\x05title\x18\a \x01(\tR\x05title\"\xee\x01\n" +
 	"\aProduct\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05price\x18\x03 \x01(\x03R\x05price\x12\x1b\n" +
-	"\timage_url\x18\x04 \x01(\tR\bimageUrl\"N\n" +
+	"\timage_url\x18\x04 \x01(\tR\bimageUrl\x12\x15\n" +
+	"\x06spu_id\x18\x05 \x01(\tR\x05spuId\x12\x1f\n" +
+	"\vcategory_id\x18\x06 \x01(\tR\n" +
+	"categoryId\x12\x19\n" +
+	"\bbrand_id\x18\a \x01(\tR\abrandId\x12\x16\n" +
+	"\x06status\x18\b \x01(\tR\x06status\x12\x12\n" +
+	"\x04spec\x18\t \x01(\tR\x04spec\"N\n" +
 	"\x0eImageUploadURL\x12\x1d\n" +
 	"\n" +
 	"upload_url\x18\x01 \x01(\tR\tuploadUrl\x12\x1d\n" +
@@ -561,43 +1612,103 @@ const file_product_product_proto_rawDesc = "" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1d\n" +
 	"\n" +
-	"object_key\x18\x02 \x01(\tR\tobjectKey\"_\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey\"\xaf\x01\n" +
 	"\x14CreateProductRequest\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05price\x18\x03 \x01(\x03R\x05price\"2\n" +
+	"\x05price\x18\x03 \x01(\x03R\x05price\x12\x1f\n" +
+	"\vcategory_id\x18\x04 \x01(\tR\n" +
+	"categoryId\x12\x19\n" +
+	"\bbrand_id\x18\x05 \x01(\tR\abrandId\x12\x12\n" +
+	"\x04spec\x18\x06 \x01(\tR\x04spec\"2\n" +
 	"\x11GetProductRequest\x12\x1d\n" +
 	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId\"H\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\"\x98\x01\n" +
+	"\x11ListProductsQuery\x12\x1f\n" +
+	"\vcategory_id\x18\x01 \x01(\tR\n" +
+	"categoryId\x12\x19\n" +
+	"\bbrand_id\x18\x02 \x01(\tR\abrandId\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x05 \x01(\x05R\bpageSize\"\x8f\x01\n" +
 	"\x14ListProductsResponse\x120\n" +
-	"\bproducts\x18\x01 \x03(\v2\x14.minimall.v1.ProductR\bproducts\"L\n" +
-	"\x0fSetStockRequest\x12\x1d\n" +
+	"\bproducts\x18\x01 \x03(\v2\x14.minimall.v1.ProductR\bproducts\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\x88\x01\n" +
+	"\x15CreateCategoryRequest\x12\x1f\n" +
+	"\vcategory_id\x18\x01 \x01(\tR\n" +
+	"categoryId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
+	"\tparent_id\x18\x03 \x01(\tR\bparentId\x12\x1d\n" +
 	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\x05R\bquantity\"0\n" +
-	"\x0fGetStockRequest\x12\x1d\n" +
+	"sort_order\x18\x04 \x01(\x05R\tsortOrder\"O\n" +
+	"\x16ListCategoriesResponse\x125\n" +
 	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId\"J\n" +
-	"\rStockResponse\x12\x1d\n" +
-	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\x05R\bquantity\"Q\n" +
-	"\x14StockMutationRequest\x12\x1d\n" +
-	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\x05R\bquantity2\xb7\x05\n" +
+	"categories\x18\x01 \x03(\v2\x15.minimall.v1.CategoryR\n" +
+	"categories\"C\n" +
+	"\x12CreateBrandRequest\x12\x19\n" +
+	"\bbrand_id\x18\x01 \x01(\tR\abrandId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"@\n" +
+	"\x12ListBrandsResponse\x12*\n" +
+	"\x06brands\x18\x01 \x03(\v2\x12.minimall.v1.BrandR\x06brands\"\xb5\x01\n" +
+	"\x10CreateSpuRequest\x12\x15\n" +
+	"\x06spu_id\x18\x01 \x01(\tR\x05spuId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1f\n" +
+	"\vcategory_id\x18\x03 \x01(\tR\n" +
+	"categoryId\x12\x19\n" +
+	"\bbrand_id\x18\x04 \x01(\tR\abrandId\x12 \n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\"&\n" +
+	"\rGetSpuRequest\x12\x15\n" +
+	"\x06spu_id\x18\x01 \x01(\tR\x05spuId\"\x8f\x01\n" +
+	"\bSpuQuery\x12\x1f\n" +
+	"\vcategory_id\x18\x01 \x01(\tR\n" +
+	"categoryId\x12\x19\n" +
+	"\bbrand_id\x18\x02 \x01(\tR\abrandId\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x05 \x01(\x05R\bpageSize\"\x7f\n" +
+	"\x10ListSpusResponse\x12$\n" +
+	"\x04spus\x18\x01 \x03(\v2\x10.minimall.v1.SpuR\x04spus\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\x82\x01\n" +
+	"\x10CreateSkuRequest\x12\x15\n" +
+	"\x06sku_id\x18\x01 \x01(\tR\x05skuId\x12\x15\n" +
+	"\x06spu_id\x18\x02 \x01(\tR\x05spuId\x12\x12\n" +
+	"\x04spec\x18\x03 \x01(\tR\x04spec\x12\x14\n" +
+	"\x05price\x18\x04 \x01(\x03R\x05price\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\"&\n" +
+	"\rGetSkuRequest\x12\x15\n" +
+	"\x06sku_id\x18\x01 \x01(\tR\x05skuId\"-\n" +
+	"\x14ListSkusBySpuRequest\x12\x15\n" +
+	"\x06spu_id\x18\x01 \x01(\tR\x05spuId\"8\n" +
+	"\x10ListSkusResponse\x12$\n" +
+	"\x04skus\x18\x01 \x03(\v2\x10.minimall.v1.SkuR\x04skus\"G\n" +
+	"\x16UpdateSkuStatusRequest\x12\x15\n" +
+	"\x06sku_id\x18\x01 \x01(\tR\x05skuId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status2\x83\t\n" +
 	"\x0eProductService\x12H\n" +
 	"\rCreateProduct\x12!.minimall.v1.CreateProductRequest\x1a\x14.minimall.v1.Product\x12B\n" +
 	"\n" +
-	"GetProduct\x12\x1e.minimall.v1.GetProductRequest\x1a\x14.minimall.v1.Product\x12E\n" +
-	"\fListProducts\x12\x12.minimall.v1.Empty\x1a!.minimall.v1.ListProductsResponse\x12P\n" +
+	"GetProduct\x12\x1e.minimall.v1.GetProductRequest\x1a\x14.minimall.v1.Product\x12Q\n" +
+	"\fListProducts\x12\x1e.minimall.v1.ListProductsQuery\x1a!.minimall.v1.ListProductsResponse\x12P\n" +
 	"\x11GetImageUploadURL\x12\x1e.minimall.v1.GetProductRequest\x1a\x1b.minimall.v1.ImageUploadURL\x12T\n" +
-	"\x13ConfirmProductImage\x12'.minimall.v1.ConfirmProductImageRequest\x1a\x14.minimall.v1.Product\x12D\n" +
-	"\bSetStock\x12\x1c.minimall.v1.SetStockRequest\x1a\x1a.minimall.v1.StockResponse\x12D\n" +
-	"\bGetStock\x12\x1c.minimall.v1.GetStockRequest\x1a\x1a.minimall.v1.StockResponse\x12L\n" +
-	"\vDeductStock\x12!.minimall.v1.StockMutationRequest\x1a\x1a.minimall.v1.StockResponse\x12N\n" +
-	"\rRollbackStock\x12!.minimall.v1.StockMutationRequest\x1a\x1a.minimall.v1.StockResponseB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
+	"\x13ConfirmProductImage\x12'.minimall.v1.ConfirmProductImageRequest\x1a\x14.minimall.v1.Product\x12K\n" +
+	"\x0eCreateCategory\x12\".minimall.v1.CreateCategoryRequest\x1a\x15.minimall.v1.Category\x12I\n" +
+	"\x0eListCategories\x12\x12.minimall.v1.Empty\x1a#.minimall.v1.ListCategoriesResponse\x12B\n" +
+	"\vCreateBrand\x12\x1f.minimall.v1.CreateBrandRequest\x1a\x12.minimall.v1.Brand\x12A\n" +
+	"\n" +
+	"ListBrands\x12\x12.minimall.v1.Empty\x1a\x1f.minimall.v1.ListBrandsResponse\x12<\n" +
+	"\tCreateSpu\x12\x1d.minimall.v1.CreateSpuRequest\x1a\x10.minimall.v1.Spu\x126\n" +
+	"\x06GetSpu\x12\x1a.minimall.v1.GetSpuRequest\x1a\x10.minimall.v1.Spu\x12@\n" +
+	"\bListSpus\x12\x15.minimall.v1.SpuQuery\x1a\x1d.minimall.v1.ListSpusResponse\x12<\n" +
+	"\tCreateSku\x12\x1d.minimall.v1.CreateSkuRequest\x1a\x10.minimall.v1.Sku\x126\n" +
+	"\x06GetSku\x12\x1a.minimall.v1.GetSkuRequest\x1a\x10.minimall.v1.Sku\x12Q\n" +
+	"\rListSkusBySpu\x12!.minimall.v1.ListSkusBySpuRequest\x1a\x1d.minimall.v1.ListSkusResponse\x12H\n" +
+	"\x0fUpdateSkuStatus\x12#.minimall.v1.UpdateSkuStatusRequest\x1a\x10.minimall.v1.SkuB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
 
 var (
 	file_product_product_proto_rawDescOnce sync.Once
@@ -611,45 +1722,77 @@ func file_product_product_proto_rawDescGZIP() []byte {
 	return file_product_product_proto_rawDescData
 }
 
-var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_product_product_proto_goTypes = []any{
-	(*Product)(nil),                    // 0: minimall.v1.Product
-	(*ImageUploadURL)(nil),             // 1: minimall.v1.ImageUploadURL
-	(*ConfirmProductImageRequest)(nil), // 2: minimall.v1.ConfirmProductImageRequest
-	(*CreateProductRequest)(nil),       // 3: minimall.v1.CreateProductRequest
-	(*GetProductRequest)(nil),          // 4: minimall.v1.GetProductRequest
-	(*ListProductsResponse)(nil),       // 5: minimall.v1.ListProductsResponse
-	(*SetStockRequest)(nil),            // 6: minimall.v1.SetStockRequest
-	(*GetStockRequest)(nil),            // 7: minimall.v1.GetStockRequest
-	(*StockResponse)(nil),              // 8: minimall.v1.StockResponse
-	(*StockMutationRequest)(nil),       // 9: minimall.v1.StockMutationRequest
-	(*Empty)(nil),                      // 10: minimall.v1.Empty
+	(*Category)(nil),                   // 0: minimall.v1.Category
+	(*Brand)(nil),                      // 1: minimall.v1.Brand
+	(*Spu)(nil),                        // 2: minimall.v1.Spu
+	(*Sku)(nil),                        // 3: minimall.v1.Sku
+	(*Product)(nil),                    // 4: minimall.v1.Product
+	(*ImageUploadURL)(nil),             // 5: minimall.v1.ImageUploadURL
+	(*ConfirmProductImageRequest)(nil), // 6: minimall.v1.ConfirmProductImageRequest
+	(*CreateProductRequest)(nil),       // 7: minimall.v1.CreateProductRequest
+	(*GetProductRequest)(nil),          // 8: minimall.v1.GetProductRequest
+	(*ListProductsQuery)(nil),          // 9: minimall.v1.ListProductsQuery
+	(*ListProductsResponse)(nil),       // 10: minimall.v1.ListProductsResponse
+	(*CreateCategoryRequest)(nil),      // 11: minimall.v1.CreateCategoryRequest
+	(*ListCategoriesResponse)(nil),     // 12: minimall.v1.ListCategoriesResponse
+	(*CreateBrandRequest)(nil),         // 13: minimall.v1.CreateBrandRequest
+	(*ListBrandsResponse)(nil),         // 14: minimall.v1.ListBrandsResponse
+	(*CreateSpuRequest)(nil),           // 15: minimall.v1.CreateSpuRequest
+	(*GetSpuRequest)(nil),              // 16: minimall.v1.GetSpuRequest
+	(*SpuQuery)(nil),                   // 17: minimall.v1.SpuQuery
+	(*ListSpusResponse)(nil),           // 18: minimall.v1.ListSpusResponse
+	(*CreateSkuRequest)(nil),           // 19: minimall.v1.CreateSkuRequest
+	(*GetSkuRequest)(nil),              // 20: minimall.v1.GetSkuRequest
+	(*ListSkusBySpuRequest)(nil),       // 21: minimall.v1.ListSkusBySpuRequest
+	(*ListSkusResponse)(nil),           // 22: minimall.v1.ListSkusResponse
+	(*UpdateSkuStatusRequest)(nil),     // 23: minimall.v1.UpdateSkuStatusRequest
+	(*Empty)(nil),                      // 24: minimall.v1.Empty
 }
 var file_product_product_proto_depIdxs = []int32{
-	0,  // 0: minimall.v1.ListProductsResponse.products:type_name -> minimall.v1.Product
-	3,  // 1: minimall.v1.ProductService.CreateProduct:input_type -> minimall.v1.CreateProductRequest
-	4,  // 2: minimall.v1.ProductService.GetProduct:input_type -> minimall.v1.GetProductRequest
-	10, // 3: minimall.v1.ProductService.ListProducts:input_type -> minimall.v1.Empty
-	4,  // 4: minimall.v1.ProductService.GetImageUploadURL:input_type -> minimall.v1.GetProductRequest
-	2,  // 5: minimall.v1.ProductService.ConfirmProductImage:input_type -> minimall.v1.ConfirmProductImageRequest
-	6,  // 6: minimall.v1.ProductService.SetStock:input_type -> minimall.v1.SetStockRequest
-	7,  // 7: minimall.v1.ProductService.GetStock:input_type -> minimall.v1.GetStockRequest
-	9,  // 8: minimall.v1.ProductService.DeductStock:input_type -> minimall.v1.StockMutationRequest
-	9,  // 9: minimall.v1.ProductService.RollbackStock:input_type -> minimall.v1.StockMutationRequest
-	0,  // 10: minimall.v1.ProductService.CreateProduct:output_type -> minimall.v1.Product
-	0,  // 11: minimall.v1.ProductService.GetProduct:output_type -> minimall.v1.Product
-	5,  // 12: minimall.v1.ProductService.ListProducts:output_type -> minimall.v1.ListProductsResponse
-	1,  // 13: minimall.v1.ProductService.GetImageUploadURL:output_type -> minimall.v1.ImageUploadURL
-	0,  // 14: minimall.v1.ProductService.ConfirmProductImage:output_type -> minimall.v1.Product
-	8,  // 15: minimall.v1.ProductService.SetStock:output_type -> minimall.v1.StockResponse
-	8,  // 16: minimall.v1.ProductService.GetStock:output_type -> minimall.v1.StockResponse
-	8,  // 17: minimall.v1.ProductService.DeductStock:output_type -> minimall.v1.StockResponse
-	8,  // 18: minimall.v1.ProductService.RollbackStock:output_type -> minimall.v1.StockResponse
-	10, // [10:19] is the sub-list for method output_type
-	1,  // [1:10] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	4,  // 0: minimall.v1.ListProductsResponse.products:type_name -> minimall.v1.Product
+	0,  // 1: minimall.v1.ListCategoriesResponse.categories:type_name -> minimall.v1.Category
+	1,  // 2: minimall.v1.ListBrandsResponse.brands:type_name -> minimall.v1.Brand
+	2,  // 3: minimall.v1.ListSpusResponse.spus:type_name -> minimall.v1.Spu
+	3,  // 4: minimall.v1.ListSkusResponse.skus:type_name -> minimall.v1.Sku
+	7,  // 5: minimall.v1.ProductService.CreateProduct:input_type -> minimall.v1.CreateProductRequest
+	8,  // 6: minimall.v1.ProductService.GetProduct:input_type -> minimall.v1.GetProductRequest
+	9,  // 7: minimall.v1.ProductService.ListProducts:input_type -> minimall.v1.ListProductsQuery
+	8,  // 8: minimall.v1.ProductService.GetImageUploadURL:input_type -> minimall.v1.GetProductRequest
+	6,  // 9: minimall.v1.ProductService.ConfirmProductImage:input_type -> minimall.v1.ConfirmProductImageRequest
+	11, // 10: minimall.v1.ProductService.CreateCategory:input_type -> minimall.v1.CreateCategoryRequest
+	24, // 11: minimall.v1.ProductService.ListCategories:input_type -> minimall.v1.Empty
+	13, // 12: minimall.v1.ProductService.CreateBrand:input_type -> minimall.v1.CreateBrandRequest
+	24, // 13: minimall.v1.ProductService.ListBrands:input_type -> minimall.v1.Empty
+	15, // 14: minimall.v1.ProductService.CreateSpu:input_type -> minimall.v1.CreateSpuRequest
+	16, // 15: minimall.v1.ProductService.GetSpu:input_type -> minimall.v1.GetSpuRequest
+	17, // 16: minimall.v1.ProductService.ListSpus:input_type -> minimall.v1.SpuQuery
+	19, // 17: minimall.v1.ProductService.CreateSku:input_type -> minimall.v1.CreateSkuRequest
+	20, // 18: minimall.v1.ProductService.GetSku:input_type -> minimall.v1.GetSkuRequest
+	21, // 19: minimall.v1.ProductService.ListSkusBySpu:input_type -> minimall.v1.ListSkusBySpuRequest
+	23, // 20: minimall.v1.ProductService.UpdateSkuStatus:input_type -> minimall.v1.UpdateSkuStatusRequest
+	4,  // 21: minimall.v1.ProductService.CreateProduct:output_type -> minimall.v1.Product
+	4,  // 22: minimall.v1.ProductService.GetProduct:output_type -> minimall.v1.Product
+	10, // 23: minimall.v1.ProductService.ListProducts:output_type -> minimall.v1.ListProductsResponse
+	5,  // 24: minimall.v1.ProductService.GetImageUploadURL:output_type -> minimall.v1.ImageUploadURL
+	4,  // 25: minimall.v1.ProductService.ConfirmProductImage:output_type -> minimall.v1.Product
+	0,  // 26: minimall.v1.ProductService.CreateCategory:output_type -> minimall.v1.Category
+	12, // 27: minimall.v1.ProductService.ListCategories:output_type -> minimall.v1.ListCategoriesResponse
+	1,  // 28: minimall.v1.ProductService.CreateBrand:output_type -> minimall.v1.Brand
+	14, // 29: minimall.v1.ProductService.ListBrands:output_type -> minimall.v1.ListBrandsResponse
+	2,  // 30: minimall.v1.ProductService.CreateSpu:output_type -> minimall.v1.Spu
+	2,  // 31: minimall.v1.ProductService.GetSpu:output_type -> minimall.v1.Spu
+	18, // 32: minimall.v1.ProductService.ListSpus:output_type -> minimall.v1.ListSpusResponse
+	3,  // 33: minimall.v1.ProductService.CreateSku:output_type -> minimall.v1.Sku
+	3,  // 34: minimall.v1.ProductService.GetSku:output_type -> minimall.v1.Sku
+	22, // 35: minimall.v1.ProductService.ListSkusBySpu:output_type -> minimall.v1.ListSkusResponse
+	3,  // 36: minimall.v1.ProductService.UpdateSkuStatus:output_type -> minimall.v1.Sku
+	21, // [21:37] is the sub-list for method output_type
+	5,  // [5:21] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_product_product_proto_init() }
@@ -664,7 +1807,7 @@ func file_product_product_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_product_product_proto_rawDesc), len(file_product_product_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

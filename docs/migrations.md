@@ -7,7 +7,8 @@ MiniMall 使用 [pressly/goose](https://github.com/pressly/goose) 管理 DDL 版
 | 服务 | 数据库 | 迁移目录 |
 | --- | --- | --- |
 | `user-service` | `user_db` | `migrations/user_db` |
-| `product-service` | `product_db`（含 `inventory` 表） | `migrations/product_db` |
+| `product-service` | `product_db`（categories, brands, spus, skus + 遗留 products） | `migrations/product_db` |
+| `inventory-service` | `inventory_db` | `migrations/inventory_db` |
 | `order-service` | `order_db` | `migrations/order_db` |
 | `payment-service` | `payment_db` | `migrations/payment_db` |
 | `analytics-service` | `read_db`（CQRS 读模型 + 日聚合） | `migrations/read_db` |

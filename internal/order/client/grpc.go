@@ -40,13 +40,25 @@ func (c Product) GetProduct(ctx context.Context, productID string) (*pb.Product,
 	return c.products.GetProduct(ctx, &pb.GetProductRequest{ProductId: productID})
 }
 
-func (c Product) DeductStock(ctx context.Context, productID string, quantity int32) error {
-	_, err := c.products.DeductStock(ctx, &pb.StockMutationRequest{ProductId: productID, Quantity: quantity})
+type Inventory struct {
+	inventory pb.InventoryServiceClient
+}
+
+func NewInventory(pool *kit.RPCPool) (Inventory, error) {
+	conn, err := pool.Conn(context.Background(), kit.ServiceInventory)
+	if err != nil {
+		return Inventory{}, err
+	}
+	return Inventory{inventory: pb.NewInventoryServiceClient(conn)}, nil
+}
+
+func (c Inventory) DeductStock(ctx context.Context, productID string, quantity int32) error {
+	_, err := c.inventory.DeductStock(ctx, &pb.StockMutationRequest{ProductId: productID, Quantity: quantity})
 	return err
 }
 
-func (c Product) RollbackStock(ctx context.Context, productID string, quantity int32) error {
-	_, err := c.products.RollbackStock(ctx, &pb.StockMutationRequest{ProductId: productID, Quantity: quantity})
+func (c Inventory) RollbackStock(ctx context.Context, productID string, quantity int32) error {
+	_, err := c.inventory.RollbackStock(ctx, &pb.StockMutationRequest{ProductId: productID, Quantity: quantity})
 	return err
 }
 

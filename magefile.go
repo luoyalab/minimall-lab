@@ -11,6 +11,7 @@ import (
 var services = []string{
 	"user-service",
 	"product-service",
+	"inventory-service",
 	"order-service",
 	"payment-service",
 	"notification-service",
@@ -40,9 +41,24 @@ func Tidy() error {
 	return run("go", "mod", "tidy")
 }
 
-// Up starts the stack without rebuilding images (safe to run repeatedly).
+// Up starts the stack; rebuilds the shared Go image if new service binaries are missing.
 func Up() error {
-	return compose("up", "--remove-orphans")
+	if err := ensureGoServicesImage(); err != nil {
+		return err
+	}
+	return compose("up", "--remove-orphans", "-d")
+}
+
+func ensureGoServicesImage() error {
+	image := "minimall-lab/go-services:dev"
+	for _, svc := range services {
+		cmd := exec.Command("docker", "run", "--rm", "--entrypoint", "test", image, "-f", "/app/bin/"+svc)
+		if err := cmd.Run(); err != nil {
+			fmt.Fprintf(os.Stderr, "image %s missing /app/bin/%s — rebuilding…\n", image, svc)
+			return compose("build")
+		}
+	}
+	return nil
 }
 
 // Rebuild compiles the shared Go image and recreates containers; prunes dangling images afterward.
@@ -83,6 +99,7 @@ func Proto() {
 		"protocol/proto/events/events.proto",
 		"protocol/proto/user/user.proto",
 		"protocol/proto/product/product.proto",
+		"protocol/proto/inventory/inventory.proto",
 		"protocol/proto/payment/payment.proto",
 		"protocol/proto/order/order.proto",
 		"protocol/proto/analytics/analytics.proto",

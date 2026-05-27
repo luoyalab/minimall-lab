@@ -24,25 +24,41 @@ const (
 	ProductService_ListProducts_FullMethodName        = "/minimall.v1.ProductService/ListProducts"
 	ProductService_GetImageUploadURL_FullMethodName   = "/minimall.v1.ProductService/GetImageUploadURL"
 	ProductService_ConfirmProductImage_FullMethodName = "/minimall.v1.ProductService/ConfirmProductImage"
-	ProductService_SetStock_FullMethodName            = "/minimall.v1.ProductService/SetStock"
-	ProductService_GetStock_FullMethodName            = "/minimall.v1.ProductService/GetStock"
-	ProductService_DeductStock_FullMethodName         = "/minimall.v1.ProductService/DeductStock"
-	ProductService_RollbackStock_FullMethodName       = "/minimall.v1.ProductService/RollbackStock"
+	ProductService_CreateCategory_FullMethodName      = "/minimall.v1.ProductService/CreateCategory"
+	ProductService_ListCategories_FullMethodName      = "/minimall.v1.ProductService/ListCategories"
+	ProductService_CreateBrand_FullMethodName         = "/minimall.v1.ProductService/CreateBrand"
+	ProductService_ListBrands_FullMethodName          = "/minimall.v1.ProductService/ListBrands"
+	ProductService_CreateSpu_FullMethodName           = "/minimall.v1.ProductService/CreateSpu"
+	ProductService_GetSpu_FullMethodName              = "/minimall.v1.ProductService/GetSpu"
+	ProductService_ListSpus_FullMethodName            = "/minimall.v1.ProductService/ListSpus"
+	ProductService_CreateSku_FullMethodName           = "/minimall.v1.ProductService/CreateSku"
+	ProductService_GetSku_FullMethodName              = "/minimall.v1.ProductService/GetSku"
+	ProductService_ListSkusBySpu_FullMethodName       = "/minimall.v1.ProductService/ListSkusBySpu"
+	ProductService_UpdateSkuStatus_FullMethodName     = "/minimall.v1.ProductService/UpdateSkuStatus"
 )
 
 // ProductServiceClient is the client API for ProductService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ProductServiceClient interface {
+	// Legacy (product_id = sku_id)
 	CreateProduct(ctx context.Context, in *CreateProductRequest, opts ...grpc.CallOption) (*Product, error)
 	GetProduct(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*Product, error)
-	ListProducts(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListProductsResponse, error)
+	ListProducts(ctx context.Context, in *ListProductsQuery, opts ...grpc.CallOption) (*ListProductsResponse, error)
 	GetImageUploadURL(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*ImageUploadURL, error)
 	ConfirmProductImage(ctx context.Context, in *ConfirmProductImageRequest, opts ...grpc.CallOption) (*Product, error)
-	SetStock(ctx context.Context, in *SetStockRequest, opts ...grpc.CallOption) (*StockResponse, error)
-	GetStock(ctx context.Context, in *GetStockRequest, opts ...grpc.CallOption) (*StockResponse, error)
-	DeductStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error)
-	RollbackStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error)
+	// Catalog
+	CreateCategory(ctx context.Context, in *CreateCategoryRequest, opts ...grpc.CallOption) (*Category, error)
+	ListCategories(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListCategoriesResponse, error)
+	CreateBrand(ctx context.Context, in *CreateBrandRequest, opts ...grpc.CallOption) (*Brand, error)
+	ListBrands(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListBrandsResponse, error)
+	CreateSpu(ctx context.Context, in *CreateSpuRequest, opts ...grpc.CallOption) (*Spu, error)
+	GetSpu(ctx context.Context, in *GetSpuRequest, opts ...grpc.CallOption) (*Spu, error)
+	ListSpus(ctx context.Context, in *SpuQuery, opts ...grpc.CallOption) (*ListSpusResponse, error)
+	CreateSku(ctx context.Context, in *CreateSkuRequest, opts ...grpc.CallOption) (*Sku, error)
+	GetSku(ctx context.Context, in *GetSkuRequest, opts ...grpc.CallOption) (*Sku, error)
+	ListSkusBySpu(ctx context.Context, in *ListSkusBySpuRequest, opts ...grpc.CallOption) (*ListSkusResponse, error)
+	UpdateSkuStatus(ctx context.Context, in *UpdateSkuStatusRequest, opts ...grpc.CallOption) (*Sku, error)
 }
 
 type productServiceClient struct {
@@ -73,7 +89,7 @@ func (c *productServiceClient) GetProduct(ctx context.Context, in *GetProductReq
 	return out, nil
 }
 
-func (c *productServiceClient) ListProducts(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListProductsResponse, error) {
+func (c *productServiceClient) ListProducts(ctx context.Context, in *ListProductsQuery, opts ...grpc.CallOption) (*ListProductsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListProductsResponse)
 	err := c.cc.Invoke(ctx, ProductService_ListProducts_FullMethodName, in, out, cOpts...)
@@ -103,40 +119,110 @@ func (c *productServiceClient) ConfirmProductImage(ctx context.Context, in *Conf
 	return out, nil
 }
 
-func (c *productServiceClient) SetStock(ctx context.Context, in *SetStockRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+func (c *productServiceClient) CreateCategory(ctx context.Context, in *CreateCategoryRequest, opts ...grpc.CallOption) (*Category, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StockResponse)
-	err := c.cc.Invoke(ctx, ProductService_SetStock_FullMethodName, in, out, cOpts...)
+	out := new(Category)
+	err := c.cc.Invoke(ctx, ProductService_CreateCategory_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *productServiceClient) GetStock(ctx context.Context, in *GetStockRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+func (c *productServiceClient) ListCategories(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListCategoriesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StockResponse)
-	err := c.cc.Invoke(ctx, ProductService_GetStock_FullMethodName, in, out, cOpts...)
+	out := new(ListCategoriesResponse)
+	err := c.cc.Invoke(ctx, ProductService_ListCategories_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *productServiceClient) DeductStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+func (c *productServiceClient) CreateBrand(ctx context.Context, in *CreateBrandRequest, opts ...grpc.CallOption) (*Brand, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StockResponse)
-	err := c.cc.Invoke(ctx, ProductService_DeductStock_FullMethodName, in, out, cOpts...)
+	out := new(Brand)
+	err := c.cc.Invoke(ctx, ProductService_CreateBrand_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *productServiceClient) RollbackStock(ctx context.Context, in *StockMutationRequest, opts ...grpc.CallOption) (*StockResponse, error) {
+func (c *productServiceClient) ListBrands(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ListBrandsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StockResponse)
-	err := c.cc.Invoke(ctx, ProductService_RollbackStock_FullMethodName, in, out, cOpts...)
+	out := new(ListBrandsResponse)
+	err := c.cc.Invoke(ctx, ProductService_ListBrands_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) CreateSpu(ctx context.Context, in *CreateSpuRequest, opts ...grpc.CallOption) (*Spu, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Spu)
+	err := c.cc.Invoke(ctx, ProductService_CreateSpu_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) GetSpu(ctx context.Context, in *GetSpuRequest, opts ...grpc.CallOption) (*Spu, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Spu)
+	err := c.cc.Invoke(ctx, ProductService_GetSpu_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) ListSpus(ctx context.Context, in *SpuQuery, opts ...grpc.CallOption) (*ListSpusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSpusResponse)
+	err := c.cc.Invoke(ctx, ProductService_ListSpus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) CreateSku(ctx context.Context, in *CreateSkuRequest, opts ...grpc.CallOption) (*Sku, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Sku)
+	err := c.cc.Invoke(ctx, ProductService_CreateSku_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) GetSku(ctx context.Context, in *GetSkuRequest, opts ...grpc.CallOption) (*Sku, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Sku)
+	err := c.cc.Invoke(ctx, ProductService_GetSku_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) ListSkusBySpu(ctx context.Context, in *ListSkusBySpuRequest, opts ...grpc.CallOption) (*ListSkusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSkusResponse)
+	err := c.cc.Invoke(ctx, ProductService_ListSkusBySpu_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *productServiceClient) UpdateSkuStatus(ctx context.Context, in *UpdateSkuStatusRequest, opts ...grpc.CallOption) (*Sku, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Sku)
+	err := c.cc.Invoke(ctx, ProductService_UpdateSkuStatus_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -147,15 +233,24 @@ func (c *productServiceClient) RollbackStock(ctx context.Context, in *StockMutat
 // All implementations must embed UnimplementedProductServiceServer
 // for forward compatibility.
 type ProductServiceServer interface {
+	// Legacy (product_id = sku_id)
 	CreateProduct(context.Context, *CreateProductRequest) (*Product, error)
 	GetProduct(context.Context, *GetProductRequest) (*Product, error)
-	ListProducts(context.Context, *Empty) (*ListProductsResponse, error)
+	ListProducts(context.Context, *ListProductsQuery) (*ListProductsResponse, error)
 	GetImageUploadURL(context.Context, *GetProductRequest) (*ImageUploadURL, error)
 	ConfirmProductImage(context.Context, *ConfirmProductImageRequest) (*Product, error)
-	SetStock(context.Context, *SetStockRequest) (*StockResponse, error)
-	GetStock(context.Context, *GetStockRequest) (*StockResponse, error)
-	DeductStock(context.Context, *StockMutationRequest) (*StockResponse, error)
-	RollbackStock(context.Context, *StockMutationRequest) (*StockResponse, error)
+	// Catalog
+	CreateCategory(context.Context, *CreateCategoryRequest) (*Category, error)
+	ListCategories(context.Context, *Empty) (*ListCategoriesResponse, error)
+	CreateBrand(context.Context, *CreateBrandRequest) (*Brand, error)
+	ListBrands(context.Context, *Empty) (*ListBrandsResponse, error)
+	CreateSpu(context.Context, *CreateSpuRequest) (*Spu, error)
+	GetSpu(context.Context, *GetSpuRequest) (*Spu, error)
+	ListSpus(context.Context, *SpuQuery) (*ListSpusResponse, error)
+	CreateSku(context.Context, *CreateSkuRequest) (*Sku, error)
+	GetSku(context.Context, *GetSkuRequest) (*Sku, error)
+	ListSkusBySpu(context.Context, *ListSkusBySpuRequest) (*ListSkusResponse, error)
+	UpdateSkuStatus(context.Context, *UpdateSkuStatusRequest) (*Sku, error)
 	mustEmbedUnimplementedProductServiceServer()
 }
 
@@ -172,7 +267,7 @@ func (UnimplementedProductServiceServer) CreateProduct(context.Context, *CreateP
 func (UnimplementedProductServiceServer) GetProduct(context.Context, *GetProductRequest) (*Product, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetProduct not implemented")
 }
-func (UnimplementedProductServiceServer) ListProducts(context.Context, *Empty) (*ListProductsResponse, error) {
+func (UnimplementedProductServiceServer) ListProducts(context.Context, *ListProductsQuery) (*ListProductsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListProducts not implemented")
 }
 func (UnimplementedProductServiceServer) GetImageUploadURL(context.Context, *GetProductRequest) (*ImageUploadURL, error) {
@@ -181,17 +276,38 @@ func (UnimplementedProductServiceServer) GetImageUploadURL(context.Context, *Get
 func (UnimplementedProductServiceServer) ConfirmProductImage(context.Context, *ConfirmProductImageRequest) (*Product, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConfirmProductImage not implemented")
 }
-func (UnimplementedProductServiceServer) SetStock(context.Context, *SetStockRequest) (*StockResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetStock not implemented")
+func (UnimplementedProductServiceServer) CreateCategory(context.Context, *CreateCategoryRequest) (*Category, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateCategory not implemented")
 }
-func (UnimplementedProductServiceServer) GetStock(context.Context, *GetStockRequest) (*StockResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetStock not implemented")
+func (UnimplementedProductServiceServer) ListCategories(context.Context, *Empty) (*ListCategoriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCategories not implemented")
 }
-func (UnimplementedProductServiceServer) DeductStock(context.Context, *StockMutationRequest) (*StockResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeductStock not implemented")
+func (UnimplementedProductServiceServer) CreateBrand(context.Context, *CreateBrandRequest) (*Brand, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateBrand not implemented")
 }
-func (UnimplementedProductServiceServer) RollbackStock(context.Context, *StockMutationRequest) (*StockResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RollbackStock not implemented")
+func (UnimplementedProductServiceServer) ListBrands(context.Context, *Empty) (*ListBrandsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBrands not implemented")
+}
+func (UnimplementedProductServiceServer) CreateSpu(context.Context, *CreateSpuRequest) (*Spu, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateSpu not implemented")
+}
+func (UnimplementedProductServiceServer) GetSpu(context.Context, *GetSpuRequest) (*Spu, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpu not implemented")
+}
+func (UnimplementedProductServiceServer) ListSpus(context.Context, *SpuQuery) (*ListSpusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSpus not implemented")
+}
+func (UnimplementedProductServiceServer) CreateSku(context.Context, *CreateSkuRequest) (*Sku, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateSku not implemented")
+}
+func (UnimplementedProductServiceServer) GetSku(context.Context, *GetSkuRequest) (*Sku, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSku not implemented")
+}
+func (UnimplementedProductServiceServer) ListSkusBySpu(context.Context, *ListSkusBySpuRequest) (*ListSkusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSkusBySpu not implemented")
+}
+func (UnimplementedProductServiceServer) UpdateSkuStatus(context.Context, *UpdateSkuStatusRequest) (*Sku, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateSkuStatus not implemented")
 }
 func (UnimplementedProductServiceServer) mustEmbedUnimplementedProductServiceServer() {}
 func (UnimplementedProductServiceServer) testEmbeddedByValue()                        {}
@@ -251,7 +367,7 @@ func _ProductService_GetProduct_Handler(srv interface{}, ctx context.Context, de
 }
 
 func _ProductService_ListProducts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(Empty)
+	in := new(ListProductsQuery)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -263,7 +379,7 @@ func _ProductService_ListProducts_Handler(srv interface{}, ctx context.Context, 
 		FullMethod: ProductService_ListProducts_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProductServiceServer).ListProducts(ctx, req.(*Empty))
+		return srv.(ProductServiceServer).ListProducts(ctx, req.(*ListProductsQuery))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -304,74 +420,200 @@ func _ProductService_ConfirmProductImage_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ProductService_SetStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SetStockRequest)
+func _ProductService_CreateCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCategoryRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ProductServiceServer).SetStock(ctx, in)
+		return srv.(ProductServiceServer).CreateCategory(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ProductService_SetStock_FullMethodName,
+		FullMethod: ProductService_CreateCategory_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProductServiceServer).SetStock(ctx, req.(*SetStockRequest))
+		return srv.(ProductServiceServer).CreateCategory(ctx, req.(*CreateCategoryRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ProductService_GetStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetStockRequest)
+func _ProductService_ListCategories_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ProductServiceServer).GetStock(ctx, in)
+		return srv.(ProductServiceServer).ListCategories(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ProductService_GetStock_FullMethodName,
+		FullMethod: ProductService_ListCategories_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProductServiceServer).GetStock(ctx, req.(*GetStockRequest))
+		return srv.(ProductServiceServer).ListCategories(ctx, req.(*Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ProductService_DeductStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StockMutationRequest)
+func _ProductService_CreateBrand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBrandRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ProductServiceServer).DeductStock(ctx, in)
+		return srv.(ProductServiceServer).CreateBrand(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ProductService_DeductStock_FullMethodName,
+		FullMethod: ProductService_CreateBrand_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProductServiceServer).DeductStock(ctx, req.(*StockMutationRequest))
+		return srv.(ProductServiceServer).CreateBrand(ctx, req.(*CreateBrandRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ProductService_RollbackStock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StockMutationRequest)
+func _ProductService_ListBrands_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ProductServiceServer).RollbackStock(ctx, in)
+		return srv.(ProductServiceServer).ListBrands(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ProductService_RollbackStock_FullMethodName,
+		FullMethod: ProductService_ListBrands_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProductServiceServer).RollbackStock(ctx, req.(*StockMutationRequest))
+		return srv.(ProductServiceServer).ListBrands(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_CreateSpu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateSpuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).CreateSpu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_CreateSpu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).CreateSpu(ctx, req.(*CreateSpuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_GetSpu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).GetSpu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_GetSpu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).GetSpu(ctx, req.(*GetSpuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_ListSpus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SpuQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).ListSpus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_ListSpus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).ListSpus(ctx, req.(*SpuQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_CreateSku_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateSkuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).CreateSku(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_CreateSku_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).CreateSku(ctx, req.(*CreateSkuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_GetSku_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSkuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).GetSku(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_GetSku_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).GetSku(ctx, req.(*GetSkuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_ListSkusBySpu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSkusBySpuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).ListSkusBySpu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_ListSkusBySpu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).ListSkusBySpu(ctx, req.(*ListSkusBySpuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProductService_UpdateSkuStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateSkuStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProductServiceServer).UpdateSkuStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProductService_UpdateSkuStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProductServiceServer).UpdateSkuStatus(ctx, req.(*UpdateSkuStatusRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -404,20 +646,48 @@ var ProductService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ProductService_ConfirmProductImage_Handler,
 		},
 		{
-			MethodName: "SetStock",
-			Handler:    _ProductService_SetStock_Handler,
+			MethodName: "CreateCategory",
+			Handler:    _ProductService_CreateCategory_Handler,
 		},
 		{
-			MethodName: "GetStock",
-			Handler:    _ProductService_GetStock_Handler,
+			MethodName: "ListCategories",
+			Handler:    _ProductService_ListCategories_Handler,
 		},
 		{
-			MethodName: "DeductStock",
-			Handler:    _ProductService_DeductStock_Handler,
+			MethodName: "CreateBrand",
+			Handler:    _ProductService_CreateBrand_Handler,
 		},
 		{
-			MethodName: "RollbackStock",
-			Handler:    _ProductService_RollbackStock_Handler,
+			MethodName: "ListBrands",
+			Handler:    _ProductService_ListBrands_Handler,
+		},
+		{
+			MethodName: "CreateSpu",
+			Handler:    _ProductService_CreateSpu_Handler,
+		},
+		{
+			MethodName: "GetSpu",
+			Handler:    _ProductService_GetSpu_Handler,
+		},
+		{
+			MethodName: "ListSpus",
+			Handler:    _ProductService_ListSpus_Handler,
+		},
+		{
+			MethodName: "CreateSku",
+			Handler:    _ProductService_CreateSku_Handler,
+		},
+		{
+			MethodName: "GetSku",
+			Handler:    _ProductService_GetSku_Handler,
+		},
+		{
+			MethodName: "ListSkusBySpu",
+			Handler:    _ProductService_ListSkusBySpu_Handler,
+		},
+		{
+			MethodName: "UpdateSkuStatus",
+			Handler:    _ProductService_UpdateSkuStatus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

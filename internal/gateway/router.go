@@ -98,11 +98,137 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		respondPB(c, resp, err)
 	})
 
+	r.POST("/categories", func(c *gin.Context) {
+		var body struct {
+			CategoryID string `json:"categoryID"`
+			Name       string `json:"name"`
+			ParentID   string `json:"parentID"`
+			SortOrder  int32  `json:"sortOrder"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.Product.CreateCategory(c.Request.Context(), &pb.CreateCategoryRequest{
+			CategoryId: body.CategoryID, Name: body.Name, ParentId: body.ParentID, SortOrder: body.SortOrder,
+		})
+		respondPB(c, resp, err)
+	})
+	r.GET("/categories", func(c *gin.Context) {
+		resp, err := opts.Clients.Product.ListCategories(c.Request.Context(), &pb.Empty{})
+		respondPB(c, resp, err)
+	})
+
+	r.POST("/brands", func(c *gin.Context) {
+		var body struct {
+			BrandID string `json:"brandID"`
+			Name    string `json:"name"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.Product.CreateBrand(c.Request.Context(), &pb.CreateBrandRequest{
+			BrandId: body.BrandID, Name: body.Name,
+		})
+		respondPB(c, resp, err)
+	})
+	r.GET("/brands", func(c *gin.Context) {
+		resp, err := opts.Clients.Product.ListBrands(c.Request.Context(), &pb.Empty{})
+		respondPB(c, resp, err)
+	})
+
+	r.POST("/spus", func(c *gin.Context) {
+		var body struct {
+			SpuID       string `json:"spuID"`
+			Title       string `json:"title"`
+			CategoryID  string `json:"categoryID"`
+			BrandID     string `json:"brandID"`
+			Description string `json:"description"`
+			Status      string `json:"status"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.Product.CreateSpu(c.Request.Context(), &pb.CreateSpuRequest{
+			SpuId: body.SpuID, Title: body.Title, CategoryId: body.CategoryID,
+			BrandId: body.BrandID, Description: body.Description, Status: body.Status,
+		})
+		respondPB(c, resp, err)
+	})
+	r.GET("/spus", func(c *gin.Context) {
+		q := &pb.SpuQuery{
+			CategoryId: c.Query("categoryID"),
+			BrandId:    c.Query("brandID"),
+			Status:     c.Query("status"),
+		}
+		if p := c.Query("page"); p != "" {
+			if n, err := strconv.Atoi(p); err == nil {
+				q.Page = int32(n)
+			}
+		}
+		if ps := c.Query("pageSize"); ps != "" {
+			if n, err := strconv.Atoi(ps); err == nil {
+				q.PageSize = int32(n)
+			}
+		}
+		resp, err := opts.Clients.Product.ListSpus(c.Request.Context(), q)
+		respondPB(c, resp, err)
+	})
+	r.GET("/spus/:spuID", func(c *gin.Context) {
+		resp, err := opts.Clients.Product.GetSpu(c.Request.Context(), &pb.GetSpuRequest{SpuId: c.Param("spuID")})
+		respondPB(c, resp, err)
+	})
+	r.GET("/spus/:spuID/skus", func(c *gin.Context) {
+		resp, err := opts.Clients.Product.ListSkusBySpu(c.Request.Context(), &pb.ListSkusBySpuRequest{SpuId: c.Param("spuID")})
+		respondPB(c, resp, err)
+	})
+
+	r.POST("/skus", func(c *gin.Context) {
+		var body struct {
+			SkuID  string `json:"skuID"`
+			SpuID  string `json:"spuID"`
+			Spec   string `json:"spec"`
+			Price  int64  `json:"price"`
+			Status string `json:"status"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.Product.CreateSku(c.Request.Context(), &pb.CreateSkuRequest{
+			SkuId: body.SkuID, SpuId: body.SpuID, Spec: body.Spec, Price: body.Price, Status: body.Status,
+		})
+		respondPB(c, resp, err)
+	})
+	r.GET("/skus/:skuID", func(c *gin.Context) {
+		resp, err := opts.Clients.Product.GetSku(c.Request.Context(), &pb.GetSkuRequest{SkuId: c.Param("skuID")})
+		respondPB(c, resp, err)
+	})
+	r.PATCH("/skus/:skuID/status", func(c *gin.Context) {
+		var body struct {
+			Status string `json:"status"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		resp, err := opts.Clients.Product.UpdateSkuStatus(c.Request.Context(), &pb.UpdateSkuStatusRequest{
+			SkuId: c.Param("skuID"), Status: body.Status,
+		})
+		respondPB(c, resp, err)
+	})
+
+	// Legacy sellable API: product_id == sku_id
 	r.POST("/products", func(c *gin.Context) {
 		var body struct {
-			ProductID string `json:"productID"`
-			Name      string `json:"name"`
-			Price     int64  `json:"price"`
+			ProductID  string `json:"productID"`
+			Name       string `json:"name"`
+			Price      int64  `json:"price"`
+			CategoryID string `json:"categoryID"`
+			BrandID    string `json:"brandID"`
+			Spec       string `json:"spec"`
 		}
 		if err := c.ShouldBindJSON(&body); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -110,11 +236,27 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		}
 		resp, err := opts.Clients.Product.CreateProduct(c.Request.Context(), &pb.CreateProductRequest{
 			ProductId: body.ProductID, Name: body.Name, Price: body.Price,
+			CategoryId: body.CategoryID, BrandId: body.BrandID, Spec: body.Spec,
 		})
 		respondPB(c, resp, err)
 	})
 	r.GET("/products", func(c *gin.Context) {
-		resp, err := opts.Clients.Product.ListProducts(c.Request.Context(), &pb.Empty{})
+		q := &pb.ListProductsQuery{
+			CategoryId: c.Query("categoryID"),
+			BrandId:    c.Query("brandID"),
+			Status:     c.Query("status"),
+		}
+		if p := c.Query("page"); p != "" {
+			if n, err := strconv.Atoi(p); err == nil {
+				q.Page = int32(n)
+			}
+		}
+		if ps := c.Query("pageSize"); ps != "" {
+			if n, err := strconv.Atoi(ps); err == nil {
+				q.PageSize = int32(n)
+			}
+		}
+		resp, err := opts.Clients.Product.ListProducts(c.Request.Context(), q)
 		respondPB(c, resp, err)
 	})
 	r.GET("/products/:productID", func(c *gin.Context) {
@@ -158,13 +300,13 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		resp, err := opts.Clients.Product.SetStock(c.Request.Context(), &pb.SetStockRequest{
+		resp, err := opts.Clients.Inventory.SetStock(c.Request.Context(), &pb.SetStockRequest{
 			ProductId: body.ProductID, Quantity: body.Quantity,
 		})
 		respondPB(c, resp, err)
 	})
 	r.GET("/inventory/:productID", func(c *gin.Context) {
-		resp, err := opts.Clients.Product.GetStock(c.Request.Context(), &pb.GetStockRequest{ProductId: c.Param("productID")})
+		resp, err := opts.Clients.Inventory.GetStock(c.Request.Context(), &pb.GetStockRequest{ProductId: c.Param("productID")})
 		respondPB(c, resp, err)
 	})
 

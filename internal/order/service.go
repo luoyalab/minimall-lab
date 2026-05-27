@@ -15,6 +15,9 @@ type UserPort interface {
 
 type ProductPort interface {
 	GetProduct(ctx context.Context, productID string) (*pb.Product, error)
+}
+
+type InventoryPort interface {
 	DeductStock(ctx context.Context, productID string, quantity int32) error
 	RollbackStock(ctx context.Context, productID string, quantity int32) error
 }
@@ -24,22 +27,24 @@ type PaymentPort interface {
 }
 
 type Service struct {
-	repo     Repository
-	users    UserPort
-	products ProductPort
-	payments PaymentPort
-	metrics  *Metrics
-	logger   *slog.Logger
+	repo      Repository
+	users     UserPort
+	products  ProductPort
+	inventory InventoryPort
+	payments  PaymentPort
+	metrics   *Metrics
+	logger    *slog.Logger
 }
 
-func NewService(repo Repository, users UserPort, products ProductPort, payments PaymentPort, metrics *Metrics) *Service {
+func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort, metrics *Metrics) *Service {
 	return &Service{
-		repo:     repo,
-		users:    users,
-		products: products,
-		payments: payments,
-		metrics:  metrics,
-		logger:   slog.Default(),
+		repo:      repo,
+		users:     users,
+		products:  products,
+		inventory: inventory,
+		payments:  payments,
+		metrics:   metrics,
+		logger:    slog.Default(),
 	}
 }
 
@@ -77,7 +82,7 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 			return nil, errors.ErrProductNotFound.Wrap("product not found", "productID", raw.ProductID)
 		}
-		if err := s.products.DeductStock(ctx, raw.ProductID, int32(raw.Quantity)); err != nil {
+		if err := s.inventory.DeductStock(ctx, raw.ProductID, int32(raw.Quantity)); err != nil {
 			s.rollback(ctx, deducted)
 			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 			return nil, errors.ErrInsufficientStock.Wrap("insufficient stock", "productID", raw.ProductID, "quantity", raw.Quantity)
@@ -127,6 +132,6 @@ func (s *Service) GetOrder(ctx context.Context, orderID string) (Order, []OrderI
 
 func (s *Service) rollback(ctx context.Context, deducted []OrderItemInput) {
 	for _, item := range deducted {
-		_ = s.products.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
+		_ = s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
 	}
 }

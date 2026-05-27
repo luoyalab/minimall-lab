@@ -10,7 +10,8 @@ MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前
 - NATS 事件总线（异步领域事件）。
 - MySQL 逻辑库拆分：
   - `user_db`
-  - `product_db`（含 `inventory` 库存表）
+  - `product_db`（商品目录）
+  - `inventory_db`（库存）
   - `order_db`
   - `payment_db`
   - `read_db`
@@ -35,7 +36,8 @@ MiniMall 是一个受 OpenIM 架构风格启发的电商微服务项目。当前
 | --- | --- |
 | `api-gateway` | 对外 Gin HTTP API。 |
 | `user-service` | 用户读写 gRPC，数据在 `user_db`。 |
-| `product-service` | 商品与库存 gRPC（目录 + MySQL 行级扣减），数据在 `product_db`。 |
+| `product-service` | 商品目录：类目、品牌、SPU/SKU、图片；`product_id` 即 SKU（兼容下单），数据在 `product_db`。 |
+| `inventory-service` | 库存 gRPC（扣减/回滚/查询），数据在 `inventory_db`，与商品库隔离。 |
 | `order-service` | 订单编排 gRPC，数据在 `order_db`，发布 Outbox 事件。 |
 | `payment-service` | 支付 gRPC，数据在 `payment_db`，发布 Outbox 事件。 |
 | `notification-service` | NATS 消费者，记录用户通知。 |
@@ -146,7 +148,8 @@ bin/                    本地构建产物（gitignore）
 
 ```text
 user-service       -> user_db       -> migrations/user_db
-product-service    -> product_db    -> migrations/product_db（含 inventory 表）
+product-service    -> product_db    -> migrations/product_db
+inventory-service  -> inventory_db  -> migrations/inventory_db
 order-service      -> order_db      -> migrations/order_db
 payment-service    -> payment_db    -> migrations/payment_db
 analytics-service  -> read_db       -> migrations/read_db

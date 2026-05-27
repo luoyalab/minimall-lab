@@ -4,10 +4,10 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
-	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/product"
 	"minimall-lab/migrations"
+	
 )
 
 func main() {
@@ -30,14 +30,8 @@ func main() {
 	productMetrics := product.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
 	svc := product.NewService(repo, app.Assets, productMetrics)
 
-	stockRepo := product.NewStockMySQLRepository(app.DB)
-	if app.Redis != nil {
-		stockRepo = product.NewRedisLockStockRepository(stockRepo, app.Redis)
-	}
-	stockSvc := product.NewStockService(stockRepo, productMetrics)
-
 	if err := app.Serve(func(s *grpc.Server) {
-		pb.RegisterProductServiceServer(s, product.NewGRPCServer(svc, stockSvc))
+		pb.RegisterProductServiceServer(s, product.NewGRPCServer(svc))
 	}); err != nil {
 		slog.Error("serve", "error", err)
 	}

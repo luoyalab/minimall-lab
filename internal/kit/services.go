@@ -5,6 +5,7 @@ const (
 	ServiceGateway      = "api-gateway"
 	ServiceUser         = "user-service"
 	ServiceProduct      = "product-service"
+	ServiceInventory    = "inventory-service"
 	ServiceOrder        = "order-service"
 	ServicePayment      = "payment-service"
 	ServiceNotification = "notification-service"

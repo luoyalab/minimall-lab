@@ -4,12 +4,12 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
-	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/events"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/order"
 	"minimall-lab/internal/order/client"
 	"minimall-lab/migrations"
+	
 )
 
 func main() {
@@ -46,13 +46,18 @@ func main() {
 		slog.Error("product client", "error", err)
 		return
 	}
+	inventory, err := client.NewInventory(app.RPC)
+	if err != nil {
+		slog.Error("inventory client", "error", err)
+		return
+	}
 	payments, err := client.NewPayment(app.RPC)
 	if err != nil {
 		slog.Error("payment client", "error", err)
 		return
 	}
 
-	svc := order.NewService(order.NewMySQLRepository(app.DB), users, products, payments, orderMetrics)
+	svc := order.NewService(order.NewMySQLRepository(app.DB), users, products, inventory, payments, orderMetrics)
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterOrderServiceServer(s, order.NewGRPCServer(svc))
 	}); err != nil {

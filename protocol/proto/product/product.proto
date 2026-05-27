@@ -6,11 +6,53 @@ import "common/common.proto";
 
 option go_package = "minimall-protocol/gen/go/pb;pb";
 
+// Catalog status for SPU/SKU.
+// ON_SALE | OFF_SALE
+
+message Category {
+  string category_id = 1;
+  string name = 2;
+  string parent_id = 3;
+  int32 sort_order = 4;
+}
+
+message Brand {
+  string brand_id = 1;
+  string name = 2;
+}
+
+message Spu {
+  string spu_id = 1;
+  string title = 2;
+  string category_id = 3;
+  string brand_id = 4;
+  string description = 5;
+  string status = 6;
+  string image_url = 7;
+  int64 created_at_unix = 8;
+}
+
+message Sku {
+  string sku_id = 1;
+  string spu_id = 2;
+  string spec = 3;
+  int64 price = 4;
+  string status = 5;
+  string image_url = 6;
+  string title = 7; // SPU title for display
+}
+
+// Legacy sellable unit view: product_id == sku_id.
 message Product {
   string product_id = 1;
   string name = 2;
   int64 price = 3;
   string image_url = 4;
+  string spu_id = 5;
+  string category_id = 6;
+  string brand_id = 7;
+  string status = 8;
+  string spec = 9;
 }
 
 message ImageUploadURL {
@@ -27,43 +69,121 @@ message CreateProductRequest {
   string product_id = 1;
   string name = 2;
   int64 price = 3;
+  string category_id = 4;
+  string brand_id = 5;
+  string spec = 6;
 }
 
 message GetProductRequest {
   string product_id = 1;
 }
 
+message ListProductsQuery {
+  string category_id = 1;
+  string brand_id = 2;
+  string status = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
 message ListProductsResponse {
   repeated Product products = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
 }
 
-message SetStockRequest {
-  string product_id = 1;
-  int32 quantity = 2;
+message CreateCategoryRequest {
+  string category_id = 1;
+  string name = 2;
+  string parent_id = 3;
+  int32 sort_order = 4;
 }
 
-message GetStockRequest {
-  string product_id = 1;
+message ListCategoriesResponse {
+  repeated Category categories = 1;
 }
 
-message StockResponse {
-  string product_id = 1;
-  int32 quantity = 2;
+message CreateBrandRequest {
+  string brand_id = 1;
+  string name = 2;
 }
 
-message StockMutationRequest {
-  string product_id = 1;
-  int32 quantity = 2;
+message ListBrandsResponse {
+  repeated Brand brands = 1;
+}
+
+message CreateSpuRequest {
+  string spu_id = 1;
+  string title = 2;
+  string category_id = 3;
+  string brand_id = 4;
+  string description = 5;
+  string status = 6;
+}
+
+message GetSpuRequest {
+  string spu_id = 1;
+}
+
+message SpuQuery {
+  string category_id = 1;
+  string brand_id = 2;
+  string status = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+message ListSpusResponse {
+  repeated Spu spus = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message CreateSkuRequest {
+  string sku_id = 1;
+  string spu_id = 2;
+  string spec = 3;
+  int64 price = 4;
+  string status = 5;
+}
+
+message GetSkuRequest {
+  string sku_id = 1;
+}
+
+message ListSkusBySpuRequest {
+  string spu_id = 1;
+}
+
+message ListSkusResponse {
+  repeated Sku skus = 1;
+}
+
+message UpdateSkuStatusRequest {
+  string sku_id = 1;
+  string status = 2;
 }
 
 service ProductService {
+  // Legacy (product_id = sku_id)
   rpc CreateProduct(CreateProductRequest) returns (Product);
   rpc GetProduct(GetProductRequest) returns (Product);
-  rpc ListProducts(Empty) returns (ListProductsResponse);
+  rpc ListProducts(ListProductsQuery) returns (ListProductsResponse);
   rpc GetImageUploadURL(GetProductRequest) returns (ImageUploadURL);
   rpc ConfirmProductImage(ConfirmProductImageRequest) returns (Product);
-  rpc SetStock(SetStockRequest) returns (StockResponse);
-  rpc GetStock(GetStockRequest) returns (StockResponse);
-  rpc DeductStock(StockMutationRequest) returns (StockResponse);
-  rpc RollbackStock(StockMutationRequest) returns (StockResponse);
+
+  // Catalog
+  rpc CreateCategory(CreateCategoryRequest) returns (Category);
+  rpc ListCategories(Empty) returns (ListCategoriesResponse);
+  rpc CreateBrand(CreateBrandRequest) returns (Brand);
+  rpc ListBrands(Empty) returns (ListBrandsResponse);
+  rpc CreateSpu(CreateSpuRequest) returns (Spu);
+  rpc GetSpu(GetSpuRequest) returns (Spu);
+  rpc ListSpus(SpuQuery) returns (ListSpusResponse);
+  rpc CreateSku(CreateSkuRequest) returns (Sku);
+  rpc GetSku(GetSkuRequest) returns (Sku);
+  rpc ListSkusBySpu(ListSkusBySpuRequest) returns (ListSkusResponse);
+  rpc UpdateSkuStatus(UpdateSkuStatusRequest) returns (Sku);
 }
