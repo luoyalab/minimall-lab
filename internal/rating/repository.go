@@ -27,3 +27,4 @@ type Repository interface {
 
 // withTimes is a small helper for normalizing timestamps.
 func withTimes(t time.Time) time.Time { return t.UTC() }
+

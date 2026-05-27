@@ -63,11 +63,11 @@ func (s *GRPCServer) ListProductRatings(ctx context.Context, req *pb.ListProduct
 	}
 
 	out := &pb.ListProductRatingsResponse{
-		Total:    total,
-		AvgStars: avgStars,
-		Page:     int32(q.Page),
-		PageSize: int32(q.PageSize),
-		Ratings:  make([]*pb.Rating, 0, len(items)),
+		Total:     total,
+		AvgStars:  avgStars,
+		Page:      int32(q.Page),
+		PageSize:  int32(q.PageSize),
+		Ratings:   make([]*pb.Rating, 0, len(items)),
 	}
 	for _, item := range items {
 		out.Ratings = append(out.Ratings, toPBRating(item))
@@ -116,3 +116,4 @@ func (s *GRPCServer) ListRatingReplies(ctx context.Context, req *pb.ListRatingRe
 	}
 	return out, nil
 }
+

@@ -4,10 +4,10 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/inventory"
 	"minimall-lab/internal/kit"
 	"minimall-lab/migrations"
-	
 )
 
 func main() {

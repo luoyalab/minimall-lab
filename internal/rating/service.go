@@ -180,3 +180,4 @@ func (s *Service) ListRatingReplies(ctx context.Context, in ListRatingRepliesInp
 	tree := BuildReplyTree(flat)
 	return tree, int64(len(flat)), nil
 }
+

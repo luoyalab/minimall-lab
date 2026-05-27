@@ -4,10 +4,10 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	pb "minimall-protocol/gen/go/pb"
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/rating"
 	"minimall-lab/migrations"
-	
 )
 
 func main() {
@@ -33,3 +33,4 @@ func main() {
 		slog.Error("serve", "error", err)
 	}
 }
+

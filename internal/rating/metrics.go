@@ -24,3 +24,4 @@ func (m *Metrics) Record(operation, result string) {
 	}
 	m.opsTotal.WithLabelValues(operation, result).Inc()
 }
+

@@ -84,12 +84,12 @@ func NormalizeRatingRepliesQuery(in *pb.ListRatingRepliesQuery) (RatingRepliesQu
 
 func toPBRating(r Rating) *pb.Rating {
 	return &pb.Rating{
-		RatingId:      r.RatingID,
-		OrderId:       r.OrderID,
-		ProductId:     r.ProductID,
-		UserId:        r.UserID,
-		Stars:         r.Stars,
-		Content:       r.Content,
+		RatingId:     r.RatingID,
+		OrderId:      r.OrderID,
+		ProductId:    r.ProductID,
+		UserId:       r.UserID,
+		Stars:        r.Stars,
+		Content:      r.Content,
 		CreatedAtUnix: r.CreatedAt.Unix(),
 		UpdatedAtUnix: r.UpdatedAt.Unix(),
 	}
@@ -97,13 +97,13 @@ func toPBRating(r Rating) *pb.Rating {
 
 func toPBReply(r RatingReply) *pb.RatingReply {
 	out := &pb.RatingReply{
-		ReplyId:       r.ReplyID,
-		RatingId:      r.RatingID,
-		ParentReplyId: r.ParentReplyID,
-		UserId:        r.UserID,
-		Content:       r.Content,
-		CreatedAtUnix: r.CreatedAt.Unix(),
-		UpdatedAtUnix: r.UpdatedAt.Unix(),
+		ReplyId:        r.ReplyID,
+		RatingId:       r.RatingID,
+		ParentReplyId:  r.ParentReplyID,
+		UserId:         r.UserID,
+		Content:        r.Content,
+		CreatedAtUnix:  r.CreatedAt.Unix(),
+		UpdatedAtUnix:  r.UpdatedAt.Unix(),
 	}
 	if len(r.Children) > 0 {
 		out.Children = make([]*pb.RatingReply, 0, len(r.Children))
@@ -113,3 +113,4 @@ func toPBReply(r RatingReply) *pb.RatingReply {
 	}
 	return out
 }
+
