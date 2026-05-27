@@ -5,6 +5,10 @@ import OrdersPage from "./storefront/OrdersPage";
 import LoginPage from "./storefront/LoginPage";
 import AdminDashboardPage from "./admin/AdminDashboardPage";
 import ProductDetailPage from "./storefront/ProductDetailPage";
+import AdminLayout from "./admin/AdminLayout";
+import AdminProductsPage from "./admin/AdminProductsPage";
+import AdminOrdersPage from "./admin/AdminOrdersPage";
+import AdminFlashSalesPage from "./admin/AdminFlashSalesPage";
 
 export default function App() {
   return (
@@ -14,7 +18,12 @@ export default function App() {
         <Route path="/products/:productID" element={<ProductDetailPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin" element={<AdminDashboardPage />} />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="products" element={<AdminProductsPage />} />
+          <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="flash-sales" element={<AdminFlashSalesPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

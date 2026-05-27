@@ -79,6 +79,20 @@ API 网关：
 http://localhost:18000
 ```
 
+前端开发（商城前台 + 后台管理）：
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+默认访问：
+
+```text
+http://localhost:5173
+```
+
 | 组件 | 地址 |
 | --- | --- |
 | Prometheus | http://localhost:29090 |
@@ -134,6 +148,7 @@ CQRS（命令/查询分离、**Outbox 事件 + Binlog CDC** 双通道、报表 A
 - [OpenAPI 3.1 草案](docs/openapi.yaml)
 - [文档规范](docs/documentation-standards.md)
 - [压测方案](docs/performance-test-plan.md)
+- [前端架构方案](docs/frontend-architecture.md)
 - [文档模板：API](docs/templates/api-endpoint-template.md)
 - [文档模板：RPC 变更](docs/templates/rpc-change-template.md)
 
