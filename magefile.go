@@ -17,6 +17,7 @@ var services = []string{
 	"notification-service",
 	"analytics-service",
 	"rating-service",
+	"flash-sale-service",
 	"cdc-sync-service",
 	"api-gateway",
 }
@@ -104,6 +105,7 @@ func Proto() {
 		"protocol/proto/order/order.proto",
 		"protocol/proto/analytics/analytics.proto",
 		"protocol/proto/rating/rating.proto",
+		"protocol/proto/flashsale/flashsale.proto",
 	}
 	args := []string{
 		"-I", "protocol/proto",

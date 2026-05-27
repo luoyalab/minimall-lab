@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package minimall.v1;
+
+option go_package = "minimall-protocol/gen/go/pb;pb";
+
+// Flash-sale bounded context: activity config in MySQL, hot-path stock in Redis.
+
+message FlashSaleSKU {
+  string product_id = 1;
+  int64 flash_price_cents = 2;
+  int32 total_quota = 3;
+  int32 limit_per_user = 4;
+  int32 remaining = 5;
+  int32 sold_count = 6;
+}
+
+message FlashSaleActivity {
+  string activity_id = 1;
+  string title = 2;
+  string status = 3;
+  int64 start_unix = 4;
+  int64 end_unix = 5;
+  repeated FlashSaleSKU skus = 6;
+  int64 created_unix = 7;
+}
+
+message CreateFlashSaleActivityRequest {
+  string title = 1;
+  int64 start_unix = 2;
+  int64 end_unix = 3;
+  repeated FlashSaleSKU skus = 4;
+}
+
+message PublishFlashSaleActivityRequest {
+  string activity_id = 1;
+}
+
+message GetFlashSaleActivityRequest {
+  string activity_id = 1;
+}
+
+message TryFlashSaleReserveRequest {
+  string activity_id = 1;
+  string product_id = 2;
+  string user_id = 3;
+  int32 quantity = 4;
+  string idempotency_key = 5;
+}
+
+message FlashSaleReservation {
+  string reservation_id = 1;
+  string activity_id = 2;
+  string product_id = 3;
+  string user_id = 4;
+  int32 quantity = 5;
+  int64 flash_price_cents = 6;
+  string status = 7;
+  int64 expires_unix = 8;
+}
+
+message TryFlashSaleReserveResponse {
+  FlashSaleReservation reservation = 1;
+}
+
+message ConfirmFlashSaleReservationRequest {
+  string reservation_id = 1;
+}
+
+message CancelFlashSaleReservationRequest {
+  string reservation_id = 1;
+}
+
+message ValidateFlashSaleReservationRequest {
+  string reservation_id = 1;
+  string user_id = 2;
+}
+
+message ValidateFlashSaleReservationResponse {
+  bool valid = 1;
+  FlashSaleReservation reservation = 2;
+}
+
+service FlashSaleService {
+  rpc CreateActivity(CreateFlashSaleActivityRequest) returns (FlashSaleActivity);
+  rpc PublishActivity(PublishFlashSaleActivityRequest) returns (FlashSaleActivity);
+  rpc GetActivity(GetFlashSaleActivityRequest) returns (FlashSaleActivity);
+  rpc TryReserve(TryFlashSaleReserveRequest) returns (TryFlashSaleReserveResponse);
+  rpc ConfirmReservation(ConfirmFlashSaleReservationRequest) returns (FlashSaleReservation);
+  rpc CancelReservation(CancelFlashSaleReservationRequest) returns (FlashSaleReservation);
+  rpc ValidateReservation(ValidateFlashSaleReservationRequest) returns (ValidateFlashSaleReservationResponse);
+}

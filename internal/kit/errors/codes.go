@@ -7,6 +7,7 @@ package errors
 //	Order service:     30000-39999
 //	Product stock: 40000-49999
 //	Payment service:   50000-59999
+//	Flash sale service: 60000-69999
 //	Common:            90001-99999
 
 const (
@@ -27,6 +28,12 @@ const (
 	ErrPaymentNotFoundCode = 50001
 	ErrPaymentFailedCode   = 50002
 
+	// Flash sale service
+	ErrFlashSaleSoldOutCode    = 60001
+	ErrFlashSaleUserLimitCode  = 60002
+	ErrFlashSaleNotActiveCode  = 60003
+	ErrFlashSaleUnavailableCode = 60004
+
 	// Common
 	ErrInternalCode = 90001
 	ErrBadRequest   = 90002
@@ -42,6 +49,10 @@ var (
 	ErrInsufficientStock = NewCodeError(ErrInsufficientStockCode, "insufficient stock")
 	ErrPaymentNotFound   = NewCodeError(ErrPaymentNotFoundCode, "payment not found")
 	ErrPaymentFailed     = NewCodeError(ErrPaymentFailedCode, "payment failed")
+	ErrFlashSaleSoldOut  = NewCodeError(ErrFlashSaleSoldOutCode, "flash sale sold out")
+	ErrFlashSaleUserLimit = NewCodeError(ErrFlashSaleUserLimitCode, "flash sale per-user limit exceeded")
+	ErrFlashSaleNotActive = NewCodeError(ErrFlashSaleNotActiveCode, "flash sale not active")
+	ErrFlashSaleUnavailable = NewCodeError(ErrFlashSaleUnavailableCode, "flash sale hot path unavailable")
 	ErrInternal          = NewCodeError(ErrInternalCode, "internal server error")
 	ErrBadRequestErr     = NewCodeError(ErrBadRequest, "bad request")
 	ErrNotFoundErr       = NewCodeError(ErrNotFound, "not found")

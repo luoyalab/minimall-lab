@@ -11,4 +11,5 @@ const (
 	ServiceNotification = "notification-service"
 	ServiceAnalytics    = "analytics-service"
 	ServiceRating       = "rating-service"
+	ServiceFlashSale    = "flash-sale-service"
 )

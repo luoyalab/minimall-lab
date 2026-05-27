@@ -1,0 +1,25 @@
+service:
+  name: flash-sale-service
+
+http:
+  addr: ":8080"
+  publicURL: "http://flash-sale-service:8080"
+
+grpc:
+  addr: ":9090"
+  publicURL: "flash-sale-service:9090"
+
+etcd:
+  endpoints: ["etcd:2379"]
+  ttl: 10
+
+mysql:
+  flashSaleDSN: "root:minimall@tcp(mysql:3306)/flash_sale_db?parseTime=true"
+
+redis:
+  addr: "redis:6379"
+  password: ""
+  db: 0
+
+observability:
+  tracingEnabled: true

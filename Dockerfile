@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     set -e; \
     for svc in user-service product-service inventory-service order-service payment-service \
-        notification-service analytics-service cdc-sync-service rating-service api-gateway; do \
+        notification-service analytics-service cdc-sync-service rating-service flash-sale-service api-gateway; do \
       CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/"$svc" ./cmd/"$svc"; \
     done
 

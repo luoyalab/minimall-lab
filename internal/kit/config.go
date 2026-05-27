@@ -55,7 +55,8 @@ type MySQLConfig struct {
 	InventoryDSN string `mapstructure:"inventoryDSN"`
 	OrderDSN     string `mapstructure:"orderDSN"`
 	PaymentDSN   string `mapstructure:"paymentDSN"`
-	ReadDSN      string `mapstructure:"readDSN"`
+	ReadDSN       string `mapstructure:"readDSN"`
+	FlashSaleDSN  string `mapstructure:"flashSaleDSN"`
 }
 
 type RedisConfig struct {

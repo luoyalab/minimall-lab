@@ -14,6 +14,7 @@
 | `order-service` | `order_db` | 订单、明细、Outbox |
 | `payment-service` | `payment_db` | 支付流水、Outbox |
 | `read_db` | analytics / rating / CDC | CQRS 读模型、评价、CDC 同步 |
+| `flash-sale-service` | `flash_sale_db` | 秒杀活动配置、预约凭证；热路径库存 Redis + Lua |
 
 **禁止**跨服务直连对方库。例如订单查价格必须 gRPC 调 `product-service`，扣库存必须调 `inventory-service`。
 
@@ -21,7 +22,7 @@
 
 ```text
 api-gateway
-  → user / product / inventory / order / payment / analytics / rating
+  → user / product / inventory / order / payment / analytics / rating / flash-sale
 
 order-service
   → user-service      （校验用户）
@@ -69,7 +70,8 @@ CDC（`cdc-sync-service`）从 `order_db` / `payment_db` binlog 同步到 `read_
 | 用户 | `user-service` | ✅ 基础；❌ 地址/积分 |
 | 订单 | `order-service` | ✅ 创建/查询/状态机雏形 |
 | 支付 | `payment-service` | ✅ Mock 支付 + Outbox |
-| 购物车/营销 | — | ❌ |
+| 秒杀 | `flash-sale-service` | ✅ Redis 原子扣减、幂等预约、独立 `flash_sale_db` |
+| 购物车/营销 | — | ❌ 券/满减待做 |
 | 物流 | — | ❌ |
 | 评价 | `rating-service` | ✅ 树形回复，已购校验 |
 

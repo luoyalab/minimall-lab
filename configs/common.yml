@@ -8,6 +8,7 @@ mysql: &mysql
   orderDSN: "root:minimall@tcp(mysql:3306)/order_db?parseTime=true"
   paymentDSN: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
   readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true&multiStatements=true"
+  flashSaleDSN: "root:minimall@tcp(mysql:3306)/flash_sale_db?parseTime=true"
 redis: &redis
   addr: "redis:6379"
   password: ""

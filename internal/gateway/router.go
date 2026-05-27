@@ -514,6 +514,86 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		resp, err := opts.Clients.Analytics.CDCStatus(c.Request.Context(), &pb.Empty{})
 		respondPB(c, resp, err)
 	})
+	admin.POST("/flash-sales", func(c *gin.Context) {
+		var body struct {
+			Title     string `json:"title"`
+			StartUnix int64  `json:"startUnix"`
+			EndUnix   int64  `json:"endUnix"`
+			SKUs      []struct {
+				ProductID       string `json:"productId"`
+				FlashPriceCents int64  `json:"flashPriceCents"`
+				TotalQuota      int32  `json:"totalQuota"`
+				LimitPerUser    int32  `json:"limitPerUser"`
+			} `json:"skus"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		req := &pb.CreateFlashSaleActivityRequest{
+			Title: body.Title, StartUnix: body.StartUnix, EndUnix: body.EndUnix,
+		}
+		for _, sku := range body.SKUs {
+			req.Skus = append(req.Skus, &pb.FlashSaleSKU{
+				ProductId: sku.ProductID, FlashPriceCents: sku.FlashPriceCents,
+				TotalQuota: sku.TotalQuota, LimitPerUser: sku.LimitPerUser,
+			})
+		}
+		resp, err := opts.Clients.FlashSale.CreateActivity(c.Request.Context(), req)
+		respondPB(c, resp, err)
+	})
+	admin.POST("/flash-sales/:activityID/publish", func(c *gin.Context) {
+		resp, err := opts.Clients.FlashSale.PublishActivity(c.Request.Context(), &pb.PublishFlashSaleActivityRequest{
+			ActivityId: c.Param("activityID"),
+		})
+		respondPB(c, resp, err)
+	})
+
+	r.GET("/flash-sales/:activityID", func(c *gin.Context) {
+		resp, err := opts.Clients.FlashSale.GetActivity(c.Request.Context(), &pb.GetFlashSaleActivityRequest{
+			ActivityId: c.Param("activityID"),
+		})
+		respondPB(c, resp, err)
+	})
+	protected.POST("/flash-sales/:activityID/reserve", func(c *gin.Context) {
+		uid := middleware.UserIDFromContext(c)
+		if uid == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "login required"})
+			return
+		}
+		var body struct {
+			ProductID      string `json:"productId"`
+			Quantity       int32  `json:"quantity"`
+			IdempotencyKey string `json:"idempotencyKey"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if body.IdempotencyKey == "" {
+			body.IdempotencyKey = c.GetHeader("Idempotency-Key")
+		}
+		resp, err := opts.Clients.FlashSale.TryReserve(c.Request.Context(), &pb.TryFlashSaleReserveRequest{
+			ActivityId:     c.Param("activityID"),
+			ProductId:      body.ProductID,
+			UserId:         uid,
+			Quantity:       body.Quantity,
+			IdempotencyKey: body.IdempotencyKey,
+		})
+		respondPB(c, resp, err)
+	})
+	protected.POST("/flash-sales/reservations/:reservationID/confirm", func(c *gin.Context) {
+		resp, err := opts.Clients.FlashSale.ConfirmReservation(c.Request.Context(), &pb.ConfirmFlashSaleReservationRequest{
+			ReservationId: c.Param("reservationID"),
+		})
+		respondPB(c, resp, err)
+	})
+	protected.POST("/flash-sales/reservations/:reservationID/cancel", func(c *gin.Context) {
+		resp, err := opts.Clients.FlashSale.CancelReservation(c.Request.Context(), &pb.CancelFlashSaleReservationRequest{
+			ReservationId: c.Param("reservationID"),
+		})
+		respondPB(c, resp, err)
+	})
 
 	return r
 }
@@ -542,7 +622,9 @@ func errorCodeToHTTP(c int) int {
 		return http.StatusNotFound
 	case c >= 20001 && c <= 29999:
 		return http.StatusNotFound
-	case c >= 40001:
+	case c >= 40001 && c <= 49999:
+		return http.StatusConflict
+	case c >= 60001 && c <= 69999:
 		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
