@@ -20,8 +20,8 @@ func (r *mysqlRepo) CreateOrder(ctx context.Context, order Order, items []OrderI
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO orders(order_id, user_id, amount, status) VALUES(?, ?, ?, ?)`,
-		order.OrderID, order.UserID, order.Amount, order.Status); err != nil {
+	if _, err := tx.Exec(`INSERT INTO orders(order_id, user_id, amount, status, reservation_id) VALUES(?, ?, ?, ?, ?)`,
+		order.OrderID, order.UserID, order.Amount, order.Status, order.ReservationID); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
@@ -42,8 +42,8 @@ func (r *mysqlRepo) CreateOrder(ctx context.Context, order Order, items []OrderI
 
 func (r *mysqlRepo) GetOrder(ctx context.Context, orderID string) (Order, []OrderItem, error) {
 	var order Order
-	if err := r.db.QueryRow(`SELECT order_id, user_id, amount, status FROM orders WHERE order_id = ?`, orderID).
-		Scan(&order.OrderID, &order.UserID, &order.Amount, &order.Status); err != nil {
+	if err := r.db.QueryRow(`SELECT order_id, user_id, amount, status, COALESCE(reservation_id, '') FROM orders WHERE order_id = ?`, orderID).
+		Scan(&order.OrderID, &order.UserID, &order.Amount, &order.Status, &order.ReservationID); err != nil {
 		return order, nil, err
 	}
 	rows, err := r.db.Query(`SELECT product_id, quantity, price FROM order_items WHERE order_id = ?`, orderID)

@@ -135,6 +135,7 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 	}
 
 	order := Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: StatusStockLocked}
+	order.ReservationID = req.ReservationID
 	outbox, err := outboxOrderCreated(order)
 	if err != nil {
 		s.rollback(ctx, deducted)
@@ -162,12 +163,6 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 
 	_ = s.repo.UpdateStatus(ctx, orderID, StatusPaymentPending)
 	order.Status = StatusPaymentPending
-	if req.ReservationID != "" {
-		if err := s.confirmFlashReservationWithRetry(ctx, orderID, req.ReservationID); err != nil {
-			s.logger.Warn("confirm flash sale reservation failed after retries",
-				"orderID", orderID, "reservationID", req.ReservationID, "error", err)
-		}
-	}
 
 	s.metrics.RecordOrder(kit.MetricResultSuccess, amount)
 	s.logger.LogAttrs(ctx, slog.LevelInfo, "order created",
@@ -188,6 +183,25 @@ func (s *Service) rollback(ctx context.Context, deducted []OrderItemInput) {
 	for _, item := range deducted {
 		_ = s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
 	}
+}
+
+func (s *Service) HandlePaymentSucceeded(ctx context.Context, orderID string) error {
+	order, _, err := s.repo.GetOrder(ctx, orderID)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.UpdateStatus(ctx, orderID, StatusPaid); err != nil {
+		return err
+	}
+	if order.ReservationID == "" || s.flashSale == nil {
+		return nil
+	}
+	if err := s.confirmFlashReservationWithRetry(ctx, orderID, order.ReservationID); err != nil {
+		s.logger.Warn("async confirm flash reservation failed",
+			"orderID", orderID, "reservationID", order.ReservationID, "error", err)
+		return err
+	}
+	return nil
 }
 
 func (s *Service) confirmFlashReservationWithRetry(ctx context.Context, orderID, reservationID string) error {

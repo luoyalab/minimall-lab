@@ -26,13 +26,13 @@ func main() {
 	defer app.Close()
 
 	orderMetrics := order.NewMetrics(app.Metrics.Registerer(), app.Config.Service.Name)
+	pub, sub, err := events.Messaging(app.NATS, app.Config.NATS)
+	if err != nil {
+		slog.Error("order messaging", "error", err)
+		return
+	}
 
 	if app.Config.Outbox.Enabled && app.DB != nil && app.NATS != nil {
-		pub, _, err := events.Messaging(app.NATS, app.Config.NATS)
-		if err != nil {
-			slog.Error("order event publisher", "error", err)
-			return
-		}
 		kit.StartOutboxPublisher(app.Context(), app.DB, pub, app.Logger, app.Metrics, orderMetrics.RecordOutboxPublished)
 	}
 
@@ -63,6 +63,10 @@ func main() {
 	}
 
 	svc := order.NewService(order.NewMySQLRepository(app.DB), users, products, inventory, payments, flashSales, orderMetrics)
+	if err := order.NewConsumer(sub, svc, app.Logger).Start(); err != nil {
+		slog.Error("order event consumer", "error", err)
+		return
+	}
 	if err := app.Serve(func(s *grpc.Server) {
 		pb.RegisterOrderServiceServer(s, order.NewGRPCServer(svc))
 	}); err != nil {

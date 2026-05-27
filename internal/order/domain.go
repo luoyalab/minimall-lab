@@ -1,10 +1,11 @@
 package order
 
 type Order struct {
-	OrderID string
-	UserID  string
-	Amount  int64
-	Status  string
+	OrderID        string
+	UserID         string
+	Amount         int64
+	Status         string
+	ReservationID  string
 }
 
 type OrderItem struct {
