@@ -158,6 +158,7 @@ type Order struct {
 	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	Items         []*OrderItem           `protobuf:"bytes,5,rep,name=items,proto3" json:"items,omitempty"`
 	Payment       *OrderPayment          `protobuf:"bytes,6,opt,name=payment,proto3" json:"payment,omitempty"`
+	ReservationId string                 `protobuf:"bytes,7,opt,name=reservation_id,json=reservationId,proto3" json:"reservation_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -232,6 +233,13 @@ func (x *Order) GetPayment() *OrderPayment {
 		return x.Payment
 	}
 	return nil
+}
+
+func (x *Order) GetReservationId() string {
+	if x != nil {
+		return x.ReservationId
+	}
+	return ""
 }
 
 type CreateOrderRequest struct {
@@ -353,14 +361,15 @@ const file_order_order_proto_rawDesc = "" +
 	"payment_id\x18\x01 \x01(\tR\tpaymentId\x12\x19\n" +
 	"\border_id\x18\x02 \x01(\tR\aorderId\x12\x16\n" +
 	"\x06amount\x18\x03 \x01(\x03R\x06amount\x12\x16\n" +
-	"\x06status\x18\x04 \x01(\tR\x06status\"\xce\x01\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\"\xf5\x01\n" +
 	"\x05Order\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06amount\x18\x03 \x01(\x03R\x06amount\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12,\n" +
 	"\x05items\x18\x05 \x03(\v2\x16.minimall.v1.OrderItemR\x05items\x123\n" +
-	"\apayment\x18\x06 \x01(\v2\x19.minimall.v1.OrderPaymentR\apayment\"\x82\x01\n" +
+	"\apayment\x18\x06 \x01(\v2\x19.minimall.v1.OrderPaymentR\apayment\x12%\n" +
+	"\x0ereservation_id\x18\a \x01(\tR\rreservationId\"\x82\x01\n" +
 	"\x12CreateOrderRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12,\n" +
 	"\x05items\x18\x02 \x03(\v2\x16.minimall.v1.OrderItemR\x05items\x12%\n" +

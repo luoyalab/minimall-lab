@@ -25,6 +25,7 @@ message Order {
   string status = 4;
   repeated OrderItem items = 5;
   OrderPayment payment = 6;
+  string reservation_id = 7;
 }
 
 message CreateOrderRequest {

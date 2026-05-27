@@ -40,10 +40,11 @@ func (s *GRPCServer) GetOrder(ctx context.Context, req *pb.GetOrderRequest) (*pb
 
 func orderToPB(order Order, items []OrderItem, payment *pb.Payment) *pb.Order {
 	out := &pb.Order{
-		OrderId: order.OrderID,
-		UserId:  order.UserID,
-		Amount:  order.Amount,
-		Status:  order.Status,
+		OrderId:       order.OrderID,
+		UserId:        order.UserID,
+		Amount:        order.Amount,
+		Status:        order.Status,
+		ReservationId: order.ReservationID,
 	}
 	for _, item := range items {
 		out.Items = append(out.Items, &pb.OrderItem{
