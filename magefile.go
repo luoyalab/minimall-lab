@@ -124,6 +124,15 @@ func Migrations() {
 	fmt.Println("Migrations are stored under migrations/<db>/001_init.sql and are mirrored by service bootstrap schema initialization.")
 }
 
+
+func ContractCheck() error {
+	return run("python3", "scripts/contract_check.py")
+}
+
+func ContractSmoke() error {
+	return run("sh", "scripts/contract_smoke.sh")
+}
+
 func compose(args ...string) error {
 	cmd := exec.Command("docker", append([]string{"compose"}, args...)...)
 	cmd.Stdout = os.Stdout
