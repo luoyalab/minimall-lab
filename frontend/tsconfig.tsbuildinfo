@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/admin/AdminDashboardPage.tsx","./src/components/Layout.tsx","./src/lib/api.ts","./src/storefront/HomePage.tsx","./src/storefront/LoginPage.tsx","./src/storefront/OrdersPage.tsx"],"errors":true,"version":"5.9.3"}
