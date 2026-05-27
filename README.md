@@ -124,6 +124,17 @@ CQRS（命令/查询分离、**Outbox 事件 + Binlog CDC** 双通道、报表 A
 
 四层架构（Nginx / etcd 动态配置 / Redis+MinIO / JetStream）实现说明见 [docs/layers.md](docs/layers.md)。
 
+## 文档导航
+
+- [架构说明](docs/architecture.md)
+- [开发指南](docs/development.md)
+- [数据库迁移](docs/migrations.md)
+- [RPC 内部文档](docs/rpc-internal.md)
+- [API 接口文档](docs/api-reference.md)
+- [文档规范](docs/documentation-standards.md)
+- [文档模板：API](docs/templates/api-endpoint-template.md)
+- [文档模板：RPC 变更](docs/templates/rpc-change-template.md)
+
 ## 目录结构
 
 ```text
