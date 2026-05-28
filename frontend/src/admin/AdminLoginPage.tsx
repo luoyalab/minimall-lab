@@ -28,7 +28,7 @@ export default function AdminLoginPage() {
       setAdminToken(out.token);
       setMessageType("success");
       setMessage(`登录成功：${out.username}，正在进入后台...`);
-      navigate("/admin/products");
+      navigate("/admin/publish");
     } catch (e) {
       setMessageType("error");
       setMessage(`登录失败：${String(e)}`);

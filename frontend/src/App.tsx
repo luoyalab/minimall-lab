@@ -8,6 +8,7 @@ import AdminDashboardPage from "./admin/AdminDashboardPage";
 import ProductDetailPage from "./storefront/ProductDetailPage";
 import AdminLayout from "./admin/AdminLayout";
 import AdminProductsPage from "./admin/AdminProductsPage";
+import AdminPublishPage from "./admin/AdminPublishPage";
 import AdminOrdersPage from "./admin/AdminOrdersPage";
 import AdminFlashSalesPage from "./admin/AdminFlashSalesPage";
 import AdminLoginPage from "./admin/AdminLoginPage";
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/admin-login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboardPage />} />
+          <Route path="publish" element={<AdminPublishPage />} />
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
           <Route path="flash-sales" element={<AdminFlashSalesPage />} />

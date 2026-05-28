@@ -97,8 +97,8 @@ http://localhost:5173
 
 ```text
 1) 管理员登录: /admin-login （账号 admin / 密码 minimall-admin）
-2) 后台发布商品: /admin/products （创建商品 + 设置库存）
-3) 后台发布秒杀: /admin/flash-sales （创建活动 + 发布）
+2) 后台一键发布: /admin/publish （创建商品 + 设库存 + 可选创建并发布秒杀）
+3) 后台高级管理: /admin/products、/admin/flash-sales（查询与单独操作）
 4) 用户登录: /login （获取 JWT）
 5) 普通购买: 商城加入购物车 -> /cart 提交订单 -> /orders 发起支付
 6) 参与秒杀: 商城输入活动ID并秒杀预占 -> 自动跳转 /cart -> 提交秒杀订单

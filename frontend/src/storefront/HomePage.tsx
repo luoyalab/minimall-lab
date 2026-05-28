@@ -9,7 +9,9 @@ type Reservation = { reservationID: string };
 export default function HomePage() {
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
-  const [activityID, setActivityID] = useState("");
+  const [activityID, setActivityID] = useState(
+    localStorage.getItem("minimall_current_flash_activity_id") || ""
+  );
   const [message, setMessage] = useState("");
 
   useEffect(() => {
