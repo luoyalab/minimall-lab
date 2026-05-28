@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { adminRequest, apiRequest, getAdminKey } from "../lib/api";
+import { adminRequest, apiRequest, hasAdminAuth } from "../lib/api";
 import type { ListProductsResponse, Product } from "../storefront/types";
 import Feedback from "../components/Feedback";
 
@@ -16,7 +16,7 @@ export default function AdminProductsPage() {
   const [messageType, setMessageType] = useState<FeedbackType>("info");
 
   const createProduct = async () => {
-    if (!getAdminKey()) {
+    if (!hasAdminAuth()) {
       setMessageType("error");
       setMessage("请先在 /admin-login 完成管理员登录");
       return;
@@ -37,7 +37,7 @@ export default function AdminProductsPage() {
   };
 
   const setInventory = async () => {
-    if (!getAdminKey()) {
+    if (!hasAdminAuth()) {
       setMessageType("error");
       setMessage("请先在 /admin-login 完成管理员登录");
       return;

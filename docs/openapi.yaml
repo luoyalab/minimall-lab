@@ -49,6 +49,22 @@ components:
         userID:
           type: string
       required: [token, userID]
+    AdminLoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required: [username, password]
+    AdminLoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        username:
+          type: string
+      required: [token, username]
     UserCreateRequest:
       type: object
       properties:
@@ -265,6 +281,29 @@ components:
             required: [productId, flashPriceCents, totalQuota]
       required: [title, startUnix, endUnix, skus]
 paths:
+  /admin/auth/login:
+    post:
+      tags: [Admin, Auth]
+      summary: Admin login (username/password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginRequest"
+      responses:
+        "200":
+          description: Admin token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /auth/token:
     post:
       tags: [Auth]

@@ -76,8 +76,12 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 	r.POST("/auth/token", func(c *gin.Context) {
 		middleware.IssueToken(c, opts.Settings)
 	})
+	r.POST("/admin/auth/login", func(c *gin.Context) {
+		middleware.IssueAdminLogin(c, opts.Settings)
+	})
 
 	protected := r.Group("/", middleware.RequireJWT(opts.Settings))
+	requireAdmin := middleware.RequireAdmin(opts.Settings)
 
 	r.POST("/users", func(c *gin.Context) {
 		var body struct {
@@ -276,7 +280,7 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 	})
 
 	// Legacy sellable API: product_id == sku_id
-	r.POST("/products", func(c *gin.Context) {
+	r.POST("/products", requireAdmin, func(c *gin.Context) {
 		var body struct {
 			ProductID  string `json:"productID"`
 			Name       string `json:"name"`
@@ -346,7 +350,7 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		respondPB(c, resp, err)
 	})
 
-	r.POST("/inventory", func(c *gin.Context) {
+	r.POST("/inventory", requireAdmin, func(c *gin.Context) {
 		var body struct {
 			ProductID string `json:"productID"`
 			Quantity  int32  `json:"quantity"`
@@ -453,7 +457,7 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		respondPB(c, resp, err)
 	})
 
-	admin := r.Group("/admin", middleware.RequireAdminKey(opts.Settings))
+	admin := r.Group("/admin", requireAdmin)
 	admin.GET("/overview", func(c *gin.Context) {
 		resp, err := opts.Clients.Analytics.Overview(c.Request.Context(), &pb.Empty{})
 		respondPB(c, resp, err)

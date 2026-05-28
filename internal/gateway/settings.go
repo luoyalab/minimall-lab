@@ -31,6 +31,12 @@ func (s *RuntimeSettings) Apply(cfg kit.GatewayConfig) {
 	if cfg.AdminAPIKey != "" {
 		s.AdminAPIKey = cfg.AdminAPIKey
 	}
+	if cfg.AdminUsername != "" {
+		s.AdminUsername = cfg.AdminUsername
+	}
+	if cfg.AdminPassword != "" {
+		s.AdminPassword = cfg.AdminPassword
+	}
 	s.JWTEnabled = cfg.JWTEnabled
 }
 

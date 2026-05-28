@@ -1,22 +1,8 @@
 package middleware
 
-import (
-	"net/http"
+import "github.com/gin-gonic/gin"
 
-	"github.com/gin-gonic/gin"
-)
-
+// RequireAdminKey is kept as an alias for backward compatibility in tests and callers.
 func RequireAdminKey(settings SettingsProvider) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		cfg := settings.Snapshot()
-		if cfg.AdminAPIKey == "" {
-			c.Next()
-			return
-		}
-		if c.GetHeader("X-Admin-Key") != cfg.AdminAPIKey {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "admin key required"})
-			return
-		}
-		c.Next()
-	}
+	return RequireAdmin(settings)
 }

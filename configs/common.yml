@@ -31,4 +31,6 @@ gateway: &gateway
   jwtSecret: "minimall-dev-jwt-secret-change-me"
   rateLimitPerSecond: 50
   adminAPIKey: "minimall-admin-key"
+  adminUsername: "admin"
+  adminPassword: "minimall-admin"
   etcdConfigKey: "/minimall/runtime/gateway"

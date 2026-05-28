@@ -8,12 +8,27 @@
 
 - `Content-Type: application/json`
 - JWT：`Authorization: Bearer <token>`
-- 管理端：`X-Admin-Key: minimall-admin-key`
+- 管理端（推荐）：`POST /admin/auth/login` 获取管理员 JWT，后续请求带 `Authorization: Bearer <admin-token>`
+- 管理端（兼容）：`X-Admin-Key: minimall-admin-key`
 - 响应错误统一结构：`{"error":"..."}`
 
 ## 2. 认证
 
-### 2.1 签发 JWT
+### 2.1 管理员登录
+
+`POST /admin/auth/login`
+
+```json
+{"username":"admin","password":"minimall-admin"}
+```
+
+响应：
+
+```json
+{"token":"<admin-jwt>","username":"admin"}
+```
+
+### 2.2 用户签发 JWT
 
 `POST /auth/token`
 

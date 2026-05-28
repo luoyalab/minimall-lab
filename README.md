@@ -96,7 +96,7 @@ http://localhost:5173
 前后台联调最短路径：
 
 ```text
-1) 管理员登录: /admin-login （输入 admin key，默认 minimall-admin-key）
+1) 管理员登录: /admin-login （账号 admin / 密码 minimall-admin）
 2) 后台发布商品: /admin/products （创建商品 + 设置库存）
 3) 后台发布秒杀: /admin/flash-sales （创建活动 + 发布）
 4) 用户登录: /login （获取 JWT）

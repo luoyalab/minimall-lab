@@ -84,6 +84,8 @@ type GatewayConfig struct {
 	JWTSecret          string `mapstructure:"jwtSecret"`
 	RateLimitPerSecond int    `mapstructure:"rateLimitPerSecond"`
 	AdminAPIKey        string `mapstructure:"adminAPIKey"`
+	AdminUsername      string `mapstructure:"adminUsername"`
+	AdminPassword      string `mapstructure:"adminPassword"`
 	EtcdConfigKey      string `mapstructure:"etcdConfigKey"`
 }
 
