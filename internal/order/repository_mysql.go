@@ -80,6 +80,37 @@ func (r *mysqlRepo) UpdateStatusIfCurrent(ctx context.Context, orderID, fromStat
 	return n > 0, nil
 }
 
+func (r *mysqlRepo) WithAdvisoryLock(ctx context.Context, lockName string, fn func(context.Context) error) (bool, error) {
+	if lockName == "" {
+		return false, nil
+	}
+	conn, err := r.db.Conn(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer conn.Close()
+
+	var acquired int
+	if err := conn.QueryRowContext(ctx, `SELECT GET_LOCK(?, 0)`, lockName).Scan(&acquired); err != nil {
+		return false, err
+	}
+	if acquired != 1 {
+		return false, nil
+	}
+	defer func() {
+		var released int
+		_ = conn.QueryRowContext(context.Background(), `SELECT RELEASE_LOCK(?)`, lockName).Scan(&released)
+	}()
+
+	if fn == nil {
+		return true, nil
+	}
+	if err := fn(ctx); err != nil {
+		return true, err
+	}
+	return true, nil
+}
+
 func (r *mysqlRepo) ListTimedOutPendingOrders(ctx context.Context, createdBeforeUnix int64, limit int) ([]Order, error) {
 	if limit <= 0 {
 		limit = 100
@@ -105,6 +136,48 @@ LIMIT ?
 		orders = append(orders, o)
 	}
 	return orders, rows.Err()
+}
+
+func (r *mysqlRepo) ListUserOrders(ctx context.Context, userID, status string, page, pageSize int) ([]Order, int64, error) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+	offset := (page - 1) * pageSize
+	where := "WHERE user_id = ?"
+	args := []any{userID}
+	if status != "" {
+		where += " AND status = ?"
+		args = append(args, status)
+	}
+	var total int64
+	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM orders `+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	queryArgs := append(append([]any{}, args...), pageSize, offset)
+	rows, err := r.db.QueryContext(ctx, `
+SELECT order_id, user_id, amount, status, COALESCE(reservation_id, '')
+FROM orders `+where+`
+ORDER BY created_at DESC
+LIMIT ? OFFSET ?`, queryArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	var orders []Order
+	for rows.Next() {
+		var o Order
+		if err := rows.Scan(&o.OrderID, &o.UserID, &o.Amount, &o.Status, &o.ReservationID); err != nil {
+			return nil, 0, err
+		}
+		orders = append(orders, o)
+	}
+	return orders, total, rows.Err()
 }
 
 func (r *mysqlRepo) UpsertCompensationTask(ctx context.Context, orderID, taskType, lastError string, nextAttemptAt time.Time) error {

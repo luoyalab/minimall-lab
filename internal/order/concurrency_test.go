@@ -42,6 +42,14 @@ func (r *concurrentRepo) UpdateStatusIfCurrent(ctx context.Context, orderID, fro
 	r.order.Status = toStatus
 	return true, nil
 }
+func (r *concurrentRepo) WithAdvisoryLock(ctx context.Context, lockName string, fn func(context.Context) error) (bool, error) {
+	if fn != nil {
+		if err := fn(ctx); err != nil {
+			return true, err
+		}
+	}
+	return true, nil
+}
 func (r *concurrentRepo) ListTimedOutPendingOrders(ctx context.Context, createdBeforeUnix int64, limit int) ([]Order, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -49,6 +57,9 @@ func (r *concurrentRepo) ListTimedOutPendingOrders(ctx context.Context, createdB
 		return nil, nil
 	}
 	return []Order{r.order}, nil
+}
+func (r *concurrentRepo) ListUserOrders(ctx context.Context, userID, status string, page, pageSize int) ([]Order, int64, error) {
+	return nil, 0, nil
 }
 func (r *concurrentRepo) UpsertCompensationTask(ctx context.Context, orderID, taskType, lastError string, nextAttemptAt time.Time) error {
 	return nil

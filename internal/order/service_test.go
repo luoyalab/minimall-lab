@@ -27,8 +27,19 @@ func (m *mockRepo) UpdateStatus(ctx context.Context, orderID, status string) err
 func (m *mockRepo) UpdateStatusIfCurrent(ctx context.Context, orderID, fromStatus, toStatus string) (bool, error) {
 	return true, nil
 }
+func (m *mockRepo) WithAdvisoryLock(ctx context.Context, lockName string, fn func(context.Context) error) (bool, error) {
+	if fn != nil {
+		if err := fn(ctx); err != nil {
+			return true, err
+		}
+	}
+	return true, nil
+}
 func (m *mockRepo) ListTimedOutPendingOrders(ctx context.Context, createdBeforeUnix int64, limit int) ([]Order, error) {
 	return nil, nil
+}
+func (m *mockRepo) ListUserOrders(ctx context.Context, userID, status string, page, pageSize int) ([]Order, int64, error) {
+	return nil, 0, nil
 }
 func (m *mockRepo) UpsertCompensationTask(ctx context.Context, orderID, taskType, lastError string, nextAttemptAt time.Time) error {
 	return nil

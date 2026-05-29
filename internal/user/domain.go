@@ -3,6 +3,7 @@ package user
 type User struct {
 	UserID   string
 	Nickname string
+	Username string
 }
 
 type Address struct {
@@ -13,4 +14,11 @@ type Address struct {
 	Region      string
 	Detail      string
 	IsDefault   bool
+}
+
+type CartItem struct {
+	ProductID   string
+	ProductName string
+	PriceCents  int64
+	Quantity    int32
 }

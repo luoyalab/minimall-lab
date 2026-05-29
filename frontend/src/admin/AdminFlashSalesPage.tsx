@@ -35,7 +35,7 @@ export default function AdminFlashSalesPage() {
     setMessage("创建活动中...");
     const now = Math.floor(Date.now() / 1000);
     try {
-      const out = await adminRequest<{ activityID?: string }>("/admin/flash-sales", {
+      const out = await adminRequest<{ activityID?: string; activity_id?: string }>("/admin/flash-sales", {
         method: "POST",
         body: JSON.stringify({
           title,
@@ -44,13 +44,14 @@ export default function AdminFlashSalesPage() {
           skus: [{ productId: productID, flashPriceCents, totalQuota, limitPerUser }]
         })
       });
-      if (out.activityID) {
-        setActivityID(out.activityID);
-        const next = [out.activityID, ...historyIDs.filter((id) => id !== out.activityID)].slice(0, 20);
+      const id = out.activityID || out.activity_id;
+      if (id) {
+        setActivityID(id);
+        const next = [id, ...historyIDs.filter((hid) => hid !== id)].slice(0, 20);
         setHistoryIDs(next);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
       }
-      setMessage(`活动创建成功：${out.activityID || "-"}`);
+      setMessage(`活动创建成功：${id || "-"}`);
     } catch (e) {
       setMessage(`创建活动失败：${String(e)}`);
     }

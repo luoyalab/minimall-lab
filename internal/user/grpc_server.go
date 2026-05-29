@@ -28,7 +28,74 @@ func (s *GRPCServer) GetUser(ctx context.Context, req *pb.GetUserRequest) (*pb.U
 	if err != nil {
 		return nil, err
 	}
-	return &pb.User{UserId: u.UserID, Nickname: u.Nickname}, nil
+	return &pb.User{UserId: u.UserID, Nickname: u.Nickname, Username: u.Username}, nil
+}
+
+func (s *GRPCServer) RegisterUser(ctx context.Context, req *pb.RegisterUserRequest) (*pb.User, error) {
+	u, err := s.svc.Register(ctx, req.Username, req.Password, req.Nickname)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.User{UserId: u.UserID, Nickname: u.Nickname, Username: u.Username}, nil
+}
+
+func (s *GRPCServer) LoginUser(ctx context.Context, req *pb.LoginUserRequest) (*pb.LoginUserResponse, error) {
+	u, err := s.svc.Login(ctx, req.Username, req.Password)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.LoginUserResponse{UserId: u.UserID, Nickname: u.Nickname, Username: u.Username}, nil
+}
+
+func toPBCartItems(items []CartItem) []*pb.CartItem {
+	out := make([]*pb.CartItem, 0, len(items))
+	for _, item := range items {
+		out = append(out, &pb.CartItem{
+			ProductId: item.ProductID, ProductName: item.ProductName,
+			PriceCents: item.PriceCents, Quantity: item.Quantity,
+		})
+	}
+	return out
+}
+
+func (s *GRPCServer) GetCart(ctx context.Context, req *pb.GetCartRequest) (*pb.GetCartResponse, error) {
+	items, err := s.svc.GetCart(ctx, req.UserId)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetCartResponse{Items: toPBCartItems(items)}, nil
+}
+
+func (s *GRPCServer) AddCartItem(ctx context.Context, req *pb.AddCartItemRequest) (*pb.GetCartResponse, error) {
+	items, err := s.svc.AddCartItem(ctx, req.UserId, req.ProductId, req.ProductName, req.PriceCents, req.Quantity)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetCartResponse{Items: toPBCartItems(items)}, nil
+}
+
+func (s *GRPCServer) UpdateCartItem(ctx context.Context, req *pb.UpdateCartItemRequest) (*pb.GetCartResponse, error) {
+	items, err := s.svc.UpdateCartItem(ctx, req.UserId, req.ProductId, req.Quantity)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetCartResponse{Items: toPBCartItems(items)}, nil
+}
+
+func (s *GRPCServer) RemoveCartItem(ctx context.Context, req *pb.RemoveCartItemRequest) (*pb.GetCartResponse, error) {
+	items, err := s.svc.RemoveCartItem(ctx, req.UserId, req.ProductId)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetCartResponse{Items: toPBCartItems(items)}, nil
+}
+
+func (s *GRPCServer) ClearCart(ctx context.Context, req *pb.ClearCartRequest) (*pb.GetCartResponse, error) {
+	items, err := s.svc.ClearCart(ctx, req.UserId)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.GetCartResponse{Items: toPBCartItems(items)}, nil
 }
 
 func toPBAddress(a Address) *pb.Address {

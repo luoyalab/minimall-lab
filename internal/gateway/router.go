@@ -2,7 +2,6 @@ package gateway
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -12,11 +11,11 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"minimall-lab/internal/gateway/middleware"
 	"minimall-lab/internal/kit"
-	"minimall-lab/internal/kit/errors"
 	pb "minimall-protocol/gen/go/pb"
 )
 
 const gatewayRequestTimeout = 5 * time.Second
+const storefrontCurrentFlashActivityKey = "storefront:current_flash_activity_id"
 
 type RouterOptions struct {
 	Clients        *Clients
@@ -60,6 +59,21 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 			opts.Platform.ObserveHTTP(c.Request.Method, path, c.Writer.Status(), time.Since(start))
 		}
 	})
+	r.Use(func(c *gin.Context) {
+		origin := c.GetHeader("Origin")
+		if origin != "" {
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Vary", "Origin")
+			c.Header("Access-Control-Allow-Credentials", "true")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Admin-Key, Idempotency-Key")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		}
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+		c.Next()
+	})
 
 	r.GET("/healthz", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
@@ -73,15 +87,18 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		r.GET("/metrics", gin.WrapH(opts.Platform.Handler()))
 	}
 
+	protected := r.Group("/", middleware.RequireJWT(opts.Settings))
+	requireAdmin := middleware.RequireAdmin(opts.Settings)
+	h := newHandler(opts)
+
 	r.POST("/auth/token", func(c *gin.Context) {
 		middleware.IssueToken(c, opts.Settings)
 	})
+	r.POST("/auth/register", h.register)
+	r.POST("/auth/login", h.login)
 	r.POST("/admin/auth/login", func(c *gin.Context) {
 		middleware.IssueAdminLogin(c, opts.Settings)
 	})
-
-	protected := r.Group("/", middleware.RequireJWT(opts.Settings))
-	requireAdmin := middleware.RequireAdmin(opts.Settings)
 
 	r.POST("/users", func(c *gin.Context) {
 		var body struct {
@@ -318,6 +335,8 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		resp, err := opts.Clients.Product.ListProducts(c.Request.Context(), q)
 		respondPB(c, resp, err)
 	})
+	r.GET("/storefront/home", h.storefrontHome)
+	r.GET("/storefront/products", h.storefrontProducts)
 	r.GET("/products/:productID", func(c *gin.Context) {
 		resp, err := opts.Clients.Product.GetProduct(c.Request.Context(), &pb.GetProductRequest{ProductId: c.Param("productID")})
 		respondPB(c, resp, err)
@@ -369,37 +388,16 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		respondPB(c, resp, err)
 	})
 
-	protected.POST("/orders", func(c *gin.Context) {
-		var body struct {
-			UserID        string `json:"userID"`
-			ReservationID string `json:"reservationID"`
-			Items         []struct {
-				ProductID string `json:"productID"`
-				Quantity  int32  `json:"quantity"`
-			} `json:"items"`
-		}
-		if err := c.ShouldBindJSON(&body); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-		if uid := middleware.UserIDFromContext(c); uid != "" && body.UserID != "" && uid != body.UserID {
-			c.JSON(http.StatusForbidden, gin.H{"error": "token user mismatch"})
-			return
-		}
-		if body.UserID == "" {
-			body.UserID = middleware.UserIDFromContext(c)
-		}
-		req := &pb.CreateOrderRequest{UserId: body.UserID, ReservationId: body.ReservationID}
-		for _, item := range body.Items {
-			req.Items = append(req.Items, &pb.OrderItem{ProductId: item.ProductID, Quantity: item.Quantity})
-		}
-		resp, err := opts.Clients.Order.CreateOrder(c.Request.Context(), req)
-		respondPB(c, resp, err)
-	})
-	protected.GET("/orders/:orderID", func(c *gin.Context) {
-		resp, err := opts.Clients.Order.GetOrder(c.Request.Context(), &pb.GetOrderRequest{OrderId: c.Param("orderID")})
-		respondPB(c, resp, err)
-	})
+	protected.GET("/cart", h.getCart)
+	protected.POST("/cart/items", h.addCartItem)
+	protected.PUT("/cart/items/:productID", h.updateCartItem)
+	protected.DELETE("/cart/items/:productID", h.removeCartItem)
+	protected.DELETE("/cart", h.clearCart)
+
+	protected.POST("/orders", h.createOrder)
+	protected.GET("/orders", h.listOrders)
+	protected.GET("/orders/:orderID", h.getOrder)
+	protected.GET("/me/overview", h.meOverview)
 
 	protected.POST("/orders/:orderID/ratings", func(c *gin.Context) {
 		userID := middleware.UserIDFromContext(c)
@@ -448,14 +446,8 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		respondPB(c, resp, err)
 	})
 
-	protected.POST("/payments/:orderID/pay", func(c *gin.Context) {
-		resp, err := opts.Clients.Payment.PayOrder(c.Request.Context(), &pb.PayOrderRequest{OrderId: c.Param("orderID")})
-		respondPB(c, resp, err)
-	})
-	protected.GET("/payments/:paymentID", func(c *gin.Context) {
-		resp, err := opts.Clients.Payment.GetPayment(c.Request.Context(), &pb.GetPaymentRequest{PaymentId: c.Param("paymentID")})
-		respondPB(c, resp, err)
-	})
+	protected.POST("/payments/:orderID/pay", h.payOrder)
+	protected.GET("/payments/:paymentID", h.getPayment)
 
 	admin := r.Group("/admin", requireAdmin)
 	admin.GET("/overview", func(c *gin.Context) {
@@ -551,7 +543,115 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 		resp, err := opts.Clients.FlashSale.PublishActivity(c.Request.Context(), &pb.PublishFlashSaleActivityRequest{
 			ActivityId: c.Param("activityID"),
 		})
-		respondPB(c, resp, err)
+		if err != nil {
+			respondPB(c, nil, err)
+			return
+		}
+		h.setCurrentFlashActivity(c, c.Param("activityID"))
+		respondPB(c, resp, nil)
+	})
+	admin.POST("/publish-product", func(c *gin.Context) {
+		var body struct {
+			ProductID       string `json:"productID"`
+			Name            string `json:"name"`
+			Price           int64  `json:"price"`
+			Quantity        int32  `json:"quantity"`
+			EnableFlash     bool   `json:"enableFlash"`
+			FlashTitle      string `json:"flashTitle"`
+			FlashPriceCents int64  `json:"flashPriceCents"`
+			TotalQuota      int32  `json:"totalQuota"`
+			LimitPerUser    int32  `json:"limitPerUser"`
+			DurationSec     int64  `json:"durationSec"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if body.Name == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "name is required"})
+			return
+		}
+		if body.ProductID == "" {
+			body.ProductID = kit.NewID("prd")
+		}
+		if body.Price <= 0 || body.Quantity <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "price and quantity must be positive"})
+			return
+		}
+		ctx := c.Request.Context()
+		if _, err := opts.Clients.Product.CreateProduct(ctx, &pb.CreateProductRequest{
+			ProductId: body.ProductID,
+			Name:      body.Name,
+			Price:     body.Price,
+		}); err != nil {
+			respondPB(c, nil, err)
+			return
+		}
+		if _, err := opts.Clients.Inventory.SetStock(ctx, &pb.SetStockRequest{
+			ProductId: body.ProductID,
+			Quantity:  body.Quantity,
+		}); err != nil {
+			respondPB(c, nil, err)
+			return
+		}
+		out := gin.H{
+			"productID":    body.ProductID,
+			"name":         body.Name,
+			"price":        body.Price,
+			"quantity":     body.Quantity,
+			"flashEnabled": body.EnableFlash,
+		}
+		if !body.EnableFlash {
+			c.JSON(http.StatusOK, out)
+			return
+		}
+		if body.FlashPriceCents <= 0 || body.TotalQuota <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "flashPriceCents and totalQuota must be positive when enableFlash=true"})
+			return
+		}
+		if body.LimitPerUser <= 0 {
+			body.LimitPerUser = 1
+		}
+		if body.FlashTitle == "" {
+			body.FlashTitle = "限时秒杀"
+		}
+		duration := body.DurationSec
+		if duration <= 0 {
+			duration = 3600
+		}
+		now := time.Now().Unix()
+		created, err := opts.Clients.FlashSale.CreateActivity(ctx, &pb.CreateFlashSaleActivityRequest{
+			Title:     body.FlashTitle,
+			StartUnix: now,
+			EndUnix:   now + duration,
+			Skus: []*pb.FlashSaleSKU{{
+				ProductId:       body.ProductID,
+				FlashPriceCents: body.FlashPriceCents,
+				TotalQuota:      body.TotalQuota,
+				LimitPerUser:    body.LimitPerUser,
+			}},
+		})
+		if err != nil {
+			respondPB(c, nil, err)
+			return
+		}
+		activityID := created.GetActivityId()
+		if activityID == "" {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "flash sale activity created without activity id"})
+			return
+		}
+		published, err := opts.Clients.FlashSale.PublishActivity(ctx, &pb.PublishFlashSaleActivityRequest{
+			ActivityId: activityID,
+		})
+		if err != nil {
+			respondPB(c, nil, err)
+			return
+		}
+		out["activityID"] = activityID
+		out["flashTitle"] = body.FlashTitle
+		out["flashStatus"] = published.GetStatus()
+		h.setCurrentFlashActivity(c, activityID)
+		c.JSON(http.StatusOK, out)
 	})
 
 	r.GET("/flash-sales/:activityID", func(c *gin.Context) {
@@ -603,43 +703,3 @@ func SetupRouter(opts RouterOptions) *gin.Engine {
 	return r
 }
 
-func respondPB(c *gin.Context, out any, err error) {
-	if err != nil {
-		code := http.StatusBadGateway
-		if ce, ok := err.(errors.CodeError); ok {
-			code = errorCodeToHTTP(ce.Code())
-		}
-		c.JSON(code, gin.H{"error": err.Error()})
-		return
-	}
-	c.JSON(http.StatusOK, out)
-}
-
-func errorCodeToHTTP(c int) int {
-	switch {
-	case c == errors.ErrBadRequest:
-		return http.StatusBadRequest
-	case c == errors.ErrNotFound:
-		return http.StatusNotFound
-	case c == errors.ErrConflict:
-		return http.StatusConflict
-	case c >= 10001 && c <= 19999:
-		return http.StatusNotFound
-	case c >= 20001 && c <= 29999:
-		return http.StatusNotFound
-	case c >= 40001 && c <= 49999:
-		return http.StatusConflict
-	case c >= 60001 && c <= 69999:
-		return http.StatusConflict
-	default:
-		return http.StatusInternalServerError
-	}
-}
-
-func parseUnixQuery(v string) (int64, error) {
-	n, err := strconv.ParseInt(v, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("invalid unix timestamp: %s", v)
-	}
-	return n, nil
-}

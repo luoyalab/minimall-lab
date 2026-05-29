@@ -38,6 +38,26 @@ func (s *GRPCServer) GetOrder(ctx context.Context, req *pb.GetOrderRequest) (*pb
 	return orderToPB(order, items, nil), nil
 }
 
+func (s *GRPCServer) ListUserOrders(ctx context.Context, req *pb.ListUserOrdersRequest) (*pb.ListUserOrdersResponse, error) {
+	orders, total, err := s.svc.ListUserOrders(ctx, req.UserId, req.Status, int(req.Page), int(req.PageSize))
+	if err != nil {
+		return nil, err
+	}
+	page := int(req.Page)
+	if page < 1 {
+		page = 1
+	}
+	pageSize := int(req.PageSize)
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	out := &pb.ListUserOrdersResponse{Total: total, Page: int32(page), PageSize: int32(pageSize)}
+	for _, o := range orders {
+		out.Orders = append(out.Orders, orderToPB(o, nil, nil))
+	}
+	return out, nil
+}
+
 func orderToPB(order Order, items []OrderItem, payment *pb.Payment) *pb.Order {
 	out := &pb.Order{
 		OrderId:       order.OrderID,

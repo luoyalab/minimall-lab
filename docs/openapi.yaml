@@ -327,6 +327,65 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register user and issue JWT
+      responses:
+        "200":
+          description: Registered
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login with username and password
+      responses:
+        "200":
+          description: Logged in
+  /storefront/home:
+    get:
+      tags: [Product]
+      summary: Storefront home aggregate
+      responses:
+        "200":
+          description: Products and optional flash activity
+  /storefront/products:
+    get:
+      tags: [Product]
+      summary: Published storefront products
+      responses:
+        "200":
+          description: Product list
+  /cart:
+    get:
+      tags: [Order]
+      summary: Get cart
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Cart
+    delete:
+      tags: [Order]
+      summary: Clear cart
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Cleared
+  /cart/items:
+    post:
+      tags: [Order]
+      summary: Add cart item
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Updated cart
+  /me/overview:
+    get:
+      tags: [Order]
+      summary: Personal center overview
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Overview
   /users:
     post:
       tags: [User]
@@ -443,6 +502,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    get:
+      tags: [Order]
+      summary: List current user orders
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: pageSize
+          schema: { type: integer }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: Order list (analytics read model with order-service fallback)
   /orders/{orderID}:
     get:
       tags: [Order]

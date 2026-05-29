@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { apiRequest, authedRequest } from "../lib/api";
+import { apiRequest, authedRequest, hasUserToken } from "../lib/api";
 import type { Order, Product } from "./types";
 import { addToCart } from "./cart";
 
@@ -35,10 +35,18 @@ export default function ProductDetailPage() {
     }
   };
 
-  const pushToCart = () => {
+  const pushToCart = async () => {
     if (!product) return;
-    addToCart({ productID: product.productID, name: product.name, price: product.price }, quantity);
-    setMessage("已加入购物车");
+    if (!hasUserToken()) {
+      setMessage("请先登录后再加入购物车");
+      return;
+    }
+    try {
+      await addToCart({ productID: product.productID, name: product.name, price: product.price }, quantity);
+      setMessage("已加入购物车");
+    } catch (e) {
+      setMessage(`加入购物车失败：${String(e)}`);
+    }
   };
 
   if (!product) {

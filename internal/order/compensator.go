@@ -18,16 +18,17 @@ func StartPaymentTimeoutCompensator(ctx context.Context, svc *Service, logger *s
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			n, err := svc.CompensatePaymentTimeout(ctx, 15*time.Minute, 200)
+			acquired, n, retried, err := svc.RunPaymentTimeoutCompensationCycle(ctx, 15*time.Minute, 200)
 			if err != nil {
 				logger.Warn("payment timeout compensator failed", "error", err)
-			} else if n > 0 {
-				logger.Info("payment timeout compensated", "count", n)
-			}
-			retried, err := svc.RetryCompensationTasks(ctx, 200)
-			if err != nil {
-				logger.Warn("payment compensation retry failed", "error", err)
 				continue
+			}
+			if !acquired {
+				logger.Debug("payment timeout compensator skipped due to lock")
+				continue
+			}
+			if n > 0 {
+				logger.Info("payment timeout compensated", "count", n)
 			}
 			if retried > 0 {
 				logger.Info("payment compensation retried", "count", retried)

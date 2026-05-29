@@ -7,11 +7,67 @@ option go_package = "minimall-protocol/gen/go/pb;pb";
 message User {
   string user_id = 1;
   string nickname = 2;
+  string username = 3;
 }
 
 message CreateUserRequest {
   string user_id = 1;
   string nickname = 2;
+}
+
+message RegisterUserRequest {
+  string username = 1;
+  string password = 2;
+  string nickname = 3;
+}
+
+message LoginUserRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginUserResponse {
+  string user_id = 1;
+  string nickname = 2;
+  string username = 3;
+}
+
+message CartItem {
+  string product_id = 1;
+  string product_name = 2;
+  int64 price_cents = 3;
+  int32 quantity = 4;
+}
+
+message GetCartRequest {
+  string user_id = 1;
+}
+
+message GetCartResponse {
+  repeated CartItem items = 1;
+}
+
+message AddCartItemRequest {
+  string user_id = 1;
+  string product_id = 2;
+  string product_name = 3;
+  int64 price_cents = 4;
+  int32 quantity = 5;
+}
+
+message UpdateCartItemRequest {
+  string user_id = 1;
+  string product_id = 2;
+  int32 quantity = 3;
+}
+
+message RemoveCartItemRequest {
+  string user_id = 1;
+  string product_id = 2;
+}
+
+message ClearCartRequest {
+  string user_id = 1;
 }
 
 message GetUserRequest {
@@ -60,6 +116,14 @@ message EmptyUser {}
 service UserService {
   rpc CreateUser(CreateUserRequest) returns (User);
   rpc GetUser(GetUserRequest) returns (User);
+  rpc RegisterUser(RegisterUserRequest) returns (User);
+  rpc LoginUser(LoginUserRequest) returns (LoginUserResponse);
+
+  rpc GetCart(GetCartRequest) returns (GetCartResponse);
+  rpc AddCartItem(AddCartItemRequest) returns (GetCartResponse);
+  rpc UpdateCartItem(UpdateCartItemRequest) returns (GetCartResponse);
+  rpc RemoveCartItem(RemoveCartItemRequest) returns (GetCartResponse);
+  rpc ClearCart(ClearCartRequest) returns (GetCartResponse);
 
   rpc ListUserAddresses(ListUserAddressesRequest) returns (ListUserAddressesResponse);
   rpc CreateUserAddress(CreateUserAddressRequest) returns (Address);

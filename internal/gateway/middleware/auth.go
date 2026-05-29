@@ -29,21 +29,44 @@ func IssueToken(c *gin.Context, settings SettingsProvider) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "userID is required"})
 		return
 	}
-	cfg := settings.Snapshot()
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
-		UserID: body.UserID,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			Subject:   body.UserID,
-		},
-	})
-	signed, err := token.SignedString([]byte(cfg.JWTSecret))
+	writeUserToken(c, settings, body.UserID, "", "")
+}
+
+func IssueTokenForUserID(c *gin.Context, settings SettingsProvider, userID string) {
+	writeUserToken(c, settings, userID, "", "")
+}
+
+func IssueAuthResponse(c *gin.Context, settings SettingsProvider, userID, username, nickname string) {
+	writeUserToken(c, settings, userID, username, nickname)
+}
+
+func writeUserToken(c *gin.Context, settings SettingsProvider, userID, username, nickname string) {
+	signed, err := signUserJWT(settings, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"token": signed, "userID": body.UserID})
+	out := gin.H{"token": signed, "userID": userID}
+	if username != "" {
+		out["username"] = username
+	}
+	if nickname != "" {
+		out["nickname"] = nickname
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func signUserJWT(settings SettingsProvider, userID string) (string, error) {
+	cfg := settings.Snapshot()
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
+		UserID: userID,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Subject:   userID,
+		},
+	})
+	return token.SignedString([]byte(cfg.JWTSecret))
 }
 
 func RequireJWT(settings SettingsProvider) gin.HandlerFunc {

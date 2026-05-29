@@ -46,6 +46,8 @@ type Service struct {
 	logger    *slog.Logger
 }
 
+const paymentTimeoutCompensatorLock = "order:job:payment-timeout-compensator"
+
 func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort, flashSale FlashSalePort, metrics *Metrics) *Service {
 	return &Service{
 		repo:      repo,
@@ -187,6 +189,13 @@ func (s *Service) GetOrder(ctx context.Context, orderID string) (Order, []OrderI
 	return order, items, nil
 }
 
+func (s *Service) ListUserOrders(ctx context.Context, userID, status string, page, pageSize int) ([]Order, int64, error) {
+	if userID == "" {
+		return nil, 0, errors.ErrBadRequestErr.Wrap("user_id is required")
+	}
+	return s.repo.ListUserOrders(ctx, userID, status, page, pageSize)
+}
+
 func (s *Service) rollback(ctx context.Context, deducted []OrderItemInput) {
 	for _, item := range deducted {
 		_ = s.inventory.RollbackStock(ctx, item.ProductID, int32(item.Quantity))
@@ -275,6 +284,29 @@ func (s *Service) RetryCompensationTasks(ctx context.Context, limit int) (int, e
 		done++
 	}
 	return done, nil
+}
+
+func (s *Service) RunPaymentTimeoutCompensationCycle(ctx context.Context, timeout time.Duration, limit int) (bool, int, int, error) {
+	var cancelled, retried int
+	acquired, err := s.repo.WithAdvisoryLock(ctx, paymentTimeoutCompensatorLock, func(lockCtx context.Context) error {
+		var runErr error
+		cancelled, runErr = s.CompensatePaymentTimeout(lockCtx, timeout, limit)
+		if runErr != nil {
+			return runErr
+		}
+		retried, runErr = s.RetryCompensationTasks(lockCtx, limit)
+		return runErr
+	})
+	if err != nil {
+		s.metrics.RecordCompensatorRun("error", 0, 0)
+		return acquired, cancelled, retried, err
+	}
+	if !acquired {
+		s.metrics.RecordCompensatorRun("skipped", 0, 0)
+		return false, 0, 0, nil
+	}
+	s.metrics.RecordCompensatorRun("success", cancelled, retried)
+	return true, cancelled, retried, nil
 }
 
 func (s *Service) compensateOrder(ctx context.Context, o Order) error {

@@ -346,6 +346,142 @@ func (x *GetOrderRequest) GetOrderId() string {
 	return ""
 }
 
+type ListUserOrdersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserOrdersRequest) Reset() {
+	*x = ListUserOrdersRequest{}
+	mi := &file_order_order_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserOrdersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserOrdersRequest) ProtoMessage() {}
+
+func (x *ListUserOrdersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_order_order_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserOrdersRequest.ProtoReflect.Descriptor instead.
+func (*ListUserOrdersRequest) Descriptor() ([]byte, []int) {
+	return file_order_order_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListUserOrdersRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ListUserOrdersRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ListUserOrdersRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListUserOrdersRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListUserOrdersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Orders        []*Order               `protobuf:"bytes,1,rep,name=orders,proto3" json:"orders,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUserOrdersResponse) Reset() {
+	*x = ListUserOrdersResponse{}
+	mi := &file_order_order_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUserOrdersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUserOrdersResponse) ProtoMessage() {}
+
+func (x *ListUserOrdersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_order_order_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUserOrdersResponse.ProtoReflect.Descriptor instead.
+func (*ListUserOrdersResponse) Descriptor() ([]byte, []int) {
+	return file_order_order_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListUserOrdersResponse) GetOrders() []*Order {
+	if x != nil {
+		return x.Orders
+	}
+	return nil
+}
+
+func (x *ListUserOrdersResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ListUserOrdersResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListUserOrdersResponse) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
 var File_order_order_proto protoreflect.FileDescriptor
 
 const file_order_order_proto_rawDesc = "" +
@@ -375,10 +511,21 @@ const file_order_order_proto_rawDesc = "" +
 	"\x05items\x18\x02 \x03(\v2\x16.minimall.v1.OrderItemR\x05items\x12%\n" +
 	"\x0ereservation_id\x18\x03 \x01(\tR\rreservationId\",\n" +
 	"\x0fGetOrderRequest\x12\x19\n" +
-	"\border_id\x18\x01 \x01(\tR\aorderId2\x90\x01\n" +
+	"\border_id\x18\x01 \x01(\tR\aorderId\"y\n" +
+	"\x15ListUserOrdersRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\x8b\x01\n" +
+	"\x16ListUserOrdersResponse\x12*\n" +
+	"\x06orders\x18\x01 \x03(\v2\x12.minimall.v1.OrderR\x06orders\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize2\xeb\x01\n" +
 	"\fOrderService\x12B\n" +
 	"\vCreateOrder\x12\x1f.minimall.v1.CreateOrderRequest\x1a\x12.minimall.v1.Order\x12<\n" +
-	"\bGetOrder\x12\x1c.minimall.v1.GetOrderRequest\x1a\x12.minimall.v1.OrderB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
+	"\bGetOrder\x12\x1c.minimall.v1.GetOrderRequest\x1a\x12.minimall.v1.Order\x12Y\n" +
+	"\x0eListUserOrders\x12\".minimall.v1.ListUserOrdersRequest\x1a#.minimall.v1.ListUserOrdersResponseB Z\x1eminimall-protocol/gen/go/pb;pbb\x06proto3"
 
 var (
 	file_order_order_proto_rawDescOnce sync.Once
@@ -392,27 +539,32 @@ func file_order_order_proto_rawDescGZIP() []byte {
 	return file_order_order_proto_rawDescData
 }
 
-var file_order_order_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_order_order_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_order_order_proto_goTypes = []any{
-	(*OrderItem)(nil),          // 0: minimall.v1.OrderItem
-	(*OrderPayment)(nil),       // 1: minimall.v1.OrderPayment
-	(*Order)(nil),              // 2: minimall.v1.Order
-	(*CreateOrderRequest)(nil), // 3: minimall.v1.CreateOrderRequest
-	(*GetOrderRequest)(nil),    // 4: minimall.v1.GetOrderRequest
+	(*OrderItem)(nil),              // 0: minimall.v1.OrderItem
+	(*OrderPayment)(nil),           // 1: minimall.v1.OrderPayment
+	(*Order)(nil),                  // 2: minimall.v1.Order
+	(*CreateOrderRequest)(nil),     // 3: minimall.v1.CreateOrderRequest
+	(*GetOrderRequest)(nil),        // 4: minimall.v1.GetOrderRequest
+	(*ListUserOrdersRequest)(nil),  // 5: minimall.v1.ListUserOrdersRequest
+	(*ListUserOrdersResponse)(nil), // 6: minimall.v1.ListUserOrdersResponse
 }
 var file_order_order_proto_depIdxs = []int32{
 	0, // 0: minimall.v1.Order.items:type_name -> minimall.v1.OrderItem
 	1, // 1: minimall.v1.Order.payment:type_name -> minimall.v1.OrderPayment
 	0, // 2: minimall.v1.CreateOrderRequest.items:type_name -> minimall.v1.OrderItem
-	3, // 3: minimall.v1.OrderService.CreateOrder:input_type -> minimall.v1.CreateOrderRequest
-	4, // 4: minimall.v1.OrderService.GetOrder:input_type -> minimall.v1.GetOrderRequest
-	2, // 5: minimall.v1.OrderService.CreateOrder:output_type -> minimall.v1.Order
-	2, // 6: minimall.v1.OrderService.GetOrder:output_type -> minimall.v1.Order
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	2, // 3: minimall.v1.ListUserOrdersResponse.orders:type_name -> minimall.v1.Order
+	3, // 4: minimall.v1.OrderService.CreateOrder:input_type -> minimall.v1.CreateOrderRequest
+	4, // 5: minimall.v1.OrderService.GetOrder:input_type -> minimall.v1.GetOrderRequest
+	5, // 6: minimall.v1.OrderService.ListUserOrders:input_type -> minimall.v1.ListUserOrdersRequest
+	2, // 7: minimall.v1.OrderService.CreateOrder:output_type -> minimall.v1.Order
+	2, // 8: minimall.v1.OrderService.GetOrder:output_type -> minimall.v1.Order
+	6, // 9: minimall.v1.OrderService.ListUserOrders:output_type -> minimall.v1.ListUserOrdersResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_order_order_proto_init() }
@@ -426,7 +578,7 @@ func file_order_order_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_order_order_proto_rawDesc), len(file_order_order_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

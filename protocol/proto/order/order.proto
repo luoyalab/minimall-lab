@@ -38,7 +38,22 @@ message GetOrderRequest {
   string order_id = 1;
 }
 
+message ListUserOrdersRequest {
+  string user_id = 1;
+  string status = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message ListUserOrdersResponse {
+  repeated Order orders = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
 service OrderService {
   rpc CreateOrder(CreateOrderRequest) returns (Order);
   rpc GetOrder(GetOrderRequest) returns (Order);
+  rpc ListUserOrders(ListUserOrdersRequest) returns (ListUserOrdersResponse);
 }

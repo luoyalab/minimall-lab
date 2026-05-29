@@ -4,6 +4,7 @@ import HomePage from "./storefront/HomePage";
 import OrdersPage from "./storefront/OrdersPage";
 import LoginPage from "./storefront/LoginPage";
 import CartPage from "./storefront/CartPage";
+import MePage from "./storefront/MePage";
 import AdminDashboardPage from "./admin/AdminDashboardPage";
 import ProductDetailPage from "./storefront/ProductDetailPage";
 import AdminLayout from "./admin/AdminLayout";
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/products/:productID" element={<ProductDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/me" element={<MePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin-login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>

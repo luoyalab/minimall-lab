@@ -98,11 +98,12 @@ http://localhost:5173
 ```text
 1) 管理员登录: /admin-login （账号 admin / 密码 minimall-admin）
 2) 后台一键发布: /admin/publish （创建商品 + 设库存 + 可选创建并发布秒杀）
-3) 后台高级管理: /admin/products、/admin/flash-sales（查询与单独操作）
-4) 用户登录: /login （获取 JWT）
-5) 普通购买: 商城加入购物车 -> /cart 提交订单 -> /orders 发起支付
-6) 参与秒杀: 商城输入活动ID并秒杀预占 -> 自动跳转 /cart -> 提交秒杀订单
+3) 用户注册/登录: /login （用户名密码，返回 JWT）
+4) 普通购买: 首页选购 -> 服务端购物车 /cart -> 提交订单 -> /orders 或 /me 支付
+5) 参与秒杀: 首页「限时秒杀」区直接抢购 -> /cart -> 提交秒杀订单
 ```
+
+五阶段 API 说明见 [docs/minimal-mall-api.md](docs/minimal-mall-api.md)。
 
 | 组件 | 地址 |
 | --- | --- |

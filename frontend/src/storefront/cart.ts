@@ -1,3 +1,5 @@
+import { authedRequest, hasUserToken } from "../lib/api";
+
 export type CartItem = {
   productID: string;
   name: string;
@@ -5,23 +7,75 @@ export type CartItem = {
   quantity: number;
 };
 
-const CART_KEY = "minimall_cart_items";
+type RawCartItem = {
+  productId?: string;
+  product_id?: string;
+  productName?: string;
+  product_name?: string;
+  priceCents?: number;
+  price_cents?: number;
+  quantity?: number;
+};
 
-export function getCartItems(): CartItem[] {
-  return JSON.parse(localStorage.getItem(CART_KEY) || "[]") as CartItem[];
+type CartResp = { items?: RawCartItem[] };
+
+function normalizeItem(raw: RawCartItem): CartItem {
+  return {
+    productID: raw.productId || raw.product_id || "",
+    name: raw.productName || raw.product_name || "",
+    price: raw.priceCents ?? raw.price_cents ?? 0,
+    quantity: raw.quantity ?? 1
+  };
 }
 
-export function setCartItems(items: CartItem[]): void {
-  localStorage.setItem(CART_KEY, JSON.stringify(items));
+function normalizeCart(resp: CartResp): CartItem[] {
+  return (resp.items || []).map(normalizeItem);
 }
 
-export function addToCart(item: Omit<CartItem, "quantity">, quantity: number): void {
-  const items = getCartItems();
-  const idx = items.findIndex((v) => v.productID === item.productID);
-  if (idx >= 0) {
-    items[idx].quantity += quantity;
-  } else {
-    items.push({ ...item, quantity });
+export async function fetchCartItems(): Promise<CartItem[]> {
+  if (!hasUserToken()) return [];
+  const out = await authedRequest<CartResp>("/cart");
+  return normalizeCart(out);
+}
+
+export async function addToCart(item: Omit<CartItem, "quantity">, quantity: number): Promise<CartItem[]> {
+  const out = await authedRequest<CartResp>("/cart/items", {
+    method: "POST",
+    body: JSON.stringify({
+      productID: item.productID,
+      productName: item.name,
+      priceCents: item.price,
+      quantity
+    })
+  });
+  return normalizeCart(out);
+}
+
+export async function setCartItems(items: CartItem[]): Promise<CartItem[]> {
+  await authedRequest("/cart", { method: "DELETE" });
+  let latest: CartItem[] = [];
+  for (const item of items) {
+    latest = await addToCart(
+      { productID: item.productID, name: item.name, price: item.price },
+      item.quantity
+    );
   }
-  setCartItems(items);
+  return latest;
+}
+
+export async function updateCartQty(productID: string, quantity: number): Promise<CartItem[]> {
+  const out = await authedRequest<CartResp>(`/cart/items/${productID}`, {
+    method: "PUT",
+    body: JSON.stringify({ quantity })
+  });
+  return normalizeCart(out);
+}
+
+export async function removeCartItem(productID: string): Promise<CartItem[]> {
+  const out = await authedRequest<CartResp>(`/cart/items/${productID}`, { method: "DELETE" });
+  return normalizeCart(out);
+}
+
+export async function clearCart(): Promise<void> {
+  await authedRequest("/cart", { method: "DELETE" });
 }

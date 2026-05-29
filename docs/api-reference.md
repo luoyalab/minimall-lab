@@ -28,7 +28,23 @@
 {"token":"<admin-jwt>","username":"admin"}
 ```
 
-### 2.2 用户签发 JWT
+### 2.2 用户注册
+
+`POST /auth/register`
+
+```json
+{"username":"demo","password":"demo123","nickname":"演示用户"}
+```
+
+### 2.3 用户登录
+
+`POST /auth/login`
+
+```json
+{"username":"demo","password":"demo123"}
+```
+
+### 2.4 用户签发 JWT（开发）
 
 `POST /auth/token`
 
@@ -58,11 +74,16 @@
 - SPU：`POST /spus` `GET /spus` `GET /spus/:spuID`
 - SKU：`POST /skus` `GET /skus/:skuID` `PATCH /skus/:skuID/status`
 - 兼容商品接口：`POST /products` `GET /products` `GET /products/:productID`
+- 商城聚合：`GET /storefront/home` `GET /storefront/products`
+- 管理端一键发布：`POST /admin/publish-product`
 
-## 5. 库存
+## 5. 购物车
 
-- `POST /inventory`
-- `GET /inventory/:productID`
+- `GET /cart`（JWT）
+- `POST /cart/items`（JWT，服务端校验商品价格）
+- `PUT /cart/items/:productID`（JWT）
+- `DELETE /cart/items/:productID`（JWT）
+- `DELETE /cart`（JWT）
 
 ## 6. 订单与支付
 
@@ -85,14 +106,24 @@
 
 ### 6.2 查询订单
 
-- `GET /orders/:orderID`（JWT）
+- `GET /orders`（JWT，我的订单列表，读模型为空时回退 order-service）
+- `GET /orders/:orderID`（JWT，仅可查询本人订单）
 
-### 6.3 支付
+### 6.3 个人中心
+
+- `GET /me/overview`（JWT）
+
+### 6.4 支付
 
 - `POST /payments/:orderID/pay`（JWT）
 - `GET /payments/:paymentID`（JWT）
 
-## 7. 秒杀
+## 7. 库存
+
+- `POST /inventory`
+- `GET /inventory/:productID`
+
+## 8. 秒杀
 
 ### 用户侧
 
@@ -116,7 +147,7 @@
 - `POST /admin/flash-sales`
 - `POST /admin/flash-sales/:activityID/publish`
 
-## 8. 运营查询（Admin）
+## 9. 运营查询（Admin）
 
 - `GET /admin/overview`
 - `GET /admin/orders`
@@ -124,7 +155,7 @@
 - `GET /admin/products/sales`
 - `GET /admin/cdc/status`
 
-## 9. 状态码建议
+## 10. 状态码建议
 
 - `200`：成功
 - `400`：请求参数非法
@@ -134,10 +165,10 @@
 - `409`：冲突（库存不足、秒杀已售罄等）
 - `502`：网关下游服务不可用
 
-## 10. 联调顺序建议
+## 11. 联调顺序建议
 
-1. `POST /auth/token`
-2. 创建用户/商品/库存
-3. 创建订单
-4. 支付订单
-5. 查询 admin 报表确认读侧投影
+1. `POST /auth/register` 或 `POST /auth/login`
+2. `GET /storefront/home` 浏览商品
+3. `POST /cart/items` 加购 → `POST /orders` 下单
+4. `GET /orders` / `GET /me/overview` 查看订单
+5. `POST /payments/:orderID/pay` 支付

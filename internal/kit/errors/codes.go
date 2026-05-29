@@ -39,6 +39,7 @@ const (
 	ErrBadRequest   = 90002
 	ErrNotFound     = 90003
 	ErrConflict     = 90004
+	ErrUnauthorizedCode = 90005
 )
 
 var (
@@ -57,4 +58,5 @@ var (
 	ErrBadRequestErr     = NewCodeError(ErrBadRequest, "bad request")
 	ErrNotFoundErr       = NewCodeError(ErrNotFound, "not found")
 	ErrConflictErr       = NewCodeError(ErrConflict, "resource conflict")
+	ErrUnauthorized      = NewCodeError(ErrUnauthorizedCode, "unauthorized")
 )

@@ -1,38 +1,59 @@
 import { useEffect, useState } from "react";
-import { authedRequest } from "../lib/api";
+import { Link } from "react-router-dom";
+import { authedRequest, hasUserToken } from "../lib/api";
+import { orderFlowIndex, orderStatusLabel } from "./orderStatus";
 import type { Order } from "./types";
 import Feedback from "../components/Feedback";
 
 type FeedbackType = "info" | "success" | "error";
 
+type OrderListResp = {
+  orders?: Array<{ orderId?: string; status?: string; amount?: number }>;
+  total?: number;
+};
+
 export default function OrdersPage() {
-  const [orderID, setOrderID] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
+  const [statusFilter, setStatusFilter] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<FeedbackType>("info");
   const [pollingOrderID, setPollingOrderID] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const ids = JSON.parse(localStorage.getItem("minimall_order_ids") || "[]") as string[];
-    if (ids.length > 0) {
-      setOrderID(ids[0]);
+  const loadOrders = async () => {
+    if (!hasUserToken()) {
+      setMessageType("error");
+      setMessage("请先登录后查看订单");
+      return;
     }
-  }, []);
-
-  const queryOrder = async () => {
-    if (!orderID) return;
+    setLoading(true);
     setMessageType("info");
-    setMessage("查询中...");
+    setMessage("加载订单列表...");
     try {
-      const out = await authedRequest<Order>(`/orders/${orderID}`);
-      setOrders((prev) => [out, ...prev.filter((v) => v.orderID !== out.orderID)]);
+      const query = statusFilter ? `?status=${statusFilter}&page=1&pageSize=20` : "?page=1&pageSize=20";
+      const listResp = await authedRequest<OrderListResp>(`/orders${query}`);
+      const ids = (listResp.orders || []).map((v) => v.orderId).filter(Boolean) as string[];
+      if (ids.length === 0) {
+        setOrders([]);
+        setMessageType("info");
+        setMessage("暂无订单");
+        return;
+      }
+      const detailList = await Promise.all(ids.map((id) => authedRequest<Order>(`/orders/${id}`)));
+      setOrders(detailList);
       setMessageType("success");
-      setMessage(`查询成功：${out.orderID}`);
+      setMessage(`已加载 ${detailList.length} 条订单`);
     } catch (e) {
       setMessageType("error");
-      setMessage(`查询失败：${String(e)}`);
+      setMessage(`加载失败：${String(e)}`);
+    } finally {
+      setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (hasUserToken()) void loadOrders();
+  }, []);
 
   const fetchOrderByID = async (id: string): Promise<Order> => {
     const out = await authedRequest<Order>(`/orders/${id}`);
@@ -54,7 +75,7 @@ export default function OrdersPage() {
     }
     setPollingOrderID("");
     setMessageType("info");
-    setMessage(`支付处理中，请稍后手动查询：${id}`);
+    setMessage(`支付处理中，请稍后刷新：${id}`);
   };
 
   const payOrder = async (id: string) => {
@@ -76,37 +97,65 @@ export default function OrdersPage() {
       <h1>我的订单</h1>
       <div className="card">
         <label>
-          订单 ID
-          <input value={orderID} onChange={(e) => setOrderID(e.target.value)} />
+          状态筛选
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">全部</option>
+            <option value="PAYMENT_PENDING">待支付</option>
+            <option value="PAID">已支付</option>
+            <option value="CANCELLED">已取消</option>
+          </select>
         </label>
-        <button onClick={queryOrder}>查询订单</button>
+        <div className="actions">
+          <button onClick={loadOrders} disabled={loading}>
+            {loading ? "加载中..." : "刷新订单"}
+          </button>
+          <Link to="/me">个人中心</Link>
+        </div>
         <Feedback message={message} type={messageType} />
       </div>
 
       <div className="product-grid">
         {orders.map((o) => (
           <article key={o.orderID} className="card">
-            <h3>{o.orderID}</h3>
-            <p>状态: {o.status}</p>
-            <p>金额: {o.totalAmount}</p>
+            <h3 className="mono">{o.orderID}</h3>
+            <p>
+              状态: <span className="status-pill">{orderStatusLabel(o.status)}</span>
+            </p>
+            <div className="order-flow">
+              {["库存锁定", "待支付", "已支付"].map((label, idx) => (
+                <span key={label} className={orderFlowIndex(o.status) >= idx ? "flow-step active" : "flow-step"}>
+                  {label}
+                </span>
+              ))}
+            </div>
+            <p>金额: ¥{((o.totalAmount || 0) / 100).toFixed(2)}</p>
             <p>创建时间: {o.createdAt || "-"}</p>
-            <p>秒杀凭证: {o.reservationID || "-"}</p>
+            {o.reservationID ? <p>秒杀凭证: {o.reservationID}</p> : null}
             {o.items?.length ? (
               <div>
                 <strong>明细：</strong>
                 {o.items.map((it, idx) => (
                   <p key={`${o.orderID}-${it.productID}-${idx}`} className="mono">
-                    {it.productID} x {it.quantity} (unit: {it.unitPrice})
+                    {it.productID} x {it.quantity}
                   </p>
                 ))}
               </div>
             ) : null}
-            <button disabled={o.status === "PAID" || pollingOrderID === o.orderID} onClick={() => payOrder(o.orderID)}>
-              {pollingOrderID === o.orderID ? "轮询支付状态中..." : "发起支付"}
+            <button
+              disabled={o.status === "PAID" || o.status === "CANCELLED" || pollingOrderID === o.orderID}
+              onClick={() => payOrder(o.orderID)}
+            >
+              {pollingOrderID === o.orderID ? "轮询支付状态中..." : o.status === "PAID" ? "已支付" : "发起支付"}
             </button>
           </article>
         ))}
       </div>
+      {!loading && orders.length === 0 ? (
+        <div className="card">
+          <p className="tip">还没有订单，去首页选购商品吧。</p>
+          <Link to="/">返回商城首页</Link>
+        </div>
+      ) : null}
     </section>
   );
 }
