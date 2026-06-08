@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -93,7 +94,7 @@ func (b *JetStreamBus) Subscribe(subject, queue string, handler func(BusMessage)
 	if b == nil || b.js == nil {
 		return fmt.Errorf("jetstream is not initialized")
 	}
-	_, err := b.js.QueueSubscribe(subject, queue, func(msg *nats.Msg) {
+	handlerFn := func(msg *nats.Msg) {
 		var event BusMessage
 		if err := json.Unmarshal(msg.Data, &event); err != nil {
 			slog.Warn("drop invalid event", "subject", subject, "error", err)
@@ -116,14 +117,35 @@ func (b *JetStreamBus) Subscribe(subject, queue string, handler func(BusMessage)
 			return
 		}
 		_ = msg.Ack()
-	},
+	}
+	_, err := b.js.QueueSubscribe(subject, queue, handlerFn,
 		nats.BindStream(b.stream),
 		nats.Durable(queue),
 		nats.ManualAck(),
 		nats.AckWait(defaultJetStreamAckWait),
 		nats.MaxDeliver(defaultJetStreamMaxDeliver),
 	)
+	if err != nil && isConsumerConfigConflict(err) {
+		if deleteErr := b.js.DeleteConsumer(b.stream, queue); deleteErr != nil {
+			return fmt.Errorf("recreate durable consumer %s: delete old consumer: %w", queue, deleteErr)
+		}
+		_, err = b.js.QueueSubscribe(subject, queue, handlerFn,
+			nats.BindStream(b.stream),
+			nats.Durable(queue),
+			nats.ManualAck(),
+			nats.AckWait(defaultJetStreamAckWait),
+			nats.MaxDeliver(defaultJetStreamMaxDeliver),
+		)
+	}
 	return err
+}
+
+func isConsumerConfigConflict(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "configuration requests") && strings.Contains(msg, "consumer's value")
 }
 
 func (b *JetStreamBus) shouldSendToDLQ(msg *nats.Msg) bool {

@@ -29,6 +29,9 @@ sh scripts/contract_smoke.sh
 echo "== api full test (E2E) =="
 python3 scripts/api_full_test.py
 
+echo "== business flow test (E2E) =="
+python3 scripts/business_flow_test.py
+
 echo "== Go E2E smoke =="
 BASE_URL="$BASE_URL" go test -tags=e2e -count=1 -timeout=5m ./test/e2e/...
 
