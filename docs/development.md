@@ -33,10 +33,12 @@ go run github.com/magefile/mage prune       # 释放 Docker 构建缓存与悬�
 ## 重新生成 Protobuf
 
 ```bash
-go run github.com/magefile/mage proto
+sh scripts/proto_check.sh
 ```
 
-生成代码已纳入版本库，日常构建无需安装 protoc。
+协议检查会执行 Buf lint、可用时执行 breaking-change 检查、通过 Mage 重新生成代码，并校验 `protocol/gen/go/pb` 没有未提交差异。
+
+当前 Buf 配置对历史 RPC 命名保留了显式例外。新增 RPC 优先使用 `<Method>Request` / `<Method>Response`，并避免多个 RPC 复用同一个业务实体作为响应。
 
 ## 测试
 
@@ -75,4 +77,3 @@ go run github.com/magefile/mage loadorder
 go run github.com/magefile/mage loadmixed
 go run github.com/magefile/mage loadsoak
 ```
-

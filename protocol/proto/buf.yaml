@@ -1,0 +1,53 @@
+version: v1
+name: buf.build/minimall/protocol
+lint:
+  use:
+    - STANDARD
+  ignore_only:
+    PACKAGE_DIRECTORY_MATCH:
+      - analytics
+      - common
+      - events
+      - flashsale
+      - inventory
+      - order
+      - payment
+      - product
+      - rating
+      - user
+    PACKAGE_SAME_DIRECTORY:
+      - analytics
+      - common
+      - events
+      - flashsale
+      - inventory
+      - order
+      - payment
+      - product
+      - rating
+      - user
+    RPC_REQUEST_RESPONSE_UNIQUE:
+      - analytics
+      - flashsale
+      - inventory
+      - order
+      - payment
+      - product
+      - user
+    RPC_REQUEST_STANDARD_NAME:
+      - analytics
+      - flashsale
+      - inventory
+      - product
+      - rating
+      - user
+    RPC_RESPONSE_STANDARD_NAME:
+      - flashsale
+      - inventory
+      - order
+      - payment
+      - product
+      - user
+breaking:
+  use:
+    - FILE

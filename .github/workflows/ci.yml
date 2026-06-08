@@ -19,7 +19,7 @@ jobs:
       - run: go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
       - run: cd protocol && go mod download
       - run: go mod download
-      - run: go run github.com/magefile/mage proto
+      - run: sh scripts/proto_check.sh
       - run: cd protocol && go test ./...
       - run: sh scripts/test_unit.sh
       - run: go build ./...
@@ -44,6 +44,6 @@ jobs:
       - run: go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
       - run: cd protocol && go mod download
       - run: go mod download
-      - run: go run github.com/magefile/mage proto
+      - run: sh scripts/proto_check.sh
       - run: go run github.com/magefile/mage rebuild
       - run: sh scripts/test_integration.sh
