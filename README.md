@@ -156,6 +156,7 @@ CQRS（命令/查询分离、**Outbox 事件 + Binlog CDC** 双通道、报表 A
 - [架构说明](docs/architecture.md)
 - [后端接口与分层设计](docs/backend-architecture.md)
 - [开发指南](docs/development.md)
+- [部署说明](docs/deployment.md)
 - [测试指南](docs/testing.md)
 - [数据库迁移](docs/migrations.md)
 - [RPC 内部文档](docs/rpc-internal.md)
@@ -232,3 +233,5 @@ go run github.com/magefile/mage prune
 ```bash
 go run github.com/magefile/mage proto
 ```
+
+镜像版本、环境文件、健康检查和 `db-migrator` 发布步骤见 [docs/deployment.md](docs/deployment.md)。

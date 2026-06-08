@@ -20,6 +20,7 @@ var services = []string{
 	"flash-sale-service",
 	"cdc-sync-service",
 	"api-gateway",
+	"db-migrator",
 }
 
 func Build() error {
@@ -62,7 +63,7 @@ func Up() error {
 }
 
 func ensureGoServicesImage() error {
-	image := "minimall-lab/go-services:dev"
+	image := envDefault("MINIMALL_GO_IMAGE", "minimall/go-services") + ":" + envDefault("MINIMALL_IMAGE_TAG", "dev")
 	for _, svc := range services {
 		cmd := exec.Command("docker", "run", "--rm", "--entrypoint", "test", image, "-f", "/app/bin/"+svc)
 		if err := cmd.Run(); err != nil {
@@ -134,7 +135,6 @@ func Proto() {
 func Migrations() {
 	fmt.Println("Migrations are stored under migrations/<db>/001_init.sql and are mirrored by service bootstrap schema initialization.")
 }
-
 
 func ContractCheck() error {
 	return run("python3", "scripts/contract_check.py")

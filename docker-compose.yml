@@ -4,13 +4,26 @@ x-observability-env: &observability-env
   MINIMALL_OBSERVABILITY_OTLPENDPOINT: jaeger:4317
   MINIMALL_OBSERVABILITY_TRACINGINSECURE: "true"
 
+x-go-healthcheck: &go-healthcheck
+  test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8080/readyz >/dev/null || exit 1"]
+  interval: 10s
+  timeout: 3s
+  retries: 12
+  start_period: 20s
+
 # Single image for all Go binaries — one `docker compose build` instead of eight.
 x-go-services: &go-services
-  image: minimall-lab/go-services:dev
+  image: ${MINIMALL_GO_IMAGE:-minimall/go-services}:${MINIMALL_IMAGE_TAG:-dev}
   restart: unless-stopped
+  env_file:
+    - ./deployments/env/dev.env
+  healthcheck: *go-healthcheck
   build:
     context: .
     dockerfile: Dockerfile
+    args:
+      VERSION: ${MINIMALL_IMAGE_TAG:-dev}
+      VCS_REF: ${MINIMALL_VCS_REF:-local}
 
 services:
   mysql:
@@ -118,11 +131,23 @@ services:
     depends_on:
       - nats
 
+  db-migrator:
+    <<: *go-services
+    command: ["/app/bin/db-migrator"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      mysql: { condition: service_healthy }
+
   user-service:
     <<: *go-services
     command: ["/app/bin/user-service"]
     environment: *observability-env
-    depends_on: { mysql: { condition: service_healthy }, etcd: { condition: service_healthy } }
+    depends_on:
+      mysql: { condition: service_healthy }
+      db-migrator: { condition: service_completed_successfully }
+      etcd: { condition: service_healthy }
 
   product-service:
     <<: *go-services
@@ -130,6 +155,7 @@ services:
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
+      db-migrator: { condition: service_completed_successfully }
       etcd: { condition: service_healthy }
       redis: { condition: service_healthy }
       minio: { condition: service_healthy }
@@ -140,6 +166,7 @@ services:
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
+      db-migrator: { condition: service_completed_successfully }
       etcd: { condition: service_healthy }
       redis: { condition: service_healthy }
 
@@ -147,7 +174,11 @@ services:
     <<: *go-services
     command: ["/app/bin/payment-service"]
     environment: *observability-env
-    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
+    depends_on:
+      mysql: { condition: service_healthy }
+      db-migrator: { condition: service_completed_successfully }
+      nats: { condition: service_started }
+      etcd: { condition: service_healthy }
 
   order-service:
     <<: *go-services
@@ -155,18 +186,23 @@ services:
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
+      db-migrator: { condition: service_completed_successfully }
       nats: { condition: service_started }
       etcd: { condition: service_healthy }
-      user-service: { condition: service_started }
-      product-service: { condition: service_started }
-      inventory-service: { condition: service_started }
-      payment-service: { condition: service_started }
+      user-service: { condition: service_healthy }
+      product-service: { condition: service_healthy }
+      inventory-service: { condition: service_healthy }
+      payment-service: { condition: service_healthy }
 
   analytics-service:
     <<: *go-services
     command: ["/app/bin/analytics-service"]
     environment: *observability-env
-    depends_on: { mysql: { condition: service_healthy }, nats: { condition: service_started }, etcd: { condition: service_healthy } }
+    depends_on:
+      mysql: { condition: service_healthy }
+      db-migrator: { condition: service_completed_successfully }
+      nats: { condition: service_started }
+      etcd: { condition: service_healthy }
 
   rating-service:
     <<: *go-services
@@ -174,7 +210,8 @@ services:
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
-      analytics-service: { condition: service_started }
+      db-migrator: { condition: service_completed_successfully }
+      analytics-service: { condition: service_healthy }
       etcd: { condition: service_healthy }
 
   flash-sale-service:
@@ -183,6 +220,7 @@ services:
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
+      db-migrator: { condition: service_completed_successfully }
       etcd: { condition: service_healthy }
       redis: { condition: service_healthy }
 
@@ -192,8 +230,9 @@ services:
     environment: *observability-env
     depends_on:
       mysql: { condition: service_healthy }
-      order-service: { condition: service_started }
-      payment-service: { condition: service_started }
+      db-migrator: { condition: service_completed_successfully }
+      order-service: { condition: service_healthy }
+      payment-service: { condition: service_healthy }
 
   notification-service:
     <<: *go-services
@@ -208,14 +247,14 @@ services:
     depends_on:
       etcd: { condition: service_healthy }
       redis: { condition: service_healthy }
-      user-service: { condition: service_started }
-      product-service: { condition: service_started }
-      inventory-service: { condition: service_started }
-      order-service: { condition: service_started }
-      payment-service: { condition: service_started }
-      analytics-service: { condition: service_started }
-      flash-sale-service: { condition: service_started }
-      rating-service: { condition: service_started }
+      user-service: { condition: service_healthy }
+      product-service: { condition: service_healthy }
+      inventory-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+      payment-service: { condition: service_healthy }
+      analytics-service: { condition: service_healthy }
+      flash-sale-service: { condition: service_healthy }
+      rating-service: { condition: service_healthy }
 
   nginx:
     image: nginx:1.27-alpine

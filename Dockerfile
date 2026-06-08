@@ -12,11 +12,16 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     set -e; \
     for svc in user-service product-service inventory-service order-service payment-service \
-        notification-service analytics-service cdc-sync-service rating-service flash-sale-service api-gateway; do \
+        notification-service analytics-service cdc-sync-service rating-service flash-sale-service api-gateway db-migrator; do \
       CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/"$svc" ./cmd/"$svc"; \
     done
 
 FROM alpine:3.20
+ARG VERSION=dev
+ARG VCS_REF=unknown
+LABEL org.opencontainers.image.title="MiniMall Go Services" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}"
 WORKDIR /app
 COPY --from=build /out/ /app/bin/
 COPY configs /app/configs
