@@ -1,0 +1,19 @@
+version: "2"
+
+run:
+  modules-download-mode: readonly
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - govet
+    - ineffassign
+    - misspell
+  settings:
+    govet:
+      disable:
+        - copylocks
+  exclusions:
+    paths:
+      - protocol/gen

@@ -23,6 +23,9 @@ MiniMall 采用四层测试金字塔，由下到上：**单元 → API(httptest)
 # 第 1–2 层：单元 + API 覆盖 + race + 契约检查
 sh scripts/test_unit.sh
 
+# Go lint
+sh scripts/lint.sh
+
 # 第 3–4 层：需 Docker（Testcontainers + compose 栈）
 sh scripts/test_integration.sh
 
@@ -60,6 +63,7 @@ go test -bench=. -benchmem ./internal/gateway/...
 - `scripts/test_unit.sh` 对 `./internal/...` 默认门禁 **≥ 12%**（可用 `MIN_INTERNAL_COVERAGE=15` 调整）
 - 使用 **`-race`** 开启竞争检测
 - 契约：`scripts/contract_check.py` 比对 OpenAPI 与路由
+- Lint：`scripts/lint.sh` 与 CI 的 `golangci-lint` 使用同一份 `.golangci.yaml`
 
 ```bash
 go test ./internal/... -coverprofile=coverage.out -covermode=atomic
