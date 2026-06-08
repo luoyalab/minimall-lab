@@ -21,6 +21,7 @@ var services = []string{
 	"cdc-sync-service",
 	"api-gateway",
 	"db-migrator",
+	"readmodel-rebuild",
 }
 
 func Build() error {

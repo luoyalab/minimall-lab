@@ -78,6 +78,17 @@ helm upgrade --install minimall deployments/helm/minimall \
 
 Production should use `values-prod.yaml` plus platform-managed Secrets for database credentials, gateway credentials, and object-store credentials.
 
+## Read Model Rebuild
+
+When CDC checkpoints are wrong or the query-side tables need a full rebuild, run the dedicated job binary instead of hand-editing read tables:
+
+```bash
+docker compose run --rm --no-deps db-migrator
+docker compose run --rm db-migrator /app/bin/readmodel-rebuild
+```
+
+`readmodel-rebuild` reads `configs/cdc-sync-service.yml`, clears `order_read_model` and `order_item_read_model`, copies command-side order/payment rows, then persists the current MySQL binlog position into `cdc_checkpoint` so `cdc-sync-service` can resume from a known point.
+
 ## Local Rollout
 
 ```bash
