@@ -40,7 +40,7 @@ curl_json -H "$admin_hdr" -X POST "$base/admin/publish-product" -d "{\"productID
 
 echo "== cart + order =="
 curl_json -H "$auth_hdr" -X POST "$base/cart/items" -d "{\"productID\":\"$pid\",\"productName\":\"Smoke Product\",\"priceCents\":19900,\"quantity\":1}"
-order_resp="$(curl -sS -H "$auth_hdr" -X POST "$base/orders" -H 'Content-Type: application/json' -d "{\"items\":[{\"productID\":\"$pid\",\"quantity\":1}]}")"
+order_resp="$(curl -sS -H "$auth_hdr" -X POST "$base/orders" -H 'Content-Type: application/json' -H "Idempotency-Key: order-$suffix" -d "{\"items\":[{\"productID\":\"$pid\",\"quantity\":1}]}")"
 order_id="$(printf '%s' "$order_resp" | sed -n 's/.*"orderID":"\([^"]*\)".*/\1/p')"
 if [ -z "$order_id" ]; then
   order_id="$(printf '%s' "$order_resp" | sed -n 's/.*"orderId":"\([^"]*\)".*/\1/p')"

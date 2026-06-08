@@ -16,7 +16,7 @@ func NewGRPCServer(svc *Service) *GRPCServer {
 }
 
 func (s *GRPCServer) CreateOrder(ctx context.Context, req *pb.CreateOrderRequest) (*pb.Order, error) {
-	in := CreateOrderReq{UserID: req.UserId, ReservationID: req.ReservationId}
+	in := CreateOrderReq{UserID: req.UserId, ReservationID: req.ReservationId, IdempotencyKey: req.IdempotencyKey}
 	for _, item := range req.Items {
 		in.Items = append(in.Items, OrderItemInput{
 			ProductID: item.ProductId,
@@ -60,11 +60,12 @@ func (s *GRPCServer) ListUserOrders(ctx context.Context, req *pb.ListUserOrdersR
 
 func orderToPB(order Order, items []OrderItem, payment *pb.Payment) *pb.Order {
 	out := &pb.Order{
-		OrderId:       order.OrderID,
-		UserId:        order.UserID,
-		Amount:        order.Amount,
-		Status:        order.Status,
-		ReservationId: order.ReservationID,
+		OrderId:        order.OrderID,
+		UserId:         order.UserID,
+		Amount:         order.Amount,
+		Status:         order.Status,
+		ReservationId:  order.ReservationID,
+		IdempotencyKey: order.IdempotencyKey,
 	}
 	for _, item := range items {
 		out.Items = append(out.Items, &pb.OrderItem{

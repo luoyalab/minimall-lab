@@ -44,6 +44,7 @@ type CreateOrderReq struct {
 	UserID         string
 	ReservationID  string
 	Items          []OrderItemInput
+	IdempotencyKey string
 }
 
 type OrderItemInput struct {
@@ -58,7 +59,21 @@ type CreateOrderResp struct {
 }
 
 func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateOrderResp, error) {
+	req.UserID = strings.TrimSpace(req.UserID)
 	req.ReservationID = strings.TrimSpace(req.ReservationID)
+	req.IdempotencyKey = strings.TrimSpace(req.IdempotencyKey)
+	if req.UserID == "" || req.IdempotencyKey == "" {
+		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+		return nil, errors.ErrBadRequestErr.Wrap("user_id/idempotency_key required")
+	}
+	if existing, items, err := s.repo.GetOrderByIdempotency(ctx, req.IdempotencyKey); err == nil {
+		if existing.UserID != req.UserID {
+			s.metrics.RecordOrder(kit.MetricResultFailure, 0)
+			return nil, errors.ErrConflictErr.Wrap("idempotency key belongs to another user")
+		}
+		s.metrics.RecordOrder(kit.MetricResultSuccess, existing.Amount)
+		return &CreateOrderResp{Order: existing, Items: items}, nil
+	}
 	if err := s.users.GetUser(ctx, req.UserID); err != nil {
 		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
 		return nil, errors.ErrUserNotFound.Wrap("user not found", "userID", req.UserID)
@@ -116,7 +131,7 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 		deducted = append(deducted, raw)
 	}
 
-	order := Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: StatusStockLocked}
+	order := Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: StatusStockLocked, IdempotencyKey: req.IdempotencyKey}
 	order.ReservationID = req.ReservationID
 	outbox, err := outboxOrderCreated(order, items)
 	if err != nil {
@@ -133,7 +148,7 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 		return nil, err
 	}
 
-	payment, err := s.payments.CreatePayment(ctx, orderID, amount)
+	payment, err := s.payments.CreatePayment(ctx, orderID, amount, req.IdempotencyKey)
 	if err != nil {
 		s.rollback(ctx, deducted)
 		if req.ReservationID != "" {

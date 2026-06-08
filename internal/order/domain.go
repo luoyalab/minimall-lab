@@ -6,6 +6,7 @@ type Order struct {
 	Amount         int64
 	Status         string
 	ReservationID  string
+	IdempotencyKey string
 }
 
 type OrderItem struct {
@@ -15,10 +16,10 @@ type OrderItem struct {
 }
 
 type CompensationTask struct {
-	TaskID      int64
-	OrderID     string
-	TaskType    string
-	Status      string
-	Attempts    int
-	LastError   string
+	TaskID    int64
+	OrderID   string
+	TaskType  string
+	Status    string
+	Attempts  int
+	LastError string
 }

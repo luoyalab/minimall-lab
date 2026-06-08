@@ -10,9 +10,10 @@ import (
 
 func (h *Handler) createOrder(c *gin.Context) {
 	var body struct {
-		UserID        string `json:"userID"`
-		ReservationID string `json:"reservationID"`
-		Items         []struct {
+		UserID         string `json:"userID"`
+		ReservationID  string `json:"reservationID"`
+		IdempotencyKey string `json:"idempotencyKey"`
+		Items          []struct {
 			ProductID string `json:"productID"`
 			Quantity  int32  `json:"quantity"`
 		} `json:"items"`
@@ -28,7 +29,10 @@ func (h *Handler) createOrder(c *gin.Context) {
 	if body.UserID == "" {
 		body.UserID = uid
 	}
-	req := &pb.CreateOrderRequest{UserId: body.UserID, ReservationId: body.ReservationID}
+	if body.IdempotencyKey == "" {
+		body.IdempotencyKey = c.GetHeader("Idempotency-Key")
+	}
+	req := &pb.CreateOrderRequest{UserId: body.UserID, ReservationId: body.ReservationID, IdempotencyKey: body.IdempotencyKey}
 	for _, item := range body.Items {
 		req.Items = append(req.Items, &pb.OrderItem{ProductId: item.ProductID, Quantity: item.Quantity})
 	}
@@ -51,7 +55,10 @@ func (h *Handler) payOrder(c *gin.Context) {
 	if _, ok := h.requireOrderOwner(c, orderID); !ok {
 		return
 	}
-	resp, err := h.clients.Payment.PayOrder(c.Request.Context(), &pb.PayOrderRequest{OrderId: orderID})
+	resp, err := h.clients.Payment.PayOrder(c.Request.Context(), &pb.PayOrderRequest{
+		OrderId:        orderID,
+		IdempotencyKey: c.GetHeader("Idempotency-Key"),
+	})
 	respondPB(c, resp, err)
 }
 

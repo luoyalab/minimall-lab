@@ -2,6 +2,7 @@ package payment
 
 import (
 	"context"
+	"strings"
 
 	"minimall-lab/internal/kit"
 	"minimall-lab/internal/kit/errors"
@@ -16,9 +17,23 @@ func NewService(repo Repository, metrics *Metrics) *Service {
 	return &Service{repo: repo, metrics: metrics}
 }
 
-func (s *Service) CreatePayment(ctx context.Context, orderID string, amount int64) (Payment, error) {
+func (s *Service) CreatePayment(ctx context.Context, orderID string, amount int64, idempotencyKey string) (Payment, error) {
+	orderID = strings.TrimSpace(orderID)
+	idempotencyKey = strings.TrimSpace(idempotencyKey)
+	if orderID == "" || idempotencyKey == "" {
+		s.metrics.RecordPayment("create", kit.MetricResultFailure)
+		return Payment{}, errors.ErrBadRequestErr.Wrap("order_id/idempotency_key required")
+	}
+	if existing, err := s.repo.GetPaymentByIdempotency(ctx, idempotencyKey); err == nil {
+		if existing.OrderID != orderID {
+			s.metrics.RecordPayment("create", kit.MetricResultFailure)
+			return Payment{}, errors.ErrConflictErr.Wrap("idempotency key belongs to another order")
+		}
+		s.metrics.RecordPayment("create", kit.MetricResultSuccess)
+		return existing, nil
+	}
 	paymentID := kit.NewID("pay")
-	p := Payment{PaymentID: paymentID, OrderID: orderID, Amount: amount, Status: StatusPending}
+	p := Payment{PaymentID: paymentID, OrderID: orderID, Amount: amount, Status: StatusPending, IdempotencyKey: idempotencyKey}
 	outbox, err := outboxPaymentCreated(p)
 	if err != nil {
 		s.metrics.RecordPayment("create", kit.MetricResultFailure)

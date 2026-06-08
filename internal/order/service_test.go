@@ -11,10 +11,13 @@ import (
 )
 
 type mockRepo struct {
-	createErr error
-	getOrder  Order
-	getItems  []OrderItem
-	getErr    error
+	createErr       error
+	getOrder        Order
+	getItems        []OrderItem
+	getErr          error
+	idempotentOrder Order
+	idempotentItems []OrderItem
+	idempotentErr   error
 }
 
 func (m *mockRepo) CreateOrder(ctx context.Context, order Order, items []OrderItem, outbox kit.OutboxMessage) error {
@@ -22,6 +25,15 @@ func (m *mockRepo) CreateOrder(ctx context.Context, order Order, items []OrderIt
 }
 func (m *mockRepo) GetOrder(ctx context.Context, orderID string) (Order, []OrderItem, error) {
 	return m.getOrder, m.getItems, m.getErr
+}
+func (m *mockRepo) GetOrderByIdempotency(ctx context.Context, key string) (Order, []OrderItem, error) {
+	if m.idempotentErr != nil {
+		return Order{}, nil, m.idempotentErr
+	}
+	if m.idempotentOrder.OrderID == "" {
+		return Order{}, nil, errors.New("not found")
+	}
+	return m.idempotentOrder, m.idempotentItems, m.idempotentErr
 }
 func (m *mockRepo) UpdateStatus(ctx context.Context, orderID, status string) error { return nil }
 func (m *mockRepo) UpdateStatusIfCurrent(ctx context.Context, orderID, fromStatus, toStatus string) (bool, error) {
@@ -93,7 +105,7 @@ type mockPaymentClient struct {
 	err     error
 }
 
-func (m *mockPaymentClient) CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error) {
+func (m *mockPaymentClient) CreatePayment(ctx context.Context, orderID string, amount int64, idempotencyKey string) (*pb.Payment, error) {
 	return m.payment, m.err
 }
 
@@ -122,7 +134,7 @@ func TestCreateOrder_UserNotFound(t *testing.T) {
 		nil,
 	)
 	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
-		UserID: "u1", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
+		UserID: "u1", IdempotencyKey: "idem-user", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
 	})
 	if err == nil {
 		t.Fatal("expected error for unknown user")
@@ -142,7 +154,7 @@ func TestCreateOrder_Success(t *testing.T) {
 		nil,
 	)
 	resp, err := svc.CreateOrder(context.Background(), CreateOrderReq{
-		UserID: "u1", Items: []OrderItemInput{{ProductID: "p1", Quantity: 2}},
+		UserID: "u1", IdempotencyKey: "idem-success", Items: []OrderItemInput{{ProductID: "p1", Quantity: 2}},
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -169,13 +181,43 @@ func TestCreateOrder_ClearsCart(t *testing.T) {
 		nil,
 	)
 	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
-		UserID: "u1", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
+		UserID: "u1", IdempotencyKey: "idem-cart", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if len(cart.cleared) != 1 || cart.cleared[0] != "u1" {
 		t.Fatalf("expected cart cleared for u1, got %v", cart.cleared)
+	}
+}
+
+func TestCreateOrder_ReturnsExistingIdempotentOrder(t *testing.T) {
+	inv := &mockInventoryClient{}
+	pay := &mockPaymentClient{payment: &pb.Payment{PaymentId: "pay-1", Status: "PENDING"}}
+	svc := NewService(
+		&mockRepo{
+			idempotentOrder: Order{OrderID: "ord_existing", UserID: "u1", Amount: 100, Status: StatusPaymentPending, IdempotencyKey: "idem-existing"},
+			idempotentItems: []OrderItem{{ProductID: "p1", Quantity: 1, Price: 100}},
+		},
+		&mockUserClient{},
+		&mockProductClient{product: ProductQuote{Price: 100}},
+		inv,
+		pay,
+		nil,
+		nil,
+		nil,
+	)
+	resp, err := svc.CreateOrder(context.Background(), CreateOrderReq{
+		UserID: "u1", IdempotencyKey: "idem-existing", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if resp.Order.OrderID != "ord_existing" {
+		t.Fatalf("expected existing order, got %+v", resp.Order)
+	}
+	if len(inv.deductCalls) != 0 {
+		t.Fatalf("expected no stock deduction, got %v", inv.deductCalls)
 	}
 }
 
@@ -192,7 +234,7 @@ func TestCreateOrder_MultiItemRollbackOnSecondFailure(t *testing.T) {
 		nil,
 	)
 	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
-		UserID: "u1", Items: []OrderItemInput{
+		UserID: "u1", IdempotencyKey: "idem-rollback", Items: []OrderItemInput{
 			{ProductID: "p1", Quantity: 1},
 			{ProductID: "p2", Quantity: 1},
 		},

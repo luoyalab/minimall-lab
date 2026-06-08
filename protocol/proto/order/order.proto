@@ -26,12 +26,14 @@ message Order {
   repeated OrderItem items = 5;
   OrderPayment payment = 6;
   string reservation_id = 7;
+  string idempotency_key = 8;
 }
 
 message CreateOrderRequest {
   string user_id = 1;
   repeated OrderItem items = 2;
   string reservation_id = 3;
+  string idempotency_key = 4;
 }
 
 message GetOrderRequest {

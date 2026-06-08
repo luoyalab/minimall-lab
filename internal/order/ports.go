@@ -29,7 +29,7 @@ type InventoryPort interface {
 }
 
 type PaymentPort interface {
-	CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error)
+	CreatePayment(ctx context.Context, orderID string, amount int64, idempotencyKey string) (*pb.Payment, error)
 }
 
 type FlashSalePort interface {

@@ -16,7 +16,7 @@ func NewGRPCServer(svc *Service) *GRPCServer {
 }
 
 func (s *GRPCServer) CreatePayment(ctx context.Context, req *pb.CreatePaymentRequest) (*pb.Payment, error) {
-	p, err := s.svc.CreatePayment(ctx, req.OrderId, req.Amount)
+	p, err := s.svc.CreatePayment(ctx, req.OrderId, req.Amount, req.IdempotencyKey)
 	if err != nil {
 		return nil, err
 	}
@@ -41,9 +41,10 @@ func (s *GRPCServer) GetPayment(ctx context.Context, req *pb.GetPaymentRequest) 
 
 func paymentToPB(p Payment) *pb.Payment {
 	return &pb.Payment{
-		PaymentId: p.PaymentID,
-		OrderId:   p.OrderID,
-		Amount:    p.Amount,
-		Status:    p.Status,
+		PaymentId:      p.PaymentID,
+		OrderId:        p.OrderID,
+		Amount:         p.Amount,
+		Status:         p.Status,
+		IdempotencyKey: p.IdempotencyKey,
 	}
 }

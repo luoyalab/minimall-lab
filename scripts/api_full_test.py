@@ -255,6 +255,7 @@ def main() -> int:
     })
     time.sleep(1)
     st, order = r.call("POST", "/orders", token=r.user_token, body={
+        "idempotencyKey": f"order-{int(time.time())}",
         "items": [{"productID": r.ctx["productID"], "quantity": 1}],
     })
     if st == 200:

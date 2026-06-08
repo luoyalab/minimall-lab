@@ -10,13 +10,24 @@ import (
 )
 
 type fakeRepo struct {
-	createErr error
-	payErr    error
-	getErr    error
+	createErr         error
+	idempotentPayment Payment
+	idempotentErr     error
+	payErr            error
+	getErr            error
 }
 
 func (f *fakeRepo) CreatePayment(ctx context.Context, p Payment, _ kit.OutboxMessage) error {
 	return f.createErr
+}
+func (f *fakeRepo) GetPaymentByIdempotency(ctx context.Context, key string) (Payment, error) {
+	if f.idempotentErr != nil {
+		return Payment{}, f.idempotentErr
+	}
+	if f.idempotentPayment.PaymentID == "" {
+		return Payment{}, errors.New("not found")
+	}
+	return f.idempotentPayment, nil
 }
 func (f *fakeRepo) PayOrder(ctx context.Context, orderID string) (Payment, error) {
 	if f.payErr != nil {
@@ -49,7 +60,7 @@ func TestGetPayment_WrapsNotFound(t *testing.T) {
 
 func TestCreatePayment_Succeeds(t *testing.T) {
 	svc := NewService(&fakeRepo{}, nil)
-	p, err := svc.CreatePayment(context.Background(), "ord_1", 5200)
+	p, err := svc.CreatePayment(context.Background(), "ord_1", 5200, "idem-pay")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -61,3 +72,14 @@ func TestCreatePayment_Succeeds(t *testing.T) {
 	}
 }
 
+func TestCreatePayment_ReturnsExistingIdempotentPayment(t *testing.T) {
+	existing := Payment{PaymentID: "pay_existing", OrderID: "ord_1", Amount: 5200, Status: StatusPending, IdempotencyKey: "idem-pay"}
+	svc := NewService(&fakeRepo{idempotentPayment: existing}, nil)
+	p, err := svc.CreatePayment(context.Background(), "ord_1", 5200, "idem-pay")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if p.PaymentID != existing.PaymentID {
+		t.Fatalf("expected existing payment, got %+v", p)
+	}
+}

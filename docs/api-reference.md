@@ -95,6 +95,7 @@
 {
   "userID": "u1",
   "reservationID": "fsr_xxx",
+  "idempotencyKey": "order-u1-001",
   "items": [{"productID": "p1", "quantity": 1}]
 }
 ```
@@ -103,6 +104,7 @@
 
 - 普通单：`reservationID` 可空。
 - 秒杀单：`reservationID` 必填，且 `items` 必须与预约一致。
+- `idempotencyKey` 必填，也可用请求头 `Idempotency-Key` 传入；重复提交返回已有订单，不会重复扣库存或创建支付。
 
 ### 6.2 查询订单
 
@@ -115,7 +117,7 @@
 
 ### 6.4 支付
 
-- `POST /payments/:orderID/pay`（JWT）
+- `POST /payments/:orderID/pay`（JWT，可带 `Idempotency-Key` 请求头；同一订单已支付时直接返回已有支付记录）
 - `GET /payments/:paymentID`（JWT）
 
 ## 7. 库存

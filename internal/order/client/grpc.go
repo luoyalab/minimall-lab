@@ -79,8 +79,8 @@ func NewPayment(pool *kit.RPCPool) (Payment, error) {
 	return Payment{payments: pb.NewPaymentServiceClient(conn)}, nil
 }
 
-func (c Payment) CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error) {
-	return c.payments.CreatePayment(ctx, &pb.CreatePaymentRequest{OrderId: orderID, Amount: amount})
+func (c Payment) CreatePayment(ctx context.Context, orderID string, amount int64, idempotencyKey string) (*pb.Payment, error) {
+	return c.payments.CreatePayment(ctx, &pb.CreatePaymentRequest{OrderId: orderID, Amount: amount, IdempotencyKey: idempotencyKey})
 }
 
 type FlashSale struct {

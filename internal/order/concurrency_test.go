@@ -25,6 +25,9 @@ func (r *concurrentRepo) GetOrder(ctx context.Context, orderID string) (Order, [
 	defer r.mu.Unlock()
 	return r.order, append([]OrderItem(nil), r.items...), nil
 }
+func (r *concurrentRepo) GetOrderByIdempotency(ctx context.Context, key string) (Order, []OrderItem, error) {
+	return Order{}, nil, nil
+}
 func (r *concurrentRepo) UpdateStatus(ctx context.Context, orderID, status string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -67,11 +70,15 @@ func (r *concurrentRepo) UpsertCompensationTask(ctx context.Context, orderID, ta
 func (r *concurrentRepo) ListDueCompensationTasks(ctx context.Context, taskType string, now time.Time, limit int) ([]CompensationTask, error) {
 	return nil, nil
 }
-func (r *concurrentRepo) MarkCompensationTaskDone(ctx context.Context, taskID int64) error { return nil }
+func (r *concurrentRepo) MarkCompensationTaskDone(ctx context.Context, taskID int64) error {
+	return nil
+}
 
 type countingInventory struct{ rollback int64 }
 
-func (i *countingInventory) DeductStock(ctx context.Context, productID string, quantity int32) error { return nil }
+func (i *countingInventory) DeductStock(ctx context.Context, productID string, quantity int32) error {
+	return nil
+}
 func (i *countingInventory) RollbackStock(ctx context.Context, productID string, quantity int32) error {
 	atomic.AddInt64(&i.rollback, 1)
 	return nil

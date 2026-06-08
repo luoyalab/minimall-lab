@@ -10,6 +10,7 @@ import (
 type Repository interface {
 	CreateOrder(ctx context.Context, order Order, items []OrderItem, outbox kit.OutboxMessage) error
 	GetOrder(ctx context.Context, orderID string) (Order, []OrderItem, error)
+	GetOrderByIdempotency(ctx context.Context, key string) (Order, []OrderItem, error)
 	UpdateStatus(ctx context.Context, orderID, status string) error
 	UpdateStatusIfCurrent(ctx context.Context, orderID, fromStatus, toStatus string) (bool, error)
 	WithAdvisoryLock(ctx context.Context, lockName string, fn func(context.Context) error) (bool, error)

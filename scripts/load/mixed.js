@@ -42,14 +42,14 @@ export default function () {
   } else if (choose < 7) {
     const res = http.post(
       `${BASE_URL}/orders`,
-      JSON.stringify({ userID: uid, items: [{ productID, quantity: 1 }] }),
+      JSON.stringify({ userID: uid, idempotencyKey: `order-${uid}`, items: [{ productID, quantity: 1 }] }),
       { headers: authHeaders(token), tags: { name: 'create_order' } },
     );
     if (res.status === 200) {
       const orderID = res.json('order_id');
       if (orderID) {
         http.post(`${BASE_URL}/payments/${orderID}/pay`, null, {
-          headers: authHeaders(token),
+          headers: { ...authHeaders(token), 'Idempotency-Key': `pay-${orderID}` },
           tags: { name: 'pay_order' },
         });
       }

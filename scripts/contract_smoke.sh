@@ -30,7 +30,7 @@ echo "[contract] create user (idempotent)"
 curl -sS -X POST "$base/users" -H 'Content-Type: application/json' -d "{\"userID\":\"${suffix}-u1\",\"nickname\":\"Contract\"}" >/dev/null || true
 
 echo "[contract] create order"
-ORDER_RESP="$(curl -sS -X POST "$base/orders" -H "$AUTH" -H 'Content-Type: application/json' -d "{\"userID\":\"${suffix}-u1\",\"items\":[{\"productID\":\"$PID\",\"quantity\":1}]}")"
+ORDER_RESP="$(curl -sS -X POST "$base/orders" -H "$AUTH" -H 'Content-Type: application/json' -H "Idempotency-Key: order-${suffix}" -d "{\"userID\":\"${suffix}-u1\",\"items\":[{\"productID\":\"$PID\",\"quantity\":1}]}")"
 ORDER_ID="$(echo "$ORDER_RESP" | sed -n 's/.*"orderID":"\([^"]*\)".*/\1/p')"
 if [ -z "$ORDER_ID" ]; then
   ORDER_ID="$(echo "$ORDER_RESP" | sed -n 's/.*"orderId":"\([^"]*\)".*/\1/p')"

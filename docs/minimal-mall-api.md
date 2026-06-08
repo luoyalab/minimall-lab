@@ -107,6 +107,7 @@ TOKEN=...
 curl -s http://localhost:18000/orders \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: order-u1-001' \
   -d '{"items":[{"productID":"prd_xxx","quantity":1}]}'
 ```
 

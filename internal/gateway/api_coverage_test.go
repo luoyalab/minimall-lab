@@ -95,7 +95,7 @@ func TestAPICoverage_AllRoutes(t *testing.T) {
 		{name: "confirm_reservation", method: http.MethodPost, path: fmt.Sprintf("/flash-sales/reservations/%s/confirm", reservationID), auth: "user", wantStatus: http.StatusOK},
 		{name: "cancel_reservation", method: http.MethodPost, path: fmt.Sprintf("/flash-sales/reservations/%s/cancel", reservationID), auth: "user", wantStatus: http.StatusOK},
 
-		{name: "create_order", method: http.MethodPost, path: "/orders", auth: "user", body: fmt.Sprintf(`{"items":[{"productID":%q,"quantity":1}]}`, productID), wantStatus: http.StatusOK},
+		{name: "create_order", method: http.MethodPost, path: "/orders", auth: "user", body: fmt.Sprintf(`{"idempotencyKey":"cov-order","items":[{"productID":%q,"quantity":1}]}`, productID), wantStatus: http.StatusOK},
 		{name: "list_orders", method: http.MethodGet, path: "/orders", auth: "user", wantStatus: http.StatusOK},
 		{name: "get_order", method: http.MethodGet, path: fmt.Sprintf("/orders/%s", orderID), auth: "user", wantStatus: http.StatusOK},
 		{name: "me_overview", method: http.MethodGet, path: "/me/overview", auth: "user", wantStatus: http.StatusOK},

@@ -37,7 +37,7 @@ export default function () {
 
   const createRes = http.post(
     `${BASE_URL}/orders`,
-    JSON.stringify({ userID: uid, items: [{ productID, quantity: 1 }] }),
+    JSON.stringify({ userID: uid, idempotencyKey: `order-${uid}`, items: [{ productID, quantity: 1 }] }),
     { headers: authHeaders(token), tags: { name: 'create_order' } },
   );
 
@@ -49,7 +49,7 @@ export default function () {
     const orderID = createRes.json('order_id');
     if (orderID) {
       const payRes = http.post(`${BASE_URL}/payments/${orderID}/pay`, null, {
-        headers: authHeaders(token),
+        headers: { ...authHeaders(token), 'Idempotency-Key': `pay-${orderID}` },
         tags: { name: 'pay_order' },
       });
       check(payRes, { 'pay status valid': (r) => [200, 400, 409].includes(r.status) });
