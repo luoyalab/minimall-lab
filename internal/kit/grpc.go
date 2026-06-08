@@ -5,15 +5,23 @@ import (
 	"log/slog"
 	"net"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"golang.org/x/time/rate"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	"minimall-lab/internal/kit/errors"
+)
+
+const (
+	defaultClientRPCTimeout  = 2 * time.Second
+	defaultClientRetryDelay  = 50 * time.Millisecond
+	defaultClientMaxAttempts = 2
 )
 
 // ServerInterceptors returns a chained unary interceptor for gRPC servers.
@@ -32,7 +40,15 @@ func ServerInterceptors(service string, metrics *Metrics) grpc.UnaryServerInterc
 
 // ClientInterceptors returns a chained unary interceptor for gRPC clients.
 func ClientInterceptors() grpc.UnaryClientInterceptor {
-	return errors.UnaryClientErrorInterceptor()
+	breaker := NewCircuitBreaker()
+	limit := rate.NewLimiter(200, 400)
+	return chainClientInterceptors(
+		errors.UnaryClientErrorInterceptor(),
+		UnaryClientRateLimitInterceptor(limit),
+		UnaryClientTimeoutInterceptor(defaultClientRPCTimeout),
+		UnaryClientCircuitBreakerInterceptor(breaker),
+		UnaryClientRetryInterceptor(defaultClientMaxAttempts, defaultClientRetryDelay),
+	)
 }
 
 func chainInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.UnaryServerInterceptor {
@@ -48,6 +64,109 @@ func chainInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.UnarySe
 		}
 		return chain(ctx, req)
 	}
+}
+
+func chainClientInterceptors(interceptors ...grpc.UnaryClientInterceptor) grpc.UnaryClientInterceptor {
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		build := func(i int, next grpc.UnaryInvoker) grpc.UnaryInvoker {
+			return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, opts ...grpc.CallOption) error {
+				return interceptors[i](ctx, method, req, reply, cc, next, opts...)
+			}
+		}
+		chain := invoker
+		for i := len(interceptors) - 1; i >= 0; i-- {
+			chain = build(i, chain)
+		}
+		return chain(ctx, method, req, reply, cc, opts...)
+	}
+}
+
+func UnaryClientTimeoutInterceptor(timeout time.Duration) grpc.UnaryClientInterceptor {
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		if _, ok := ctx.Deadline(); ok || timeout <= 0 {
+			return invoker(ctx, method, req, reply, cc, opts...)
+		}
+		callCtx, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
+		return invoker(callCtx, method, req, reply, cc, opts...)
+	}
+}
+
+func UnaryClientRateLimitInterceptor(limiter *rate.Limiter) grpc.UnaryClientInterceptor {
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		if limiter != nil && !limiter.Allow() {
+			return status.Error(codes.ResourceExhausted, "grpc client rate limit exceeded")
+		}
+		return invoker(ctx, method, req, reply, cc, opts...)
+	}
+}
+
+func UnaryClientCircuitBreakerInterceptor(breaker *CircuitBreaker) grpc.UnaryClientInterceptor {
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		if breaker == nil {
+			return invoker(ctx, method, req, reply, cc, opts...)
+		}
+		var callErr error
+		_, breakerErr := breaker.Execute(method, func() (any, error) {
+			callErr = invoker(ctx, method, req, reply, cc, opts...)
+			if shouldCountClientBreakerFailure(callErr) {
+				return nil, callErr
+			}
+			return nil, nil
+		})
+		if breakerErr != nil {
+			if callErr != nil {
+				return callErr
+			}
+			return status.Error(codes.Unavailable, breakerErr.Error())
+		}
+		return callErr
+	}
+}
+
+func UnaryClientRetryInterceptor(maxAttempts int, delay time.Duration) grpc.UnaryClientInterceptor {
+	if maxAttempts < 1 {
+		maxAttempts = 1
+	}
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		var err error
+		for attempt := 1; attempt <= maxAttempts; attempt++ {
+			err = invoker(ctx, method, req, reply, cc, opts...)
+			if err == nil || attempt == maxAttempts || !isSafeRetryMethod(method) || !isRetryableGRPCError(err) {
+				return err
+			}
+			timer := time.NewTimer(delay)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return ctx.Err()
+			case <-timer.C:
+			}
+		}
+		return err
+	}
+}
+
+func isSafeRetryMethod(method string) bool {
+	idx := strings.LastIndex(method, "/")
+	if idx >= 0 {
+		method = method[idx+1:]
+	}
+	for _, prefix := range []string{"Get", "List", "Overview", "DailyStats", "ProductSales", "CDCStatus", "Validate"} {
+		if strings.HasPrefix(method, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func isRetryableGRPCError(err error) bool {
+	code := status.Code(err)
+	return code == codes.Unavailable || code == codes.DeadlineExceeded || code == codes.ResourceExhausted
+}
+
+func shouldCountClientBreakerFailure(err error) bool {
+	return isRetryableGRPCError(err) || status.Code(err) == codes.Internal
 }
 
 func UnaryTraceServerInterceptor(service string) grpc.UnaryServerInterceptor {
