@@ -40,7 +40,7 @@ func publishOutboxBatch(ctx context.Context, db *sql.DB, pub EventPublisher, log
 	rows, err := db.QueryContext(queryCtx, `
 		SELECT id, subject, event_type, payload
 		FROM outbox_events
-		WHERE published = 0 AND publishing = 1 AND locked_by = ?
+		WHERE published = 0 AND publishing = 1 AND status = 'publishing' AND locked_by = ?
 		ORDER BY id
 	`, owner)
 	if err != nil {
@@ -67,7 +67,7 @@ func publishOutboxBatch(ctx context.Context, db *sql.DB, pub EventPublisher, log
 		markCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		_, err = db.ExecContext(markCtx, `
 			UPDATE outbox_events
-			SET published = 1, publishing = 0, locked_by = NULL, locked_until = NULL, published_at = NOW(), last_error = NULL
+			SET status = 'published', published = 1, publishing = 0, locked_by = NULL, locked_until = NULL, published_at = NOW(), last_error = NULL, failed_reason = NULL
 			WHERE id = ? AND locked_by = ?
 		`, id, owner)
 		cancel()
@@ -88,8 +88,8 @@ func publishOutboxBatch(ctx context.Context, db *sql.DB, pub EventPublisher, log
 func claimOutboxBatch(ctx context.Context, db *sql.DB, owner string, limit int) (int64, error) {
 	result, err := db.ExecContext(ctx, fmt.Sprintf(`
 		UPDATE outbox_events
-		SET publishing = 1, locked_by = ?, locked_until = DATE_ADD(NOW(), INTERVAL 30 SECOND), attempts = attempts + 1
-		WHERE published = 0 AND (publishing = 0 OR locked_until < NOW())
+		SET status = 'publishing', publishing = 1, locked_by = ?, locked_until = DATE_ADD(NOW(), INTERVAL 30 SECOND), attempts = attempts + 1, retry_count = retry_count + 1
+		WHERE published = 0 AND status IN ('pending', 'failed') AND (publishing = 0 OR locked_until < NOW())
 		ORDER BY id
 		LIMIT %d
 	`, limit), owner)
@@ -104,7 +104,7 @@ func releaseOutbox(ctx context.Context, db *sql.DB, id int64, cause error) {
 	defer cancel()
 	_, _ = db.ExecContext(releaseCtx, `
 		UPDATE outbox_events
-		SET publishing = 0, locked_by = NULL, locked_until = NULL, last_error = ?
+		SET status = 'failed', publishing = 0, locked_by = NULL, locked_until = NULL, last_error = ?, failed_reason = ?
 		WHERE id = ?
-	`, cause.Error(), id)
+	`, cause.Error(), cause.Error(), id)
 }

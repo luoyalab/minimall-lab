@@ -18,6 +18,7 @@ func Messaging(client *kit.NATSClient, cfg kit.NATSConfig) (kit.EventPublisher, 
 		bus, err := kit.NewJetStreamBus(client, kit.JetStreamBusConfig{
 			Stream:   StreamOrderEvents,
 			Subjects: []string{SubjectOrderEvents},
+			DLQ:      SubjectOrderEventsDLQ,
 		})
 		if err != nil {
 			return nil, nil, err

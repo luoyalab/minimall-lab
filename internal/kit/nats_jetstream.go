@@ -4,20 +4,29 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/nats-io/nats.go"
+)
+
+const (
+	defaultJetStreamAckWait    = 30 * time.Second
+	defaultJetStreamMaxDeliver = 5
 )
 
 // JetStreamBusConfig is domain-supplied stream metadata (usually from internal/events).
 type JetStreamBusConfig struct {
 	Stream   string
 	Subjects []string
+	DLQ      string
 }
 
 // JetStreamBus publishes and subscribes via JetStream (durable, ack/nak).
 type JetStreamBus struct {
-	js     nats.JetStreamContext
-	stream string
+	js         nats.JetStreamContext
+	stream     string
+	dlqSubject string
+	maxDeliver int
 }
 
 func NewJetStreamBus(client *NATSClient, cfg JetStreamBusConfig) (*JetStreamBus, error) {
@@ -42,7 +51,22 @@ func NewJetStreamBus(client *NATSClient, cfg JetStreamBusConfig) (*JetStreamBus,
 	if err != nil && err != nats.ErrStreamNameAlreadyInUse {
 		return nil, fmt.Errorf("add stream: %w", err)
 	}
-	return &JetStreamBus{js: js, stream: cfg.Stream}, nil
+	if cfg.DLQ != "" {
+		_, err = js.AddStream(&nats.StreamConfig{
+			Name:     cfg.Stream + "_DLQ",
+			Subjects: []string{cfg.DLQ},
+			Storage:  nats.FileStorage,
+		})
+		if err != nil && err != nats.ErrStreamNameAlreadyInUse {
+			return nil, fmt.Errorf("add dlq stream: %w", err)
+		}
+	}
+	return &JetStreamBus{
+		js:         js,
+		stream:     cfg.Stream,
+		dlqSubject: cfg.DLQ,
+		maxDeliver: defaultJetStreamMaxDeliver,
+	}, nil
 }
 
 func (b *JetStreamBus) Ready() error {
@@ -77,6 +101,16 @@ func (b *JetStreamBus) Subscribe(subject, queue string, handler func(BusMessage)
 			return
 		}
 		if err := handler(event); err != nil {
+			if b.shouldSendToDLQ(msg) {
+				if dlqErr := b.Publish(b.dlqSubject, event); dlqErr != nil {
+					slog.Warn("event handler failed and dlq publish failed", "subject", subject, "type", event.Type, "error", err, "dlq_error", dlqErr)
+					_ = msg.Nak()
+					return
+				}
+				slog.Warn("event handler failed, moved to dlq", "subject", subject, "type", event.Type, "error", err)
+				_ = msg.Ack()
+				return
+			}
 			slog.Warn("event handler failed, nacking for retry", "subject", subject, "type", event.Type, "error", err)
 			_ = msg.Nak()
 			return
@@ -86,6 +120,19 @@ func (b *JetStreamBus) Subscribe(subject, queue string, handler func(BusMessage)
 		nats.BindStream(b.stream),
 		nats.Durable(queue),
 		nats.ManualAck(),
+		nats.AckWait(defaultJetStreamAckWait),
+		nats.MaxDeliver(defaultJetStreamMaxDeliver),
 	)
 	return err
+}
+
+func (b *JetStreamBus) shouldSendToDLQ(msg *nats.Msg) bool {
+	if b.dlqSubject == "" || b.maxDeliver <= 0 {
+		return false
+	}
+	meta, err := msg.Metadata()
+	if err != nil {
+		return false
+	}
+	return int(meta.NumDelivered) >= b.maxDeliver
 }
