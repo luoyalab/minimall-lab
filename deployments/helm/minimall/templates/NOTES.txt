@@ -1,0 +1,10 @@
+MiniMall services were rendered for release {{ .Release.Name }}.
+
+The db-migrator job runs as a Helm pre-install/pre-upgrade hook when
+migrationJob.enabled=true. Check it with:
+
+  kubectl get jobs -l app.kubernetes.io/component=db-migrator
+
+The gateway service is named api-gateway. Port-forward locally with:
+
+  kubectl port-forward svc/api-gateway 18000:80

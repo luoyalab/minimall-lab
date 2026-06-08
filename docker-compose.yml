@@ -16,7 +16,7 @@ x-go-services: &go-services
   image: ${MINIMALL_GO_IMAGE:-minimall/go-services}:${MINIMALL_IMAGE_TAG:-dev}
   restart: unless-stopped
   env_file:
-    - ./deployments/env/dev.env
+    - ${MINIMALL_ENV_FILE:-./deployments/env/dev.env}
   healthcheck: *go-healthcheck
   build:
     context: .

@@ -7,6 +7,12 @@ import (
 	"net/http"
 )
 
+// ConfigOptions returns bootstrap options for services whose database migrations
+// are handled by the standalone db-migrator job.
+func ConfigOptions(configPath string) AppOptions {
+	return AppOptions{ConfigPath: configPath}
+}
+
 // MySQLOptions returns bootstrap options: config file + this service's embedded migrations only.
 func MySQLOptions(configPath string, migrationFS fs.FS) AppOptions {
 	return AppOptions{

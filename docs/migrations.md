@@ -23,9 +23,9 @@ MiniMall 使用 [pressly/goose](https://github.com/pressly/goose) 管理 DDL 版
 - 每个迁移文件必须同时包含 `-- +goose Up` 与 `-- +goose Down`。
 - **不要**在 `internal/kit/mysql.go` 中维护重复 schema；`migrations/` 为唯一 DDL 来源。
 
-## 运行时迁移
+## 迁移运行方式
 
-每个逻辑库在 `migrations/<db>/` 下**单独 embed**，只打进对应服务的二进制：
+每个逻辑库在 `migrations/<db>/` 下**单独 embed**，只打进 `db-migrator` 二进制：
 
 ```go
 // migrations/order_db/embed.go
@@ -33,10 +33,10 @@ MiniMall 使用 [pressly/goose](https://github.com/pressly/goose) 管理 DDL 版
 var FS embed.FS
 ```
 
-服务入口只引用自己的迁移包与单一 DSN：
+服务入口只读取自己的运行时配置，不引用迁移包：
 
 ```go
-kit.Run(orderdb.AppOptions("configs/order-service.yml"), orderwire.Run)
+kit.Run(kit.ConfigOptions("configs/order-service.yml"), orderwire.Run)
 ```
 
 ```yaml
@@ -45,7 +45,15 @@ mysql:
   dsn: "root:...@tcp(mysql:3306)/order_db?parseTime=true"
 ```
 
-Goose 会在服务自有库中创建 `goose_db_version`。迁移失败则服务拒绝启动。
+`cmd/db-migrator` 读取各服务 `mysql.dsn` 后按逻辑库执行 Goose。Compose 通过 `db-migrator: { condition: service_completed_successfully }` 保证服务在迁移成功后启动；Kubernetes 通过 Helm pre-install/pre-upgrade Job 执行迁移。Goose 会在服务自有库中创建 `goose_db_version`。
+
+运行本地迁移：
+
+```bash
+docker compose run --rm db-migrator
+```
+
+迁移失败时不要让业务服务自动兜底建表，应先修复迁移或回滚发布。
 
 ## 本地回滚
 

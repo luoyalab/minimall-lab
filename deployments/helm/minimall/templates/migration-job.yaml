@@ -1,0 +1,33 @@
+{{- if .Values.migrationJob.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrator
+  labels:
+    {{- include "minimall.labels" . | nindent 4 }}
+    app.kubernetes.io/component: db-migrator
+  annotations:
+    {{- toYaml .Values.migrationJob.annotations | nindent 4 }}
+spec:
+  backoffLimit: {{ .Values.migrationJob.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrationJob.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "minimall.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: db-migrator
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: db-migrator
+          image: {{ include "minimall.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/app/bin/db-migrator"]
+          env:
+            {{- range $key, $value := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.migrationJob.resources | nindent 12 }}
+{{- end }}

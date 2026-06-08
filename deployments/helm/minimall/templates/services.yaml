@@ -1,0 +1,96 @@
+{{- range .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- include "minimall.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .name }}
+spec:
+  replicas: {{ default $.Values.replicaCount .replicas }}
+  selector:
+    matchLabels:
+      {{- include "minimall.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ .name }}
+  template:
+    metadata:
+      labels:
+        {{- include "minimall.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ .name }}
+      {{- with $.Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: {{ .name }}
+          image: {{ include "minimall.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["/app/bin/{{ .name }}"]
+          ports:
+            - name: http
+              containerPort: 8080
+            {{- if .grpc }}
+            - name: grpc
+              containerPort: 9090
+            {{- end }}
+          env:
+            {{- range $key, $value := $.Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            {{- toYaml $.Values.probes.liveness | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            {{- toYaml $.Values.probes.readiness | nindent 12 }}
+          resources:
+            {{- toYaml (default $.Values.resources .resources) | nindent 12 }}
+      {{- with $.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- include "minimall.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .name }}
+spec:
+  {{- $serviceType := "ClusterIP" -}}
+  {{- $servicePort := 8080 -}}
+  {{- with .service }}
+  {{- $serviceType = default "ClusterIP" .type -}}
+  {{- $servicePort = default 8080 .port -}}
+  {{- end }}
+  type: {{ $serviceType }}
+  selector:
+    {{- include "minimall.selectorLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .name }}
+  ports:
+    - name: http
+      port: {{ $servicePort }}
+      targetPort: http
+    {{- if .grpc }}
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+    {{- end }}
+{{- end }}
