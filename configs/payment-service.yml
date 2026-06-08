@@ -10,7 +10,7 @@ etcd:
   endpoints: ["etcd:2379"]
   ttl: 10
 mysql:
-  paymentDSN: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
+  dsn: "root:minimall@tcp(mysql:3306)/payment_db?parseTime=true"
 nats:
   url: "nats://nats:4222"
   mode: jetstream

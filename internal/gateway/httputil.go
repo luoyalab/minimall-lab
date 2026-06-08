@@ -117,6 +117,8 @@ func enrichClientJSON(v any) {
 		aliasField(x, "reservationId", "reservationID")
 		aliasField(x, "paymentId", "paymentID")
 		aliasField(x, "activityId", "activityID")
+		aliasField(x, "startUnix", "start_unix")
+		aliasField(x, "endUnix", "end_unix")
 		if _, ok := x["totalAmount"]; !ok {
 			if amount, ok := x["amount"]; ok {
 				x["totalAmount"] = amount
@@ -158,8 +160,12 @@ func errorCodeToHTTP(c int) int {
 		return http.StatusNotFound
 	case c >= 20001 && c <= 29999:
 		return http.StatusNotFound
+	case c >= 30001 && c <= 39999:
+		return http.StatusNotFound
 	case c >= 40001 && c <= 49999:
 		return http.StatusConflict
+	case c >= 50001 && c <= 59999:
+		return http.StatusNotFound
 	case c >= 60001 && c <= 69999:
 		return http.StatusConflict
 	default:

@@ -14,7 +14,7 @@ etcd:
   ttl: 10
 
 mysql:
-  flashSaleDSN: "root:minimall@tcp(mysql:3306)/flash_sale_db?parseTime=true&multiStatements=true"
+  dsn: "root:minimall@tcp(mysql:3306)/flash_sale_db?parseTime=true&multiStatements=true"
 
 redis:
   addr: "redis:6379"

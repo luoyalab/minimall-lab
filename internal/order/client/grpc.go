@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"minimall-lab/internal/kit"
+	"minimall-lab/internal/order"
 	pb "minimall-protocol/gen/go/pb"
 )
 
@@ -36,8 +37,12 @@ func NewProduct(pool *kit.RPCPool) (Product, error) {
 	return Product{products: pb.NewProductServiceClient(conn)}, nil
 }
 
-func (c Product) GetProduct(ctx context.Context, productID string) (*pb.Product, error) {
-	return c.products.GetProduct(ctx, &pb.GetProductRequest{ProductId: productID})
+func (c Product) GetProduct(ctx context.Context, productID string) (order.ProductQuote, error) {
+	p, err := c.products.GetProduct(ctx, &pb.GetProductRequest{ProductId: productID})
+	if err != nil {
+		return order.ProductQuote{}, err
+	}
+	return order.ProductQuote{ID: p.GetProductId(), Price: p.GetPrice(), Status: p.GetStatus()}, nil
 }
 
 type Inventory struct {
@@ -108,5 +113,22 @@ func (c FlashSale) CancelReservation(ctx context.Context, reservationID string) 
 	_, err := c.flash.CancelReservation(ctx, &pb.CancelFlashSaleReservationRequest{
 		ReservationId: reservationID,
 	})
+	return err
+}
+
+type Cart struct {
+	users pb.UserServiceClient
+}
+
+func NewCart(pool *kit.RPCPool) (Cart, error) {
+	conn, err := pool.Conn(context.Background(), kit.ServiceUser)
+	if err != nil {
+		return Cart{}, err
+	}
+	return Cart{users: pb.NewUserServiceClient(conn)}, nil
+}
+
+func (c Cart) ClearCart(ctx context.Context, userID string) error {
+	_, err := c.users.ClearCart(ctx, &pb.ClearCartRequest{UserId: userID})
 	return err
 }

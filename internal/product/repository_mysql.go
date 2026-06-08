@@ -180,7 +180,7 @@ VALUES(?, ?, ?, ?, ?, ?, ?)`,
 func (r *mysqlRepo) GetSpu(ctx context.Context, spuID string) (Spu, error) {
 	var s Spu
 	err := r.db.QueryRowContext(ctx, `
-SELECT spu_id, title, category_id, brand_id, description, status, image_object_key, created_at
+SELECT spu_id, title, category_id, brand_id, COALESCE(description, ''), status, image_object_key, created_at
 FROM spus WHERE spu_id = ?`, spuID).Scan(
 		&s.SpuID, &s.Title, &s.CategoryID, &s.BrandID, &s.Description, &s.Status, &s.ImageObjectKey, &s.CreatedAt,
 	)
@@ -196,7 +196,7 @@ func (r *mysqlRepo) ListSpus(ctx context.Context, f ListSpusFilter) ([]Spu, int6
 	offset := (f.Page - 1) * f.PageSize
 	qArgs := append(args, f.PageSize, offset)
 	rows, err := r.db.QueryContext(ctx, `
-SELECT spu_id, title, category_id, brand_id, description, status, image_object_key, created_at
+SELECT spu_id, title, category_id, brand_id, COALESCE(description, ''), status, image_object_key, created_at
 FROM spus`+where+` ORDER BY created_at DESC LIMIT ? OFFSET ?`, qArgs...)
 	if err != nil {
 		return nil, 0, err

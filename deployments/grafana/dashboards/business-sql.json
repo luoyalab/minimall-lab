@@ -1,0 +1,76 @@
+{
+  "title": "Business SQL (read-only)",
+  "uid": "minimall-business-sql",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["minimall", "mysql", "sql"],
+  "description": "Ad-hoc SELECT panels via Grafana MySQL datasource (grafana@read-only). Not a SQL console — use Explore for one-off queries.",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Orders (read model total)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "mysql", "uid": "mysql" },
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS cnt FROM read_db.order_read_model",
+        "format": "table"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "none" } }
+    },
+    {
+      "type": "stat",
+      "title": "Pending payment orders",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "mysql", "uid": "mysql" },
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS cnt FROM read_db.order_read_model WHERE status IN ('PAYMENT_PENDING','STOCK_LOCKED')",
+        "format": "table"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Paid orders",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "mysql", "uid": "mysql" },
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS cnt FROM read_db.order_read_model WHERE status = 'PAID'",
+        "format": "table"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "ON_SALE products",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "mysql", "uid": "mysql" },
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS cnt FROM product_db.skus WHERE status = 'ON_SALE'",
+        "format": "table"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "table",
+      "title": "Recent orders (read model)",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 6 },
+      "datasource": { "type": "mysql", "uid": "mysql" },
+      "targets": [{
+        "rawSql": "SELECT order_id, user_id, amount, status, payment_id, updated_at FROM read_db.order_read_model ORDER BY updated_at DESC LIMIT 20",
+        "format": "table"
+      }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Orders created / hour (read model)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "datasource": { "type": "mysql", "uid": "mysql" },
+      "targets": [{
+        "rawSql": "SELECT $__timeGroupAlias(created_at,$__interval), COUNT(*) AS orders FROM read_db.order_read_model WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
+        "format": "time_series"
+      }]
+    }
+  ]
+}

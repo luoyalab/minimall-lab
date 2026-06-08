@@ -15,7 +15,7 @@ etcd:
 
 mysql:
   # Rating uses read_db to validate "paid purchase" eligibility via order_read_model + order_item_read_model.
-  readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true&multiStatements=true"
+  dsn: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true&multiStatements=true"
 
 observability:
   tracingEnabled: true

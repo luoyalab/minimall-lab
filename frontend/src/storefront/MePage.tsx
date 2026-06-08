@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { authedRequest, hasUserToken } from "../lib/api";
+import { Link, useNavigate } from "react-router-dom";
+import { AuthError, authedRequest, clearUserSession, hasUserToken } from "../lib/api";
 import { fetchCartItems } from "./cart";
 import { orderFlowIndex, orderStatusLabel } from "./orderStatus";
 import type { Order } from "./types";
@@ -24,6 +24,8 @@ type OrderListResp = {
 };
 
 export default function MePage() {
+  const navigate = useNavigate();
+  const [loggedIn, setLoggedIn] = useState(hasUserToken());
   const [orders, setOrders] = useState<Order[]>([]);
   const [overview, setOverview] = useState<MeOverviewResp>({});
   const [cartCount, setCartCount] = useState(0);
@@ -33,8 +35,24 @@ export default function MePage() {
   const [loading, setLoading] = useState(false);
   const nickname = localStorage.getItem("minimall_user_nickname") || "";
 
+  const handleAuthFailure = (err: unknown) => {
+    clearUserSession();
+    setLoggedIn(false);
+    setOrders([]);
+    setOverview({});
+    setCartCount(0);
+    setCartTotal(0);
+    setMessageType("error");
+    if (err instanceof AuthError) {
+      setMessage(`${err.message}，请重新登录。`);
+    } else {
+      setMessage(`加载失败：${String(err)}`);
+    }
+  };
+
   const loadAll = async () => {
     if (!hasUserToken()) {
+      setLoggedIn(false);
       setMessageType("error");
       setMessage("请先登录后查看个人中心");
       return;
@@ -48,6 +66,7 @@ export default function MePage() {
         authedRequest<OrderListResp>("/orders?page=1&pageSize=10"),
         fetchCartItems()
       ]);
+      setLoggedIn(true);
       setOverview(me);
       setCartCount(cart.length);
       setCartTotal(cart.reduce((sum, v) => sum + v.price * v.quantity, 0));
@@ -62,6 +81,10 @@ export default function MePage() {
       setMessageType("success");
       setMessage("个人中心数据已更新");
     } catch (e) {
+      if (e instanceof AuthError || String(e).includes("invalid token")) {
+        handleAuthFailure(e);
+        return;
+      }
       setMessageType("error");
       setMessage(`加载失败：${String(e)}`);
     } finally {
@@ -70,7 +93,9 @@ export default function MePage() {
   };
 
   useEffect(() => {
-    if (hasUserToken()) void loadAll();
+    if (hasUserToken()) {
+      void loadAll();
+    }
   }, []);
 
   const pay = async (orderID: string) => {
@@ -82,6 +107,10 @@ export default function MePage() {
       setMessage(`支付已提交：${orderID}`);
       await loadAll();
     } catch (e) {
+      if (e instanceof AuthError) {
+        handleAuthFailure(e);
+        return;
+      }
       setMessageType("error");
       setMessage(`支付失败：${String(e)}`);
     }
@@ -98,8 +127,19 @@ export default function MePage() {
       <div className="stats-grid">
         <article className="stat-card">
           <p className="stat-label">账户</p>
-          <p className="stat-value">{hasUserToken() ? nickname || "已登录" : "未登录"}</p>
-          {!hasUserToken() ? <Link to="/login">去登录</Link> : null}
+          <p className="stat-value">{loggedIn ? nickname || "已登录" : "未登录"}</p>
+          {!loggedIn ? <Link to="/login">去登录</Link> : (
+            <button
+              type="button"
+              onClick={() => {
+                clearUserSession();
+                setLoggedIn(false);
+                navigate("/login");
+              }}
+            >
+              退出登录
+            </button>
+          )}
         </article>
         <article className="stat-card">
           <p className="stat-label">购物车</p>
@@ -113,7 +153,7 @@ export default function MePage() {
           <p>已支付：{overview.paidOrders ?? 0}</p>
           <p>待支付：{pendingCount}</p>
           <div className="actions">
-            <button onClick={loadAll} disabled={loading}>
+            <button onClick={loadAll} disabled={loading || !loggedIn}>
               {loading ? "加载中..." : "刷新"}
             </button>
             <Link to="/orders">全部订单</Link>
@@ -125,7 +165,11 @@ export default function MePage() {
 
       <div className="card">
         <h3>最近订单</h3>
-        {orders.length === 0 ? (
+        {!loggedIn ? (
+          <p className="tip">
+            登录状态无效或已过期，请 <Link to="/login">重新登录</Link>。
+          </p>
+        ) : orders.length === 0 ? (
           <p className="tip">暂无订单，去首页选购商品吧。</p>
         ) : (
           <div className="table-wrap">

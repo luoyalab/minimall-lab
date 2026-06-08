@@ -6,12 +6,28 @@ import (
 	pb "minimall-protocol/gen/go/pb"
 )
 
-type GRPCServer struct {
-	pb.UnimplementedUserServiceServer
-	svc *Service
+type UserService interface {
+	CreateUser(ctx context.Context, userID, nickname string) (User, error)
+	GetUser(ctx context.Context, userID string) (User, error)
+	Register(ctx context.Context, username, password, nickname string) (User, error)
+	Login(ctx context.Context, username, password string) (User, error)
+	GetCart(ctx context.Context, userID string) ([]CartItem, error)
+	AddCartItem(ctx context.Context, userID, productID, productName string, priceCents int64, quantity int32) ([]CartItem, error)
+	UpdateCartItem(ctx context.Context, userID, productID string, quantity int32) ([]CartItem, error)
+	RemoveCartItem(ctx context.Context, userID, productID string) ([]CartItem, error)
+	ClearCart(ctx context.Context, userID string) ([]CartItem, error)
+	ListAddresses(ctx context.Context, userID string) ([]Address, error)
+	CreateAddress(ctx context.Context, userID, contactName, phone, region, detail string, setDefault bool) (Address, error)
+	DeleteAddress(ctx context.Context, userID, addressID string) error
+	SetDefaultAddress(ctx context.Context, userID, addressID string) error
 }
 
-func NewGRPCServer(svc *Service) *GRPCServer {
+type GRPCServer struct {
+	pb.UnimplementedUserServiceServer
+	svc UserService
+}
+
+func NewGRPCServer(svc UserService) *GRPCServer {
 	return &GRPCServer{svc: svc}
 }
 

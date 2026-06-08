@@ -152,8 +152,11 @@ CQRS（命令/查询分离、**Outbox 事件 + Binlog CDC** 双通道、报表 A
 
 ## 文档导航
 
+- **[学习指南（推荐从这里开始）](docs/learning-guide.md)**
 - [架构说明](docs/architecture.md)
+- [后端接口与分层设计](docs/backend-architecture.md)
 - [开发指南](docs/development.md)
+- [测试指南](docs/testing.md)
 - [数据库迁移](docs/migrations.md)
 - [RPC 内部文档](docs/rpc-internal.md)
 - [API 接口文档](docs/api-reference.md)

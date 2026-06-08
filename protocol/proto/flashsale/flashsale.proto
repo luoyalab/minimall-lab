@@ -81,10 +81,18 @@ message ValidateFlashSaleReservationResponse {
   FlashSaleReservation reservation = 2;
 }
 
+message GetStorefrontActivityRequest {}
+
+message StorefrontActivityResponse {
+  bool found = 1;
+  FlashSaleActivity activity = 2;
+}
+
 service FlashSaleService {
   rpc CreateActivity(CreateFlashSaleActivityRequest) returns (FlashSaleActivity);
   rpc PublishActivity(PublishFlashSaleActivityRequest) returns (FlashSaleActivity);
   rpc GetActivity(GetFlashSaleActivityRequest) returns (FlashSaleActivity);
+  rpc GetStorefrontActivity(GetStorefrontActivityRequest) returns (StorefrontActivityResponse);
   rpc TryReserve(TryFlashSaleReserveRequest) returns (TryFlashSaleReserveResponse);
   rpc ConfirmReservation(ConfirmFlashSaleReservationRequest) returns (FlashSaleReservation);
   rpc CancelReservation(CancelFlashSaleReservationRequest) returns (FlashSaleReservation);

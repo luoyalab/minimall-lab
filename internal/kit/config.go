@@ -49,14 +49,10 @@ type EtcdConfig struct {
 	TTL       int64    `mapstructure:"ttl"`
 }
 
+// MySQLConfig holds the single database owned by this service process.
+// Each RPC service config must set only mysql.dsn for its own logical database.
 type MySQLConfig struct {
-	UserDSN      string `mapstructure:"userDSN"`
-	ProductDSN   string `mapstructure:"productDSN"`
-	InventoryDSN string `mapstructure:"inventoryDSN"`
-	OrderDSN     string `mapstructure:"orderDSN"`
-	PaymentDSN   string `mapstructure:"paymentDSN"`
-	ReadDSN       string `mapstructure:"readDSN"`
-	FlashSaleDSN  string `mapstructure:"flashSaleDSN"`
+	DSN string `mapstructure:"dsn"`
 }
 
 type RedisConfig struct {
@@ -123,11 +119,13 @@ func LoadConfig(defaultPath string) (Config, error) {
 	if err := v.ReadInConfig(); err != nil {
 		return Config{}, fmt.Errorf("read config %s: %w", path, err)
 	}
+	bindEnvKeys(v)
 
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
 		return Config{}, fmt.Errorf("unmarshal config: %w", err)
 	}
+	applyEnvOverrides(v, &cfg)
 
 	if cfg.Etcd.TTL == 0 {
 		cfg.Etcd.TTL = 10
@@ -145,4 +143,37 @@ func (c Config) Validate() error {
 		return fmt.Errorf("service.name is required")
 	}
 	return nil
+}
+
+// bindEnvKeys ensures docker-compose MINIMALL_* env vars override yaml during Unmarshal.
+func bindEnvKeys(v *viper.Viper) {
+	keys := []string{
+		"observability.tracingEnabled",
+		"observability.otlpEndpoint",
+		"observability.tracingInsecure",
+		"outbox.enabled",
+		"nats.url",
+		"nats.mode",
+		"redis.addr",
+		"redis.password",
+		"redis.db",
+	}
+	for _, key := range keys {
+		_ = v.BindEnv(key)
+	}
+}
+
+func applyEnvOverrides(v *viper.Viper, cfg *Config) {
+	if v.IsSet("observability.tracingEnabled") {
+		cfg.Observability.TracingEnabled = v.GetBool("observability.tracingEnabled")
+	}
+	if v.IsSet("observability.otlpEndpoint") {
+		cfg.Observability.OTLPEndpoint = v.GetString("observability.otlpEndpoint")
+	}
+	if v.IsSet("observability.tracingInsecure") {
+		cfg.Observability.TracingInsecure = v.GetBool("observability.tracingInsecure")
+	}
+	if v.IsSet("outbox.enabled") {
+		cfg.Outbox.Enabled = v.GetBool("outbox.enabled")
+	}
 }

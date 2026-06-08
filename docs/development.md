@@ -38,6 +38,15 @@ go run github.com/magefile/mage proto
 
 生成代码已纳入版本库，日常构建无需安装 protoc。
 
+## 测试
+
+单元测试、覆盖率门禁、契约检查与集成冒烟见 **[testing.md](./testing.md)**。
+
+```bash
+go run github.com/magefile/mage test          # 单测 + 覆盖率 + 契约
+go run github.com/magefile/mage testintegration  # Docker 栈端到端
+```
+
 ## 冒烟测试
 
 ```bash

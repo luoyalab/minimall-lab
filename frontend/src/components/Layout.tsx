@@ -1,7 +1,6 @@
-import { Link, NavLink } from "react-router-dom";
-import type { PropsWithChildren } from "react";
+import { Link, NavLink, Outlet } from "react-router-dom";
 
-export default function Layout({ children }: PropsWithChildren) {
+export default function Layout() {
   return (
     <div className="app-shell">
       <header className="header">
@@ -14,10 +13,14 @@ export default function Layout({ children }: PropsWithChildren) {
           <NavLink to="/cart">购物车</NavLink>
           <NavLink to="/orders">订单</NavLink>
           <NavLink to="/login">用户登录</NavLink>
-          <NavLink to="/admin-login">后台登录</NavLink>
+          <a href="/admin-login" className="nav-admin-link">
+            运营后台
+          </a>
         </nav>
       </header>
-      <main className="page">{children}</main>
+      <main className="page">
+        <Outlet />
+      </main>
     </div>
   );
 }

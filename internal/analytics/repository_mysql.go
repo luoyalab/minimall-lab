@@ -16,7 +16,10 @@ func (r *mysqlRepo) UpsertReadModel(ctx context.Context, orderID, userID, status
 	_, err := r.db.ExecContext(ctx, `
 INSERT INTO order_read_model(order_id, user_id, amount, status, created_at)
 VALUES(?, ?, ?, ?, CURRENT_TIMESTAMP)
-ON DUPLICATE KEY UPDATE amount = VALUES(amount), status = VALUES(status)`,
+ON DUPLICATE KEY UPDATE
+  user_id = VALUES(user_id),
+  amount = VALUES(amount),
+  status = IF(status = 'PAID', status, VALUES(status))`,
 		orderID, userID, amount, status)
 	return err
 }
@@ -30,7 +33,14 @@ WHERE order_id = ?`, paymentID, orderID)
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return nil
+		_, err = r.db.ExecContext(ctx, `
+INSERT INTO order_read_model(order_id, user_id, amount, status, payment_id, paid_at, created_at)
+VALUES(?, '', ?, 'PAID', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON DUPLICATE KEY UPDATE status = 'PAID', payment_id = VALUES(payment_id), paid_at = CURRENT_TIMESTAMP`,
+			orderID, amount, paymentID)
+		if err != nil {
+			return err
+		}
 	}
 	return r.IncrDailyPaid(ctx, time.Now().UTC(), amount)
 }

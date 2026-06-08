@@ -9,20 +9,20 @@ import (
 
 	"github.com/go-mysql-org/go-mysql/canal"
 
-	"minimall-lab/internal/analytics"
+	"minimall-lab/internal/readmodel"
 	"minimall-lab/internal/kit"
 )
 
 type Syncer struct {
 	cfg        kit.CDCConfig
 	source     *sql.DB
-	writer     analytics.CDCWriter
+	writer     readmodel.CDCWriter
 	checkpoint *CheckpointStore
 	metrics    *Metrics
 	logger     *slog.Logger
 }
 
-func NewSyncer(cfg kit.CDCConfig, source *sql.DB, writer analytics.CDCWriter, checkpoint *CheckpointStore, metrics *Metrics, logger *slog.Logger) *Syncer {
+func NewSyncer(cfg kit.CDCConfig, source *sql.DB, writer readmodel.CDCWriter, checkpoint *CheckpointStore, metrics *Metrics, logger *slog.Logger) *Syncer {
 	if cfg.StreamName == "" {
 		cfg.StreamName = "order_payment_sync"
 	}
@@ -57,7 +57,7 @@ func (s *Syncer) Run(ctx context.Context) error {
 		cfg.ServerID = 100
 	}
 	cfg.Flavor = "mysql"
-	cfg.Dump.ExecutionPath = "false"
+	cfg.Dump.ExecutionPath = ""
 	cfg.ParseTime = true
 
 	for _, t := range s.cfg.Tables {

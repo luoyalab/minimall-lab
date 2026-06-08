@@ -3,7 +3,7 @@ package kit
 import (
 	"context"
 	"fmt"
-	"strings"
+	"sync"
 	"time"
 
 	clientv3 "go.etcd.io/etcd/client/v3"
@@ -13,6 +13,11 @@ type EtcdDiscovery struct {
 	client *clientv3.Client
 	prefix string
 	ttl    int64
+
+	regMu     sync.Mutex
+	regCancel context.CancelFunc
+	leaseID   clientv3.LeaseID
+	regKey    string
 }
 
 func NewEtcdDiscovery(cfg EtcdConfig) (*EtcdDiscovery, error) {
@@ -22,34 +27,59 @@ func NewEtcdDiscovery(cfg EtcdConfig) (*EtcdDiscovery, error) {
 	if cfg.TTL == 0 {
 		cfg.TTL = 10
 	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+
 	var cli *clientv3.Client
 	var err error
 	for {
 		cli, err = clientv3.New(clientv3.Config{
 			Endpoints:   cfg.Endpoints,
-			DialTimeout: 3 * time.Second,
+			DialTimeout: 5 * time.Second,
 		})
 		if err == nil {
-			if _, statusErr := cli.Status(ctx, cfg.Endpoints[0]); statusErr == nil {
+			if readyErr := etcdAnyEndpointReady(ctx, cli, cfg.Endpoints); readyErr == nil {
 				break
 			}
-			cli.Close()
+			_ = cli.Close()
+			err = fmt.Errorf("no etcd endpoint ready")
 		}
 		if ctx.Err() != nil {
 			if cli != nil {
-				cli.Close()
+				_ = cli.Close()
 			}
-			return nil, fmt.Errorf("etcd: %w", ctx.Err())
+			return nil, fmt.Errorf("etcd: %w", err)
 		}
 		time.Sleep(time.Second)
 	}
 	return &EtcdDiscovery{client: cli, prefix: "/minimall/services", ttl: cfg.TTL}, nil
 }
 
+func etcdAnyEndpointReady(ctx context.Context, cli *clientv3.Client, endpoints []string) error {
+	var last error
+	for _, ep := range endpoints {
+		if _, err := cli.Status(ctx, ep); err == nil {
+			return nil
+		} else {
+			last = err
+		}
+	}
+	if last == nil {
+		return fmt.Errorf("no endpoints")
+	}
+	return last
+}
+
 func (d *EtcdDiscovery) Close() error {
-	return d.client.Close()
+	if d == nil {
+		return nil
+	}
+	d.stopRegistration()
+	if d.client != nil {
+		return d.client.Close()
+	}
+	return nil
 }
 
 func (d *EtcdDiscovery) Client() *clientv3.Client {
@@ -63,30 +93,30 @@ func (d *EtcdDiscovery) Ready(ctx context.Context) error {
 	if d == nil || d.client == nil {
 		return fmt.Errorf("etcd client is not initialized")
 	}
-	if len(d.client.Endpoints()) == 0 {
+	eps := d.client.Endpoints()
+	if len(eps) == 0 {
 		return fmt.Errorf("etcd endpoints are not configured")
 	}
-	_, err := d.client.Status(ctx, d.client.Endpoints()[0])
-	return err
+	return etcdAnyEndpointReady(ctx, d.client, eps)
 }
 
-func (d *EtcdDiscovery) Register(ctx context.Context, name, address string) error {
-	lease, err := d.client.Grant(ctx, d.ttl)
+func (d *EtcdDiscovery) Registered(ctx context.Context) error {
+	if d == nil || d.client == nil {
+		return nil
+	}
+	d.regMu.Lock()
+	key := d.regKey
+	d.regMu.Unlock()
+	if key == "" {
+		return fmt.Errorf("etcd: service not registered")
+	}
+	resp, err := d.client.Get(ctx, key)
 	if err != nil {
 		return err
 	}
-	key := fmt.Sprintf("%s/%s/%s", d.prefix, name, strings.ReplaceAll(address, "/", "_"))
-	if _, err := d.client.Put(ctx, key, address, clientv3.WithLease(lease.ID)); err != nil {
-		return err
+	if len(resp.Kvs) == 0 {
+		return fmt.Errorf("etcd: registration key missing")
 	}
-	ch, err := d.client.KeepAlive(ctx, lease.ID)
-	if err != nil {
-		return err
-	}
-	go func() {
-		for range ch {
-		}
-	}()
 	return nil
 }
 

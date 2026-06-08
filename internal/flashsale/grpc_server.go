@@ -7,12 +7,23 @@ import (
 	pb "minimall-protocol/gen/go/pb"
 )
 
-type GRPCServer struct {
-	pb.UnimplementedFlashSaleServiceServer
-	svc *Service
+type FlashSaleService interface {
+	CreateActivity(ctx context.Context, in CreateActivityInput) (Activity, error)
+	PublishActivity(ctx context.Context, activityID string) (Activity, error)
+	GetActivity(ctx context.Context, activityID string) (Activity, error)
+	GetStorefrontActivity(ctx context.Context) (Activity, bool, error)
+	TryReserve(ctx context.Context, in TryReserveInput) (Reservation, error)
+	ConfirmReservation(ctx context.Context, reservationID string) (Reservation, error)
+	CancelReservation(ctx context.Context, reservationID string) (Reservation, error)
+	ValidateReservation(ctx context.Context, reservationID, userID string) (Reservation, bool, error)
 }
 
-func NewGRPCServer(svc *Service) *GRPCServer {
+type GRPCServer struct {
+	pb.UnimplementedFlashSaleServiceServer
+	svc FlashSaleService
+}
+
+func NewGRPCServer(svc FlashSaleService) *GRPCServer {
 	return &GRPCServer{svc: svc}
 }
 
@@ -69,6 +80,18 @@ func (s *GRPCServer) GetActivity(ctx context.Context, req *pb.GetFlashSaleActivi
 	return &out, nil
 }
 
+func (s *GRPCServer) GetStorefrontActivity(ctx context.Context, _ *pb.GetStorefrontActivityRequest) (*pb.StorefrontActivityResponse, error) {
+	a, ok, err := s.svc.GetStorefrontActivity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return &pb.StorefrontActivityResponse{Found: false}, nil
+	}
+	act := toPBActivity(a)
+	return &pb.StorefrontActivityResponse{Found: true, Activity: &act}, nil
+}
+
 func (s *GRPCServer) TryReserve(ctx context.Context, req *pb.TryFlashSaleReserveRequest) (*pb.TryFlashSaleReserveResponse, error) {
 	if req == nil {
 		return nil, errors.ErrBadRequestErr.Wrap("request is required")
@@ -117,8 +140,8 @@ func (s *GRPCServer) ValidateReservation(ctx context.Context, req *pb.ValidateFl
 		return nil, err
 	}
 	return &pb.ValidateFlashSaleReservationResponse{
-		Valid:        ok,
-		Reservation:  toPBReservation(res),
+		Valid:       ok,
+		Reservation: toPBReservation(res),
 	}, nil
 }
 

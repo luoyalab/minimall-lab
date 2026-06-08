@@ -88,6 +88,7 @@ func (c *StockCache) PublishActivity(ctx context.Context, a Activity) error {
 	if ttl < time.Hour {
 		ttl = time.Hour
 	}
+	_ = c.ClearActivityUserCounters(ctx, a.ActivityID)
 	for _, sku := range a.SKUs {
 		remaining := int(sku.TotalQuota - sku.SoldCount)
 		if remaining < 0 {
@@ -155,6 +156,37 @@ func (c *StockCache) Rollback(ctx context.Context, activityID, productID, userID
 		idemKey(idempotencyKey),
 	}
 	return luaRollback.Run(ctx, c.rdb, keys, qty).Err()
+}
+
+func (c *StockCache) ResetUserPurchase(ctx context.Context, activityID, productID, userID string) error {
+	if c == nil {
+		return nil
+	}
+	return c.rdb.Del(ctx, userKey(activityID, userID, productID)).Err()
+}
+
+func (c *StockCache) ClearActivityUserCounters(ctx context.Context, activityID string) error {
+	if c == nil {
+		return nil
+	}
+	pattern := fmt.Sprintf("flashsale:act:%s:user:*", activityID)
+	var cursor uint64
+	for {
+		keys, next, err := c.rdb.Scan(ctx, cursor, pattern, 128).Result()
+		if err != nil {
+			return err
+		}
+		if len(keys) > 0 {
+			if err := c.rdb.Del(ctx, keys...).Err(); err != nil {
+				return err
+			}
+		}
+		cursor = next
+		if cursor == 0 {
+			break
+		}
+	}
+	return nil
 }
 
 func (c *StockCache) Remaining(ctx context.Context, activityID, productID string) (int32, bool, error) {

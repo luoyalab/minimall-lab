@@ -3,6 +3,7 @@ package kit
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -33,10 +34,9 @@ type App struct {
 
 type AppOptions struct {
 	ConfigPath    string
-	DSN           func(MySQLConfig) string
 	Schema        []string
 	MigrationFS   fs.FS
-	MigrationPath string
+	MigrationPath string // goose directory within MigrationFS; default "." for per-service embeds
 }
 
 func Bootstrap(opts AppOptions) (*App, error) {
@@ -57,91 +57,147 @@ func Bootstrap(opts AppOptions) (*App, error) {
 		cancel:  cancel,
 	}
 
-	// MySQL
-	if opts.DSN != nil {
-		dsn := opts.DSN(cfg.MySQL)
-		if dsn != "" {
-			db, err := OpenMySQL(dsn)
-			if err != nil {
-				cancel()
-				return nil, err
-			}
-			if opts.MigrationFS != nil && opts.MigrationPath != "" {
-				if err := RunMigrations(db, opts.MigrationFS, opts.MigrationPath); err != nil {
-					db.Close()
-					cancel()
-					return nil, err
-				}
-			} else if len(opts.Schema) > 0 {
-				if err := InitSchema(db, opts.Schema); err != nil {
-					db.Close()
-					cancel()
-					return nil, err
-				}
-			}
-			app.DB = db
-			app.Metrics.RegisterDB(db)
-		}
-	}
-
-	// etcd
-	if len(cfg.Etcd.Endpoints) > 0 {
-		discovery, err := NewEtcdDiscovery(cfg.Etcd)
-		if err != nil {
+	failed := true
+	defer func() {
+		if failed {
+			cancel()
 			app.cleanup()
-			return nil, err
 		}
-		app.Discovery = discovery
-		app.RPC = NewRPCPool(discovery)
-	}
+	}()
 
-	if cfg.Redis.Addr != "" {
-		rdb, err := NewRedisClient(cfg.Redis)
-		if err != nil {
-			app.cleanup()
-			return nil, err
-		}
-		app.Redis = rdb
-		app.Metrics.RegisterRedis(rdb)
+	if err := app.wireMySQL(opts); err != nil {
+		return nil, err
 	}
-
-	if cfg.MinIO.Endpoint != "" {
-		assets, err := NewAssetStore(cfg.MinIO)
-		if err != nil {
-			app.cleanup()
-			return nil, err
-		}
-		app.Assets = assets
+	if err := app.wireEtcd(); err != nil {
+		return nil, err
 	}
-
-	if cfg.NATS.URL != "" {
-		natsClient, err := NewNATSClient(cfg.NATS)
-		if err != nil {
-			app.cleanup()
-			return nil, err
-		}
-		app.NATS = natsClient
+	if err := app.wireRedis(); err != nil {
+		return nil, err
+	}
+	if err := app.wireMinIO(); err != nil {
+		return nil, err
+	}
+	if err := app.wireNATS(); err != nil {
+		return nil, err
 	}
 
 	shutdown, err := InitTracer(ctx, cfg.Service.Name, cfg.Observability)
 	if err != nil {
-		app.cleanup()
 		return nil, err
 	}
 	app.tracerShutdown = shutdown
 
+	failed = false
 	return app, nil
+}
+
+func (a *App) wireMySQL(opts AppOptions) error {
+	cfg := a.Config
+	if cfg.MySQL.DSN == "" {
+		if opts.MigrationFS != nil {
+			return fmt.Errorf("mysql.dsn is required when migrations are configured for %s", cfg.Service.Name)
+		}
+		return nil
+	}
+
+	db, err := OpenMySQL(cfg.MySQL.DSN)
+	if err != nil {
+		return err
+	}
+	a.DB = db
+
+	migrationDir := opts.MigrationPath
+	if migrationDir == "" {
+		migrationDir = "."
+	}
+	switch {
+	case opts.MigrationFS != nil:
+		if err := RunMigrations(db, opts.MigrationFS, migrationDir); err != nil {
+			return fmt.Errorf("mysql migrations: %w", err)
+		}
+	case len(opts.Schema) > 0:
+		if err := InitSchema(db, opts.Schema); err != nil {
+			return err
+		}
+	}
+	a.Metrics.RegisterDB(db)
+	return nil
+}
+
+func (a *App) wireEtcd() error {
+	if len(a.Config.Etcd.Endpoints) == 0 {
+		return nil
+	}
+	discovery, err := NewEtcdDiscovery(a.Config.Etcd)
+	if err != nil {
+		return fmt.Errorf("etcd discovery: %w", err)
+	}
+	a.Discovery = discovery
+	a.RPC = NewRPCPool(discovery)
+	a.Logger.Info("etcd discovery ready",
+		"endpoints", a.Config.Etcd.Endpoints,
+		"ttl", a.Config.Etcd.TTL,
+	)
+	return nil
+}
+
+func (a *App) wireRedis() error {
+	if a.Config.Redis.Addr == "" {
+		return nil
+	}
+	rdb, err := NewRedisClient(a.Config.Redis)
+	if err != nil {
+		return err
+	}
+	a.Redis = rdb
+	a.Metrics.RegisterRedis(rdb)
+	return nil
+}
+
+func (a *App) wireMinIO() error {
+	if a.Config.MinIO.Endpoint == "" {
+		return nil
+	}
+	assets, err := NewAssetStore(a.Config.MinIO)
+	if err != nil {
+		return err
+	}
+	a.Assets = assets
+	return nil
+}
+
+func (a *App) wireNATS() error {
+	if a.Config.NATS.URL == "" {
+		return nil
+	}
+	natsClient, err := NewNATSClient(a.Config.NATS)
+	if err != nil {
+		return err
+	}
+	a.NATS = natsClient
+	return nil
 }
 
 func (a *App) Register() error {
 	if a.Discovery == nil {
 		return nil
 	}
-	addr := a.Config.GRPC.PublicURL
+	addr := a.serviceAdvertiseAddr()
 	if addr == "" {
-		addr = a.Config.HTTP.PublicURL
+		return fmt.Errorf("etcd register: grpc.publicURL or http.publicURL is required")
 	}
-	return a.Discovery.Register(a.ctx, a.Config.Service.Name, addr)
+	if err := a.Discovery.Register(a.ctx, a.Config.Service.Name, addr); err != nil {
+		return err
+	}
+	a.Logger.Info("registered in etcd", "service", a.Config.Service.Name, "address", addr)
+	return nil
+}
+
+func (a *App) serviceAdvertiseAddr() string {
+	if a.Config.GRPC.PublicURL != "" {
+		return a.Config.GRPC.PublicURL
+	}
+	return a.Config.HTTP.PublicURL
 }
 
 func (a *App) Serve(register func(*grpc.Server)) error {
@@ -181,6 +237,7 @@ func (a *App) ReadinessStatus(ctx context.Context) map[string]error {
 			checks["etcd"] = dependencyMissing("etcd")
 		} else {
 			checks["etcd"] = a.Discovery.Ready(ctx)
+			checks["etcd_registration"] = a.Discovery.Registered(ctx)
 		}
 	}
 	if a.Config.NATS.URL != "" {

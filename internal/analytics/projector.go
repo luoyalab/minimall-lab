@@ -38,6 +38,14 @@ func (p *Projector) Handle(ctx context.Context, msg kit.BusMessage) error {
 			p.metrics.RecordEventConsumed(events.TypeOrderCreated, kit.MetricResultFailure)
 			return fmt.Errorf("project order created: %w", err)
 		}
+		for _, it := range e.Items {
+			if it.GetProductId() == "" {
+				continue
+			}
+			if err := p.repo.UpsertOrderItemFromCDC(ctx, e.OrderId, it.GetProductId(), int(it.GetQuantity()), it.GetPrice(), time.Now().UTC()); err != nil {
+				p.logger.Warn("project order item", "orderID", e.OrderId, "productID", it.GetProductId(), "error", err)
+			}
+		}
 		if err := p.repo.IncrDailyOrderCreated(ctx, time.Now().UTC()); err != nil {
 			p.logger.Warn("daily stats order created", "error", err)
 		}

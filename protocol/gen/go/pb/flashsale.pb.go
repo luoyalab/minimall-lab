@@ -765,6 +765,94 @@ func (x *ValidateFlashSaleReservationResponse) GetReservation() *FlashSaleReserv
 	return nil
 }
 
+type GetStorefrontActivityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStorefrontActivityRequest) Reset() {
+	*x = GetStorefrontActivityRequest{}
+	mi := &file_flashsale_flashsale_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStorefrontActivityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStorefrontActivityRequest) ProtoMessage() {}
+
+func (x *GetStorefrontActivityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_flashsale_flashsale_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStorefrontActivityRequest.ProtoReflect.Descriptor instead.
+func (*GetStorefrontActivityRequest) Descriptor() ([]byte, []int) {
+	return file_flashsale_flashsale_proto_rawDescGZIP(), []int{12}
+}
+
+type StorefrontActivityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Found         bool                   `protobuf:"varint,1,opt,name=found,proto3" json:"found,omitempty"`
+	Activity      *FlashSaleActivity     `protobuf:"bytes,2,opt,name=activity,proto3" json:"activity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StorefrontActivityResponse) Reset() {
+	*x = StorefrontActivityResponse{}
+	mi := &file_flashsale_flashsale_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StorefrontActivityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StorefrontActivityResponse) ProtoMessage() {}
+
+func (x *StorefrontActivityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_flashsale_flashsale_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StorefrontActivityResponse.ProtoReflect.Descriptor instead.
+func (*StorefrontActivityResponse) Descriptor() ([]byte, []int) {
+	return file_flashsale_flashsale_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *StorefrontActivityResponse) GetFound() bool {
+	if x != nil {
+		return x.Found
+	}
+	return false
+}
+
+func (x *StorefrontActivityResponse) GetActivity() *FlashSaleActivity {
+	if x != nil {
+		return x.Activity
+	}
+	return nil
+}
+
 var File_flashsale_flashsale_proto protoreflect.FileDescriptor
 
 const file_flashsale_flashsale_proto_rawDesc = "" +
@@ -832,11 +920,16 @@ const file_flashsale_flashsale_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\"\x81\x01\n" +
 	"$ValidateFlashSaleReservationResponse\x12\x14\n" +
 	"\x05valid\x18\x01 \x01(\bR\x05valid\x12C\n" +
-	"\vreservation\x18\x02 \x01(\v2!.minimall.v1.FlashSaleReservationR\vreservation2\xda\x05\n" +
+	"\vreservation\x18\x02 \x01(\v2!.minimall.v1.FlashSaleReservationR\vreservation\"\x1e\n" +
+	"\x1cGetStorefrontActivityRequest\"n\n" +
+	"\x1aStorefrontActivityResponse\x12\x14\n" +
+	"\x05found\x18\x01 \x01(\bR\x05found\x12:\n" +
+	"\bactivity\x18\x02 \x01(\v2\x1e.minimall.v1.FlashSaleActivityR\bactivity2\xc7\x06\n" +
 	"\x10FlashSaleService\x12]\n" +
 	"\x0eCreateActivity\x12+.minimall.v1.CreateFlashSaleActivityRequest\x1a\x1e.minimall.v1.FlashSaleActivity\x12_\n" +
 	"\x0fPublishActivity\x12,.minimall.v1.PublishFlashSaleActivityRequest\x1a\x1e.minimall.v1.FlashSaleActivity\x12W\n" +
-	"\vGetActivity\x12(.minimall.v1.GetFlashSaleActivityRequest\x1a\x1e.minimall.v1.FlashSaleActivity\x12_\n" +
+	"\vGetActivity\x12(.minimall.v1.GetFlashSaleActivityRequest\x1a\x1e.minimall.v1.FlashSaleActivity\x12k\n" +
+	"\x15GetStorefrontActivity\x12).minimall.v1.GetStorefrontActivityRequest\x1a'.minimall.v1.StorefrontActivityResponse\x12_\n" +
 	"\n" +
 	"TryReserve\x12'.minimall.v1.TryFlashSaleReserveRequest\x1a(.minimall.v1.TryFlashSaleReserveResponse\x12h\n" +
 	"\x12ConfirmReservation\x12/.minimall.v1.ConfirmFlashSaleReservationRequest\x1a!.minimall.v1.FlashSaleReservation\x12f\n" +
@@ -855,7 +948,7 @@ func file_flashsale_flashsale_proto_rawDescGZIP() []byte {
 	return file_flashsale_flashsale_proto_rawDescData
 }
 
-var file_flashsale_flashsale_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_flashsale_flashsale_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_flashsale_flashsale_proto_goTypes = []any{
 	(*FlashSaleSKU)(nil),                         // 0: minimall.v1.FlashSaleSKU
 	(*FlashSaleActivity)(nil),                    // 1: minimall.v1.FlashSaleActivity
@@ -869,31 +962,36 @@ var file_flashsale_flashsale_proto_goTypes = []any{
 	(*CancelFlashSaleReservationRequest)(nil),    // 9: minimall.v1.CancelFlashSaleReservationRequest
 	(*ValidateFlashSaleReservationRequest)(nil),  // 10: minimall.v1.ValidateFlashSaleReservationRequest
 	(*ValidateFlashSaleReservationResponse)(nil), // 11: minimall.v1.ValidateFlashSaleReservationResponse
+	(*GetStorefrontActivityRequest)(nil),         // 12: minimall.v1.GetStorefrontActivityRequest
+	(*StorefrontActivityResponse)(nil),           // 13: minimall.v1.StorefrontActivityResponse
 }
 var file_flashsale_flashsale_proto_depIdxs = []int32{
 	0,  // 0: minimall.v1.FlashSaleActivity.skus:type_name -> minimall.v1.FlashSaleSKU
 	0,  // 1: minimall.v1.CreateFlashSaleActivityRequest.skus:type_name -> minimall.v1.FlashSaleSKU
 	6,  // 2: minimall.v1.TryFlashSaleReserveResponse.reservation:type_name -> minimall.v1.FlashSaleReservation
 	6,  // 3: minimall.v1.ValidateFlashSaleReservationResponse.reservation:type_name -> minimall.v1.FlashSaleReservation
-	2,  // 4: minimall.v1.FlashSaleService.CreateActivity:input_type -> minimall.v1.CreateFlashSaleActivityRequest
-	3,  // 5: minimall.v1.FlashSaleService.PublishActivity:input_type -> minimall.v1.PublishFlashSaleActivityRequest
-	4,  // 6: minimall.v1.FlashSaleService.GetActivity:input_type -> minimall.v1.GetFlashSaleActivityRequest
-	5,  // 7: minimall.v1.FlashSaleService.TryReserve:input_type -> minimall.v1.TryFlashSaleReserveRequest
-	8,  // 8: minimall.v1.FlashSaleService.ConfirmReservation:input_type -> minimall.v1.ConfirmFlashSaleReservationRequest
-	9,  // 9: minimall.v1.FlashSaleService.CancelReservation:input_type -> minimall.v1.CancelFlashSaleReservationRequest
-	10, // 10: minimall.v1.FlashSaleService.ValidateReservation:input_type -> minimall.v1.ValidateFlashSaleReservationRequest
-	1,  // 11: minimall.v1.FlashSaleService.CreateActivity:output_type -> minimall.v1.FlashSaleActivity
-	1,  // 12: minimall.v1.FlashSaleService.PublishActivity:output_type -> minimall.v1.FlashSaleActivity
-	1,  // 13: minimall.v1.FlashSaleService.GetActivity:output_type -> minimall.v1.FlashSaleActivity
-	7,  // 14: minimall.v1.FlashSaleService.TryReserve:output_type -> minimall.v1.TryFlashSaleReserveResponse
-	6,  // 15: minimall.v1.FlashSaleService.ConfirmReservation:output_type -> minimall.v1.FlashSaleReservation
-	6,  // 16: minimall.v1.FlashSaleService.CancelReservation:output_type -> minimall.v1.FlashSaleReservation
-	11, // 17: minimall.v1.FlashSaleService.ValidateReservation:output_type -> minimall.v1.ValidateFlashSaleReservationResponse
-	11, // [11:18] is the sub-list for method output_type
-	4,  // [4:11] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	1,  // 4: minimall.v1.StorefrontActivityResponse.activity:type_name -> minimall.v1.FlashSaleActivity
+	2,  // 5: minimall.v1.FlashSaleService.CreateActivity:input_type -> minimall.v1.CreateFlashSaleActivityRequest
+	3,  // 6: minimall.v1.FlashSaleService.PublishActivity:input_type -> minimall.v1.PublishFlashSaleActivityRequest
+	4,  // 7: minimall.v1.FlashSaleService.GetActivity:input_type -> minimall.v1.GetFlashSaleActivityRequest
+	12, // 8: minimall.v1.FlashSaleService.GetStorefrontActivity:input_type -> minimall.v1.GetStorefrontActivityRequest
+	5,  // 9: minimall.v1.FlashSaleService.TryReserve:input_type -> minimall.v1.TryFlashSaleReserveRequest
+	8,  // 10: minimall.v1.FlashSaleService.ConfirmReservation:input_type -> minimall.v1.ConfirmFlashSaleReservationRequest
+	9,  // 11: minimall.v1.FlashSaleService.CancelReservation:input_type -> minimall.v1.CancelFlashSaleReservationRequest
+	10, // 12: minimall.v1.FlashSaleService.ValidateReservation:input_type -> minimall.v1.ValidateFlashSaleReservationRequest
+	1,  // 13: minimall.v1.FlashSaleService.CreateActivity:output_type -> minimall.v1.FlashSaleActivity
+	1,  // 14: minimall.v1.FlashSaleService.PublishActivity:output_type -> minimall.v1.FlashSaleActivity
+	1,  // 15: minimall.v1.FlashSaleService.GetActivity:output_type -> minimall.v1.FlashSaleActivity
+	13, // 16: minimall.v1.FlashSaleService.GetStorefrontActivity:output_type -> minimall.v1.StorefrontActivityResponse
+	7,  // 17: minimall.v1.FlashSaleService.TryReserve:output_type -> minimall.v1.TryFlashSaleReserveResponse
+	6,  // 18: minimall.v1.FlashSaleService.ConfirmReservation:output_type -> minimall.v1.FlashSaleReservation
+	6,  // 19: minimall.v1.FlashSaleService.CancelReservation:output_type -> minimall.v1.FlashSaleReservation
+	11, // 20: minimall.v1.FlashSaleService.ValidateReservation:output_type -> minimall.v1.ValidateFlashSaleReservationResponse
+	13, // [13:21] is the sub-list for method output_type
+	5,  // [5:13] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_flashsale_flashsale_proto_init() }
@@ -907,7 +1005,7 @@ func file_flashsale_flashsale_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flashsale_flashsale_proto_rawDesc), len(file_flashsale_flashsale_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

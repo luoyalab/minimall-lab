@@ -13,8 +13,12 @@ redis:
 gateway:
   jwtEnabled: true
   jwtSecret: "minimall-dev-jwt-secret-change-me"
-  rateLimitPerSecond: 50
+  rateLimitPerSecond: 200
   adminAPIKey: "minimall-admin-key"
   adminUsername: "admin"
   adminPassword: "minimall-admin"
   etcdConfigKey: "/minimall/runtime/gateway"
+observability:
+  tracingEnabled: true
+  otlpEndpoint: jaeger:4317
+  tracingInsecure: true

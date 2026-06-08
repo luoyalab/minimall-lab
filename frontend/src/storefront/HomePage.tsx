@@ -1,15 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest, authedRequest, hasUserToken } from "../lib/api";
+import { friendlyAPIError } from "../lib/errors";
+import {
+  flashPhase,
+  flashPhaseLabel,
+  formatCountdown,
+  formatFlashWindow,
+  pickUnix
+} from "../lib/flashTime";
 import type { ListProductsResponse, Product } from "./types";
 import { addToCart, setCartItems } from "./cart";
 
-type Reservation = { reservationID: string };
+type ReservationResp = {
+  reservationID?: string;
+  reservationId?: string;
+  reservation?: { reservationID?: string; reservationId?: string };
+};
 type FlashActivity = {
   activityID?: string;
   activity_id?: string;
   title?: string;
   status?: string;
+  startUnix?: number;
+  endUnix?: number;
+  start_unix?: number;
+  end_unix?: number;
   skus?: Array<{ productId?: string; productID?: string; flashPriceCents?: number; remaining?: number }>;
 };
 type StorefrontHomeResp = {
@@ -25,6 +41,16 @@ export default function HomePage() {
   const [activityID, setActivityID] = useState("");
   const [flashActivity, setFlashActivity] = useState<FlashActivity | null>(null);
   const [message, setMessage] = useState("");
+  const [nowTick, setNowTick] = useState(Math.floor(Date.now() / 1000));
+
+  const flashStart = pickUnix(flashActivity?.startUnix, flashActivity?.start_unix);
+  const flashEnd = pickUnix(flashActivity?.endUnix, flashActivity?.end_unix);
+  const flashPhaseState = flashPhase(flashStart, flashEnd, nowTick);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTick(Math.floor(Date.now() / 1000)), 1000);
+    return () => window.clearInterval(t);
+  }, []);
 
   useEffect(() => {
     const loadLegacyProducts = async () => {
@@ -70,26 +96,58 @@ export default function HomePage() {
       setMessage("当前没有进行中的秒杀活动");
       return;
     }
+    if (flashPhaseState === "pending") {
+      setMessage(`秒杀尚未开始，开始时间：${formatFlashWindow(flashStart, flashEnd)}`);
+      return;
+    }
+    if (flashPhaseState === "ended") {
+      setMessage("秒杀活动已结束");
+      return;
+    }
+    const userID = localStorage.getItem("minimall_user_id") || "guest";
+    const idemKey = `flash:${activityID}:${productID}:${userID}`;
     setMessage("抢购中...");
     try {
-      const out = await authedRequest<Reservation>(`/flash-sales/${activityID}/reserve`, {
+      const out = await authedRequest<ReservationResp>(`/flash-sales/${activityID}/reserve`, {
         method: "POST",
         body: JSON.stringify({
           productId: productID,
           quantity: 1,
-          idempotencyKey: `${Date.now()}-${productID}`
+          idempotencyKey: idemKey
         })
       });
-      setMessage(`秒杀预占成功：${out.reservationID}`);
-      localStorage.setItem("minimall_last_reservation_id", out.reservationID);
+      const reservationID =
+        out.reservationID || out.reservationId || out.reservation?.reservationID || out.reservation?.reservationId || "";
+      if (!reservationID) {
+        setMessage("预占成功，但未返回凭证 ID，请到购物车查看");
+        navigate("/cart");
+        return;
+      }
+      setMessage(`秒杀预占成功，请在 15 分钟内去购物车提交订单`);
+      localStorage.setItem("minimall_last_reservation_id", reservationID);
       localStorage.setItem("minimall_last_reservation_product_id", productID);
+      const flashSku = flashActivity?.skus?.find((s) => (s.productId || s.productID) === productID);
+      const flashPrice = flashSku?.flashPriceCents;
       const target = products.find((p) => p.productID === productID);
       if (target) {
-        await setCartItems([{ productID: target.productID, name: target.name, price: target.price, quantity: 1 }]);
+        await setCartItems([
+          {
+            productID: target.productID,
+            name: target.name,
+            price: flashPrice ?? target.price,
+            quantity: 1
+          }
+        ]);
       }
       navigate("/cart");
     } catch (e) {
-      setMessage(`秒杀失败：${String(e)}`);
+      const msg = friendlyAPIError(String(e));
+      if (msg.includes("限购") && localStorage.getItem("minimall_last_reservation_id")) {
+        setMessage(`${msg} 正在跳转购物车…`);
+        navigate("/cart");
+        return;
+      }
+      setMessage(`秒杀失败：${msg}`);
     }
   };
 
@@ -128,6 +186,18 @@ export default function HomePage() {
   const flashProducts = shown.filter((p) => flashSkuSet.has(p.productID));
   const normalProducts = shown.filter((p) => !flashSkuSet.has(p.productID));
 
+  const flashTimeHint = useMemo(() => {
+    if (!flashStart && !flashEnd) return "";
+    const window = formatFlashWindow(flashStart, flashEnd);
+    if (flashPhaseState === "pending" && flashStart) {
+      return `${flashPhaseLabel("pending")} · ${window} · 距开始 ${formatCountdown(flashStart - nowTick)}`;
+    }
+    if (flashPhaseState === "active" && flashEnd) {
+      return `${flashPhaseLabel("active")} · ${window} · 距结束 ${formatCountdown(flashEnd - nowTick)}`;
+    }
+    return `${flashPhaseLabel(flashPhaseState)} · ${window}`;
+  }, [flashStart, flashEnd, flashPhaseState, nowTick]);
+
   return (
     <section className="storefront-home">
       <div className="storefront-hero">
@@ -147,27 +217,54 @@ export default function HomePage() {
           搜索商品
           <input placeholder="输入商品名 / 商品ID" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
-        {activityID ? <p className="tip">当前秒杀活动：{activityID}</p> : <p className="tip">当前暂无可用秒杀活动</p>}
+        {activityID ? (
+          <>
+            <p className="tip">
+              当前秒杀：<span className="mono">{activityID}</span>
+            </p>
+            {flashTimeHint ? <p className="tip tip-success">{flashTimeHint}</p> : null}
+          </>
+        ) : (
+          <p className="tip">当前暂无可用秒杀活动</p>
+        )}
         <p className="tip">{message}</p>
       </div>
 
       {flashProducts.length > 0 ? (
         <div className="card">
           <h3>限时秒杀</h3>
-          <p className="tip">{flashActivity?.title || "正在进行中的秒杀商品"}</p>
+          <p className="tip">
+            {flashActivity?.title || "秒杀商品"}
+            {flashTimeHint ? ` · ${flashTimeHint}` : ""}
+          </p>
           <div className="product-grid">
-            {flashProducts.map((p) => (
-              <article key={`flash-${p.productID}`} className="card">
+            {flashProducts.map((p) => {
+              const sku = flashActivity?.skus?.find((s) => (s.productId || s.productID) === p.productID);
+              const flashPrice = sku?.flashPriceCents;
+              const remain = sku?.remaining;
+              return (
+              <article key={`flash-${p.productID}`} className="card highlight">
                 <h3>{p.name}</h3>
-                <p>日常价: ¥{(p.price / 100).toFixed(2)}</p>
+                {flashPrice != null ? (
+                  <p>
+                    秒杀价: <strong>¥{(flashPrice / 100).toFixed(2)}</strong>
+                    <span className="tip"> 日常价 ¥{(p.price / 100).toFixed(2)}</span>
+                  </p>
+                ) : (
+                  <p>日常价: ¥{(p.price / 100).toFixed(2)}</p>
+                )}
+                {remain != null ? <p className="tip">剩余 {remain} 件</p> : null}
                 <p className="mono">{p.productID}</p>
                 <div className="actions">
                   <Link to={`/products/${p.productID}`}>查看详情</Link>
-                  <button onClick={() => reserve(p.productID)}>立即秒杀</button>
+                  <button onClick={() => reserve(p.productID)} disabled={flashPhaseState !== "active"}>
+                    {flashPhaseState === "pending" ? "未开始" : flashPhaseState === "ended" ? "已结束" : "立即秒杀"}
+                  </button>
                   <button onClick={() => void addProductToCart(p)}>加入购物车</button>
                 </div>
               </article>
-            ))}
+            );
+            })}
           </div>
         </div>
       ) : null}

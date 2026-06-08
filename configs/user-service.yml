@@ -10,4 +10,4 @@ etcd:
   endpoints: ["etcd:2379"]
   ttl: 10
 mysql:
-  userDSN: "root:minimall@tcp(mysql:3306)/user_db?parseTime=true"
+  dsn: "root:minimall@tcp(mysql:3306)/user_db?parseTime=true"

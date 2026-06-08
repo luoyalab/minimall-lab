@@ -7,6 +7,7 @@ x-observability-env: &observability-env
 # Single image for all Go binaries — one `docker compose build` instead of eight.
 x-go-services: &go-services
   image: minimall-lab/go-services:dev
+  restart: unless-stopped
   build:
     context: .
     dockerfile: Dockerfile
@@ -32,6 +33,7 @@ services:
     volumes:
       - ./deployments/mysql-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./deployments/mysql/02-cdc-user.sql:/docker-entrypoint-initdb.d/02-cdc-user.sql:ro
+      - ./deployments/mysql/03-grafana-ro.sql:/docker-entrypoint-initdb.d/03-grafana-ro.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-uroot", "-pminimall"]
       interval: 5s
@@ -94,6 +96,27 @@ services:
       - "8222:8222"
     volumes:
       - nats-data:/data
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.15.1
+    command: ["--config.my-cnf=/etc/mysqld-exporter/.my.cnf"]
+    volumes:
+      - ./deployments/mysqld-exporter/.my.cnf:/etc/mysqld-exporter/.my.cnf:ro
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.66.0
+    environment:
+      REDIS_ADDR: redis:6379
+    depends_on:
+      redis: { condition: service_healthy }
+
+  nats-exporter:
+    image: natsio/prometheus-nats-exporter:0.15.0
+    command: ["-varz", "-connz", "-subz", "-routez", "http://nats:8222"]
+    depends_on:
+      - nats
 
   user-service:
     <<: *go-services
@@ -192,6 +215,7 @@ services:
       payment-service: { condition: service_started }
       analytics-service: { condition: service_started }
       flash-sale-service: { condition: service_started }
+      rating-service: { condition: service_started }
 
   nginx:
     image: nginx:1.27-alpine
@@ -216,6 +240,9 @@ services:
       - payment-service
       - notification-service
       - analytics-service
+      - mysqld-exporter
+      - redis-exporter
+      - nats-exporter
 
   jaeger:
     image: jaegertracing/all-in-one:1.64.0

@@ -3,11 +3,13 @@ package analytics
 import (
 	"context"
 	"time"
+
+	"minimall-lab/internal/readmodel"
 )
 
 // Repository is the CQRS query-store (read model + aggregates).
 type Repository interface {
-	CDCWriter
+	readmodel.CDCWriter
 	UpsertReadModel(ctx context.Context, orderID, userID, status string, amount int64) error
 	MarkOrderPaid(ctx context.Context, orderID, paymentID string, amount int64) error
 	IncrDailyOrderCreated(ctx context.Context, day time.Time) error

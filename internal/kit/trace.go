@@ -34,10 +34,8 @@ func InitTracer(ctx context.Context, service string, cfg ObservabilityConfig) (f
 		return noop, fmt.Errorf("otlp trace exporter: %w", err)
 	}
 
-	res, err := resource.Merge(
-		resource.Default(),
-		resource.NewWithAttributes(
-			semconv.SchemaURL,
+	res, err := resource.New(ctx,
+		resource.WithAttributes(
 			semconv.ServiceName(service),
 		),
 	)

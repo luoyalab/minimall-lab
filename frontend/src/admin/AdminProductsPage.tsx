@@ -1,152 +1,201 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { adminRequest, apiRequest, hasAdminAuth } from "../lib/api";
 import type { ListProductsResponse, Product } from "../storefront/types";
-import Feedback from "../components/Feedback";
-
-type FeedbackType = "info" | "success" | "error";
+import AdminDataTable from "./components/AdminDataTable";
+import AdminField from "./components/AdminField";
+import AdminPageHeader from "./components/AdminPageHeader";
+import AdminPanel from "./components/AdminPanel";
+import { formatYuan } from "./format";
 
 export default function AdminProductsPage() {
   const [productID, setProductID] = useState("");
   const [name, setName] = useState("");
-  const [price, setPrice] = useState(0);
-  const [quantity, setQuantity] = useState(0);
+  const [price, setPrice] = useState(19900);
+  const [quantity, setQuantity] = useState(100);
   const [list, setList] = useState<Product[]>([]);
   const [detail, setDetail] = useState<Product | null>(null);
   const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<FeedbackType>("info");
+  const [messageType, setMessageType] = useState<"info" | "success" | "error">("info");
+  const [loading, setLoading] = useState(false);
+
+  const queryList = async (silent = false) => {
+    setLoading(true);
+    try {
+      const out = await apiRequest<ListProductsResponse>("/products?page=1&pageSize=50");
+      const items = out.items || [];
+      setList(items);
+      if (!silent) {
+        setMessageType("success");
+        setMessage(`已加载 ${items.length} 件商品`);
+      }
+    } catch (e) {
+      setMessageType("error");
+      setMessage(`加载失败：${String(e)}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void queryList(true);
+  }, []);
 
   const createProduct = async () => {
     if (!hasAdminAuth()) {
       setMessageType("error");
-      setMessage("请先在 /admin-login 完成管理员登录");
+      setMessage("请先完成管理员登录");
       return;
     }
-    setMessageType("info");
-    setMessage("创建商品中...");
+    if (!name.trim()) {
+      setMessageType("error");
+      setMessage("请填写商品名称");
+      return;
+    }
     try {
       await adminRequest("/products", {
         method: "POST",
-        body: JSON.stringify({ productID, name, price })
+        body: JSON.stringify({
+          ...(productID.trim() ? { productID: productID.trim() } : {}),
+          name: name.trim(),
+          price
+        })
       });
       setMessageType("success");
       setMessage("商品创建成功");
+      await queryList(true);
     } catch (e) {
       setMessageType("error");
-      setMessage(`创建商品失败：${String(e)}`);
+      setMessage(`创建失败：${String(e)}`);
     }
   };
 
   const setInventory = async () => {
     if (!hasAdminAuth()) {
       setMessageType("error");
-      setMessage("请先在 /admin-login 完成管理员登录");
+      setMessage("请先完成管理员登录");
       return;
     }
-    setMessageType("info");
-    setMessage("更新库存中...");
+    if (!productID.trim()) {
+      setMessageType("error");
+      setMessage("请填写商品 ID");
+      return;
+    }
     try {
       await adminRequest("/inventory", {
         method: "POST",
-        body: JSON.stringify({ productID, quantity })
+        body: JSON.stringify({ productID: productID.trim(), quantity })
       });
       setMessageType("success");
-      setMessage("库存更新成功");
+      setMessage("库存已更新");
     } catch (e) {
       setMessageType("error");
       setMessage(`库存更新失败：${String(e)}`);
     }
   };
 
-  const queryList = async () => {
-    setMessageType("info");
-    setMessage("查询商品列表中...");
+  const queryDetail = async (id: string) => {
+    const pid = id || productID.trim();
+    if (!pid) return;
+    setProductID(pid);
     try {
-      const out = await apiRequest<ListProductsResponse>("/products?page=1&pageSize=50");
-      setList(out.items || []);
-      setMessageType("success");
-      setMessage(`商品列表加载完成：${(out.items || []).length} 条`);
-    } catch (e) {
-      setMessageType("error");
-      setMessage(`查询商品列表失败：${String(e)}`);
-    }
-  };
-
-  const queryDetail = async () => {
-    if (!productID) {
-      setMessageType("error");
-      setMessage("请输入商品 ID");
-      return;
-    }
-    setMessageType("info");
-    setMessage("查询商品详情中...");
-    try {
-      const out = await apiRequest<Product>(`/products/${productID}`);
+      const out = await apiRequest<Product>(`/products/${pid}`);
       setDetail(out);
       setMessageType("success");
-      setMessage(`商品详情加载成功：${out.productID}`);
+      setMessage(`已选中：${out.name}`);
     } catch (e) {
       setMessageType("error");
-      setMessage(`查询商品详情失败：${String(e)}`);
+      setMessage(`查询失败：${String(e)}`);
     }
   };
 
   return (
-    <div className="card">
-      <h2>商品与库存管理</h2>
-      <label>
-        商品 ID
-        <input value={productID} onChange={(e) => setProductID(e.target.value)} />
-      </label>
-      <label>
-        商品名称
-        <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label>
-        商品价格
-        <input type="number" value={price} onChange={(e) => setPrice(Number(e.target.value || 0))} />
-      </label>
-      <label>
-        库存数量
-        <input type="number" value={quantity} onChange={(e) => setQuantity(Number(e.target.value || 0))} />
-      </label>
-      <div className="actions">
-        <button onClick={createProduct}>创建商品</button>
-        <button onClick={setInventory}>设置库存</button>
-        <button onClick={queryList}>查询商品列表</button>
-        <button onClick={queryDetail}>查询商品详情</button>
-      </div>
-      <Feedback message={message} type={messageType} />
-      {detail ? (
-        <div className="card">
-          <h3>商品详情</h3>
-          <p className="mono">ID: {detail.productID}</p>
-          <p>名称: {detail.name}</p>
-          <p>价格: {detail.price}</p>
-          <p>规格: {detail.spec || "-"}</p>
+    <div className="admin-page">
+      <AdminPageHeader
+        eyebrow="Catalog"
+        title="商品管理"
+        subtitle="维护 SKU 与库存；推荐新商品使用「发布商品」一键上架"
+        actions={
+          <>
+            <Link to="/admin/publish" className="admin-btn admin-btn--ghost">
+              一键发布
+            </Link>
+            <button type="button" className="admin-btn admin-btn--ghost" disabled={loading} onClick={() => queryList()}>
+              {loading ? "刷新中..." : "刷新列表"}
+            </button>
+          </>
+        }
+      />
+
+      {message ? (
+        <div className={`admin-alert admin-alert--${messageType === "error" ? "error" : messageType === "success" ? "success" : "info"}`}>
+          {message}
         </div>
       ) : null}
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Product ID</th>
-              <th>Name</th>
-              <th>Price</th>
-              <th>Spec</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((p) => (
-              <tr key={p.productID}>
-                <td className="mono">{p.productID}</td>
-                <td>{p.name}</td>
-                <td>{p.price}</td>
-                <td>{p.spec || "-"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      <div className="admin-grid-2">
+        <AdminPanel title="创建 / 维护">
+          <div className="admin-grid-2">
+            <AdminField label="商品 ID" value={productID} onChange={(e) => setProductID(e.target.value)} placeholder="可选" />
+            <AdminField label="商品名称" value={name} onChange={(e) => setName(e.target.value)} />
+            <AdminField label="售价（分）" type="number" value={price} onChange={(e) => setPrice(Number(e.target.value || 0))} />
+            <AdminField label="库存" type="number" value={quantity} onChange={(e) => setQuantity(Number(e.target.value || 0))} />
+          </div>
+          <div className="admin-actions">
+            <button type="button" className="admin-btn admin-btn--primary" onClick={createProduct}>
+              创建商品
+            </button>
+            <button type="button" className="admin-btn" onClick={setInventory}>
+              设置库存
+            </button>
+            <button type="button" className="admin-btn" onClick={() => queryDetail(productID)}>
+              查看详情
+            </button>
+          </div>
+        </AdminPanel>
+
+        {detail ? (
+          <AdminPanel title="当前选中">
+            <p className="mono" style={{ margin: 0, fontSize: 13 }}>
+              {detail.productID}
+            </p>
+            <p style={{ margin: "8px 0 0", fontSize: 18, fontWeight: 600 }}>{detail.name}</p>
+            <p style={{ margin: "4px 0 0", color: "#64748b" }}>
+              {formatYuan(detail.price)} · {detail.spec || "无规格"}
+            </p>
+          </AdminPanel>
+        ) : null}
       </div>
+
+      <AdminPanel title={`商品列表${list.length ? ` · ${list.length}` : ""}`}>
+        <AdminDataTable
+          loading={loading}
+          rows={list}
+          rowKey={(p) => p.productID}
+          emptyTitle="暂无商品"
+          emptyDescription="前往「发布商品」可一键上架并初始化库存"
+          emptyAction={
+            <Link to="/admin/publish" className="admin-btn admin-btn--primary">
+              去发布
+            </Link>
+          }
+          columns={[
+            {
+              key: "id",
+              header: "商品 ID",
+              className: "mono",
+              render: (p) => (
+                <button type="button" className="admin-chip" style={{ border: "none", background: "transparent", padding: 0 }} onClick={() => queryDetail(p.productID)}>
+                  {p.productID}
+                </button>
+              )
+            },
+            { key: "name", header: "名称", render: (p) => p.name },
+            { key: "price", header: "价格", render: (p) => formatYuan(p.price) },
+            { key: "spec", header: "规格", render: (p) => p.spec || "—" }
+          ]}
+        />
+      </AdminPanel>
     </div>
   );
 }

@@ -92,8 +92,20 @@ func (s *Service) PublishActivity(ctx context.Context, activityID string) (Activ
 		s.logger.Error("publish redis stock", "activity_id", activityID, "error", err)
 		return Activity{}, errors.ErrFlashSaleUnavailable.Wrap("failed to warm redis stock")
 	}
+	if err := s.repo.SetStorefrontActivity(ctx, activityID); err != nil {
+		s.logger.Warn("set storefront activity", "activity_id", activityID, "error", err)
+	}
 	s.metrics.Record("publish_activity", "success")
 	return s.enrichRemaining(ctx, a)
+}
+
+func (s *Service) GetStorefrontActivity(ctx context.Context) (Activity, bool, error) {
+	a, ok, err := s.repo.GetStorefrontActivity(ctx)
+	if err != nil || !ok {
+		return Activity{}, false, err
+	}
+	a, err = s.enrichRemaining(ctx, a)
+	return a, true, err
 }
 
 func (s *Service) GetActivity(ctx context.Context, activityID string) (Activity, error) {
@@ -156,9 +168,15 @@ func (s *Service) TryReserve(ctx context.Context, in TryReserveInput) (Reservati
 	}
 
 	now := time.Now().UTC()
+	s.reconcileExpiredReservations(ctx, now)
+
 	if existing, err := s.repo.GetReservationByIdempotency(ctx, in.IdempotencyKey); err == nil {
 		s.metrics.Record("try_reserve", "idempotent_db")
 		return existing, nil
+	}
+	if active, err := s.repo.GetActiveUserReservation(ctx, in.ActivityID, in.ProductID, in.UserID); err == nil {
+		s.metrics.Record("try_reserve", "active_exists")
+		return active, nil
 	}
 
 	a, err := s.repo.GetActivity(ctx, in.ActivityID)
@@ -178,7 +196,7 @@ func (s *Service) TryReserve(ctx context.Context, in TryReserveInput) (Reservati
 	}
 
 	resID := kit.NewID("fsr")
-	result, rid, err := s.cache.TryReserve(ctx, in.ActivityID, in.ProductID, in.UserID, in.IdempotencyKey, resID, in.Quantity, sku.LimitPerUser, defaultReserveTTL)
+	result, rid, err := s.tryReserveRedis(ctx, in, resID, sku.LimitPerUser)
 	if err != nil {
 		return Reservation{}, err
 	}
@@ -199,6 +217,10 @@ func (s *Service) TryReserve(ctx context.Context, in TryReserveInput) (Reservati
 		s.metrics.Record("try_reserve", "sold_out")
 		return Reservation{}, errors.ErrFlashSaleSoldOut
 	case ReserveUserLimit:
+		if active, err := s.repo.GetActiveUserReservation(ctx, in.ActivityID, in.ProductID, in.UserID); err == nil {
+			s.metrics.Record("try_reserve", "user_limit_active")
+			return active, nil
+		}
 		s.metrics.Record("try_reserve", "user_limit")
 		return Reservation{}, errors.ErrFlashSaleUserLimit
 	case ReserveNotLoaded:
@@ -274,6 +296,38 @@ func (s *Service) CancelReservation(ctx context.Context, reservationID string) (
 	res.Status = ResStatusCancelled
 	s.metrics.Record("cancel_reservation", "success")
 	return res, nil
+}
+
+func (s *Service) tryReserveRedis(ctx context.Context, in TryReserveInput, resID string, userLimit int32) (ReserveResult, string, error) {
+	result, rid, err := s.cache.TryReserve(ctx, in.ActivityID, in.ProductID, in.UserID, in.IdempotencyKey, resID, in.Quantity, userLimit, defaultReserveTTL)
+	if err != nil {
+		return 0, "", err
+	}
+	if result != ReserveUserLimit {
+		return result, rid, nil
+	}
+	if _, err := s.repo.GetActiveUserReservation(ctx, in.ActivityID, in.ProductID, in.UserID); err == nil {
+		return result, rid, nil
+	}
+	_ = s.cache.ResetUserPurchase(ctx, in.ActivityID, in.ProductID, in.UserID)
+	return s.cache.TryReserve(ctx, in.ActivityID, in.ProductID, in.UserID, in.IdempotencyKey, resID, in.Quantity, userLimit, defaultReserveTTL)
+}
+
+func (s *Service) reconcileExpiredReservations(ctx context.Context, now time.Time) {
+	stale, err := s.repo.ListStaleReservations(ctx, now)
+	if err != nil {
+		return
+	}
+	for _, res := range stale {
+		if s.cache != nil {
+			_ = s.cache.Rollback(ctx, res.ActivityID, res.ProductID, res.UserID, res.IdempotencyKey, res.Quantity)
+		}
+	}
+	if len(stale) > 0 {
+		if n, err := s.repo.ExpireStaleReservations(ctx, now); err == nil && n > 0 {
+			s.logger.Info("expired flash reservations", "count", n)
+		}
+	}
 }
 
 func (s *Service) ValidateReservation(ctx context.Context, reservationID, userID string) (Reservation, bool, error) {

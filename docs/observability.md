@@ -78,7 +78,75 @@ mage up
 | Prometheus | http://localhost:29090 |
 | Jaeger UI | http://localhost:16686 |
 
-Grafana 已预置 Prometheus、Loki、Jaeger 数据源与 **MiniMall Overview** 看板。
+Grafana 已预置 Prometheus、Loki、Jaeger、**MySQL（只读）** 数据源与看板：
+
+| 看板 | 内容 |
+|------|------|
+| **MiniMall Overview** | 应用 QPS、延迟、订单/支付业务指标 |
+| **Infrastructure** | MySQL / Redis / NATS exporter 指标 + 应用侧 DB 池 / Redis 探活 |
+| **Business SQL** | 基于 MySQL 数据源的只读 `SELECT` 面板（订单、商品统计） |
+
+### 中间件监控（Exporter）
+
+Compose 额外拉起 Prometheus exporter，由 Prometheus 抓取后在 Grafana 展示：
+
+| 组件 | Exporter | Prometheus job | 典型指标 |
+|------|----------|----------------|----------|
+| MySQL | `mysqld-exporter:9104` | `mysqld` | 连接数、QPS、慢查询 |
+| Redis | `redis-exporter:9121` | `redis` | 内存、客户端数、命令速率 |
+| NATS | `nats-exporter:7777` | `nats` | 连接数、入站/出站消息速率 |
+
+应用进程内另有 `minimall_db_pool_*`、`minimall_redis_up`（见 Overview / Infrastructure 看板），反映**业务服务视角**的连接池与 Redis 可达性，与 exporter 互补。
+
+### 在 Grafana 里执行 SQL
+
+**可以（只读 SELECT）**，不适合当作 DBA 控制台：
+
+1. 数据源 **MySQL** 使用 `grafana` 用户（`deployments/mysql/03-grafana-ro.sql`，仅 `SELECT` 权限）
+2. **Explore** → 选 MySQL → 写 `SELECT` 查询 → Run query
+3. 或打开 **Business SQL** 看板，复制面板查询后修改
+
+限制：
+
+- 仅支持 **SELECT**（无 `INSERT/UPDATE/DELETE/DDL`）
+- 复杂运维（锁分析、执行计划调优）请用 `mysql` CLI / 专业客户端
+- 跨库查询需写全名：`read_db.order_read_model`
+
+示例（Explore）：
+
+```sql
+SELECT status, COUNT(*) AS n
+FROM read_db.order_read_model
+GROUP BY status;
+```
+
+### 在 Grafana 里查 Redis 键值
+
+**不能像 `redis-cli` 那样随意执行命令。**
+
+| 能力 | Grafana | 推荐工具 |
+|------|---------|----------|
+| Redis 性能指标（内存、QPS、连接） | ✅ `redis-exporter` + Infrastructure 看板 | — |
+| `GET key` / `KEYS *` / 任意命令 | ❌ 无内置支持 | `redis-cli -p 26379` |
+| 可视化键浏览 | 需第三方插件，功能有限 | [Redis Insight](https://redis.io/insight/) |
+
+本地快速查 Redis：
+
+```bash
+docker compose exec redis redis-cli INFO memory
+docker compose exec redis redis-cli GET 'storefront:current_flash_activity_id'
+```
+
+若需在浏览器里查键，可另行添加 Redis Insight 容器（本仓库未默认启用）。
+
+### 中间件原生控制台（非 Grafana）
+
+| 组件 | 地址 | 用途 |
+|------|------|------|
+| Prometheus | http://localhost:29090 | PromQL、抓取目标状态 |
+| NATS monitoring | http://localhost:8222/varz | 连接/消息快照 |
+| MySQL | `localhost:3307` | `mysql -uroot -pminimall` |
+| Redis | `localhost:26379` | `redis-cli` |
 
 ### 排查一条请求
 

@@ -25,21 +25,24 @@ MiniMall 使用 [pressly/goose](https://github.com/pressly/goose) 管理 DDL 版
 
 ## 运行时迁移
 
-迁移通过 embed 打入服务二进制：
+每个逻辑库在 `migrations/<db>/` 下**单独 embed**，只打进对应服务的二进制：
 
 ```go
-//go:embed */*.sql
+// migrations/order_db/embed.go
+//go:embed *.sql
 var FS embed.FS
 ```
 
-启动时各服务仅对自己的目录执行 goose：
+服务入口只引用自己的迁移包与单一 DSN：
 
 ```go
-kit.Bootstrap(kit.AppOptions{
-    DSN:           func(c kit.MySQLConfig) string { return c.OrderDSN },
-    MigrationFS:   migrations.FS,
-    MigrationPath: "order_db",
-})
+kit.Run(orderdb.AppOptions("configs/order-service.yml"), orderwire.Run)
+```
+
+```yaml
+# configs/order-service.yml
+mysql:
+  dsn: "root:...@tcp(mysql:3306)/order_db?parseTime=true"
 ```
 
 Goose 会在服务自有库中创建 `goose_db_version`。迁移失败则服务拒绝启动。

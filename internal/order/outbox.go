@@ -8,13 +8,21 @@ import (
 	pb "minimall-protocol/gen/go/pb"
 )
 
-func outboxOrderCreated(o Order) (kit.OutboxMessage, error) {
-	payload, err := protojson.Marshal(&pb.OrderCreatedEvent{
+func outboxOrderCreated(o Order, items []OrderItem) (kit.OutboxMessage, error) {
+	ev := &pb.OrderCreatedEvent{
 		OrderId: o.OrderID,
 		UserId:  o.UserID,
 		Amount:  o.Amount,
 		Status:  o.Status,
-	})
+	}
+	for _, it := range items {
+		ev.Items = append(ev.Items, &pb.OrderCreatedItem{
+			ProductId: it.ProductID,
+			Quantity:  int32(it.Quantity),
+			Price:     it.Price,
+		})
+	}
+	payload, err := protojson.Marshal(ev)
 	if err != nil {
 		return kit.OutboxMessage{}, err
 	}

@@ -8,11 +8,11 @@ import (
 
 	"github.com/go-mysql-org/go-mysql/mysql"
 
-	"minimall-lab/internal/analytics"
+	"minimall-lab/internal/readmodel"
 )
 
 // Bootstrap performs a full table copy before streaming binlog (cold start / rebuild).
-func Bootstrap(ctx context.Context, source *sql.DB, writer analytics.CDCWriter, logger *slog.Logger) error {
+func Bootstrap(ctx context.Context, source *sql.DB, writer readmodel.CDCWriter, logger *slog.Logger) error {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -30,7 +30,7 @@ func Bootstrap(ctx context.Context, source *sql.DB, writer analytics.CDCWriter, 
 	return nil
 }
 
-func copyOrders(ctx context.Context, db *sql.DB, w analytics.CDCWriter) error {
+func copyOrders(ctx context.Context, db *sql.DB, w readmodel.CDCWriter) error {
 	rows, err := db.QueryContext(ctx, `SELECT order_id, user_id, amount, status, created_at FROM order_db.orders`)
 	if err != nil {
 		return err
@@ -54,7 +54,7 @@ func copyOrders(ctx context.Context, db *sql.DB, w analytics.CDCWriter) error {
 	return rows.Err()
 }
 
-func copyOrderItems(ctx context.Context, db *sql.DB, w analytics.CDCWriter) error {
+func copyOrderItems(ctx context.Context, db *sql.DB, w readmodel.CDCWriter) error {
 	rows, err := db.QueryContext(ctx, `SELECT order_id, product_id, quantity, price FROM order_db.order_items`)
 	if err != nil {
 		return err
@@ -74,7 +74,7 @@ func copyOrderItems(ctx context.Context, db *sql.DB, w analytics.CDCWriter) erro
 	return rows.Err()
 }
 
-func copyPayments(ctx context.Context, db *sql.DB, w analytics.CDCWriter) error {
+func copyPayments(ctx context.Context, db *sql.DB, w readmodel.CDCWriter) error {
 	rows, err := db.QueryContext(ctx, `SELECT payment_id, order_id, amount, status, created_at FROM payment_db.payments WHERE status = 'PAID'`)
 	if err != nil {
 		return err

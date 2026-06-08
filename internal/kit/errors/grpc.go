@@ -2,11 +2,15 @@ package errors
 
 import (
 	"context"
+	"regexp"
+	"strconv"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+var businessCodeRE = regexp.MustCompile(`^\[(\d+)\]`)
 
 func UnaryServerErrorInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
@@ -15,11 +19,7 @@ func UnaryServerErrorInterceptor() grpc.UnaryServerInterceptor {
 			return resp, nil
 		}
 		if ce, ok := err.(CodeError); ok {
-			code := codes.Code(ce.Code())
-			if !isValidGRPCCode(code) {
-				code = codes.Internal
-			}
-			return resp, status.Error(code, ce.Error())
+			return resp, status.Error(grpcCodeForBusiness(ce.Code()), ce.Error())
 		}
 		return resp, status.Error(codes.Internal, err.Error())
 	}
@@ -35,19 +35,49 @@ func UnaryClientErrorInterceptor() grpc.UnaryClientInterceptor {
 		if !ok {
 			return NewCodeError(ErrInternalCode, err.Error())
 		}
-		return NewCodeError(int(st.Code()), st.Message())
+		return FromGRPCStatus(st)
 	}
 }
 
-func isValidGRPCCode(code codes.Code) bool {
-	switch code {
-	case codes.OK, codes.Canceled, codes.Unknown, codes.InvalidArgument,
-		codes.DeadlineExceeded, codes.NotFound, codes.AlreadyExists,
-		codes.PermissionDenied, codes.ResourceExhausted,
-		codes.FailedPrecondition, codes.Aborted, codes.OutOfRange,
-		codes.Unimplemented, codes.Internal, codes.Unavailable,
-		codes.DataLoss, codes.Unauthenticated:
-		return true
+// FromGRPCStatus rebuilds a business CodeError from a gRPC status message.
+func FromGRPCStatus(st *status.Status) CodeError {
+	msg := st.Message()
+	if m := businessCodeRE.FindStringSubmatch(msg); len(m) == 2 {
+		code, err := strconv.Atoi(m[1])
+		if err == nil {
+			return NewCodeError(code, msg)
+		}
 	}
-	return false
+	return NewCodeError(int(st.Code()), msg)
+}
+
+func grpcCodeForBusiness(code int) codes.Code {
+	switch code {
+	case ErrBadRequest:
+		return codes.InvalidArgument
+	case ErrNotFound:
+		return codes.NotFound
+	case ErrConflict:
+		return codes.AlreadyExists
+	case ErrUnauthorizedCode:
+		return codes.Unauthenticated
+	}
+	switch {
+	case code == ErrUserNotFoundCode,
+		code == ErrProductNotFoundCode,
+		code == ErrOrderNotFoundCode,
+		code == ErrPaymentNotFoundCode:
+		return codes.NotFound
+	case code == ErrInsufficientStockCode,
+		code == ErrFlashSaleSoldOutCode,
+		code == ErrFlashSaleUserLimitCode,
+		code == ErrFlashSaleNotActiveCode,
+		code == ErrFlashSaleUnavailableCode:
+		return codes.FailedPrecondition
+	case code == ErrInvalidOrderCode,
+		code == ErrPaymentFailedCode:
+		return codes.InvalidArgument
+	default:
+		return codes.Internal
+	}
 }

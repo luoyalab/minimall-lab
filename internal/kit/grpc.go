@@ -122,7 +122,22 @@ func ServeGRPC(ctx context.Context, service, addr string, metrics *Metrics, regi
 	}()
 	select {
 	case <-ctx.Done():
-		server.GracefulStop()
+		slog.Info("shutting down grpc server gracefully", "service", service)
+		// 1. 开启一个独立的通道，用来同步优雅关闭的结果
+		stopped := make(chan struct{})
+		go func() {
+			server.GracefulStop() // 尝试温柔善后
+			close(stopped)
+		}()
+
+		// 2. 开启双保险限时赛跑
+		select {
+		case <-stopped:
+			slog.Info("grpc server stopped gracefully", "service", service) // 10秒内温柔善后成功
+		case <-time.After(10 * time.Second):
+			slog.Warn("graceful shutdown timed out, forcing stop", "service", service)
+			server.Stop() //  超过10秒还没搞定，说明有任务卡死，无情执行强拆（强行断开所有长连接）
+		}
 		return ctx.Err()
 	case err := <-errc:
 		return err

@@ -21,6 +21,12 @@ func (m *mockRepo) GetActivity(ctx context.Context, activityID string) (Activity
 	return m.activity, nil
 }
 func (m *mockRepo) PublishActivity(ctx context.Context, activityID string) error { return nil }
+func (m *mockRepo) SetStorefrontActivity(ctx context.Context, activityID string) error {
+	return nil
+}
+func (m *mockRepo) GetStorefrontActivity(ctx context.Context) (Activity, bool, error) {
+	return Activity{}, false, nil
+}
 func (m *mockRepo) GetSKU(ctx context.Context, activityID, productID string) (ActivitySKU, error) {
 	return ActivitySKU{}, errors.New("not implemented")
 }
@@ -39,6 +45,12 @@ func (m *mockRepo) GetReservationByIdempotency(ctx context.Context, key string) 
 		return Reservation{}, m.reservationByIdemErr
 	}
 	return m.reservationByIdem, nil
+}
+func (m *mockRepo) GetActiveUserReservation(ctx context.Context, activityID, productID, userID string) (Reservation, error) {
+	return Reservation{}, errors.New("not found")
+}
+func (m *mockRepo) ListStaleReservations(ctx context.Context, now time.Time) ([]Reservation, error) {
+	return nil, nil
 }
 func (m *mockRepo) UpdateReservationStatus(ctx context.Context, reservationID, status string) error {
 	return nil

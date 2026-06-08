@@ -12,29 +12,6 @@ import (
 	pb "minimall-protocol/gen/go/pb"
 )
 
-type UserPort interface {
-	GetUser(ctx context.Context, userID string) error
-}
-
-type ProductPort interface {
-	GetProduct(ctx context.Context, productID string) (*pb.Product, error)
-}
-
-type InventoryPort interface {
-	DeductStock(ctx context.Context, productID string, quantity int32) error
-	RollbackStock(ctx context.Context, productID string, quantity int32) error
-}
-
-type PaymentPort interface {
-	CreatePayment(ctx context.Context, orderID string, amount int64) (*pb.Payment, error)
-}
-
-type FlashSalePort interface {
-	ValidateReservation(ctx context.Context, reservationID, userID string) (*pb.ValidateFlashSaleReservationResponse, error)
-	ConfirmReservation(ctx context.Context, reservationID string) error
-	CancelReservation(ctx context.Context, reservationID string) error
-}
-
 type Service struct {
 	repo      Repository
 	users     UserPort
@@ -42,13 +19,14 @@ type Service struct {
 	inventory InventoryPort
 	payments  PaymentPort
 	flashSale FlashSalePort
+	cart      CartPort
 	metrics   *Metrics
 	logger    *slog.Logger
 }
 
 const paymentTimeoutCompensatorLock = "order:job:payment-timeout-compensator"
 
-func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort, flashSale FlashSalePort, metrics *Metrics) *Service {
+func NewService(repo Repository, users UserPort, products ProductPort, inventory InventoryPort, payments PaymentPort, flashSale FlashSalePort, cart CartPort, metrics *Metrics) *Service {
 	return &Service{
 		repo:      repo,
 		users:     users,
@@ -56,6 +34,7 @@ func NewService(repo Repository, users UserPort, products ProductPort, inventory
 		inventory: inventory,
 		payments:  payments,
 		flashSale: flashSale,
+		cart:      cart,
 		metrics:   metrics,
 		logger:    slog.Default(),
 	}
@@ -139,7 +118,7 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 
 	order := Order{OrderID: orderID, UserID: req.UserID, Amount: amount, Status: StatusStockLocked}
 	order.ReservationID = req.ReservationID
-	outbox, err := outboxOrderCreated(order)
+	outbox, err := outboxOrderCreated(order, items)
 	if err != nil {
 		s.rollback(ctx, deducted)
 		s.metrics.RecordOrder(kit.MetricResultFailure, 0)
@@ -177,6 +156,12 @@ func (s *Service) CreateOrder(ctx context.Context, req CreateOrderReq) (*CreateO
 	s.metrics.RecordOrder(kit.MetricResultSuccess, amount)
 	s.logger.LogAttrs(ctx, slog.LevelInfo, "order created",
 		slog.String("orderID", orderID), slog.String("userID", req.UserID), slog.Int64("amount", amount))
+
+	if s.cart != nil {
+		if err := s.cart.ClearCart(ctx, req.UserID); err != nil {
+			s.logger.Warn("clear cart after order failed", "orderID", orderID, "userID", req.UserID, "error", err)
+		}
+	}
 
 	return &CreateOrderResp{Order: order, Items: items, Payment: payment}, nil
 }

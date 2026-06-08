@@ -6,11 +6,18 @@ option go_package = "minimall-protocol/gen/go/pb;pb";
 
 // Async integration contracts (NATS / outbox). Not RPC services.
 
+message OrderCreatedItem {
+  string product_id = 1;
+  int32 quantity = 2;
+  int64 price = 3;
+}
+
 message OrderCreatedEvent {
   string order_id = 1;
   string user_id = 2;
   int64 amount = 3;
   string status = 4;
+  repeated OrderCreatedItem items = 5;
 }
 
 message PaymentCreatedEvent {

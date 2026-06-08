@@ -4,7 +4,7 @@ http:
   addr: ":8080"
   publicURL: "http://cdc-sync-service:8080"
 mysql:
-  readDSN: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true"
+  dsn: "root:minimall@tcp(mysql:3306)/read_db?parseTime=true"
 cdc:
   addr: "mysql:3306"
   user: "cdc"

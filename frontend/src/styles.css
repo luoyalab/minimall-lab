@@ -82,6 +82,11 @@ section {
   background: rgba(59, 130, 246, 0.35);
 }
 
+.nav-admin-link {
+  color: #a5f3fc !important;
+  border: 1px solid rgba(165, 243, 252, 0.35);
+}
+
 .admin-nav {
   display: flex;
   align-items: center;
@@ -481,6 +486,17 @@ button {
 button:hover {
   border-color: #93c5fd;
   background: #f8fbff;
+}
+
+button.primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+button.primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
 }
 
 button:disabled {

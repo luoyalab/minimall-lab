@@ -35,7 +35,18 @@ func Build() error {
 }
 
 func Test() error {
-	return run("go", "test", "./...")
+	return run("sh", "scripts/test_unit.sh")
+}
+
+func TestCover() error {
+	if err := run("go", "test", "./...", "-coverprofile=coverage.out", "-covermode=atomic"); err != nil {
+		return err
+	}
+	return run("go", "tool", "cover", "-func=coverage.out")
+}
+
+func TestIntegration() error {
+	return run("sh", "scripts/test_integration.sh")
 }
 
 func Tidy() error {

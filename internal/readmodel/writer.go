@@ -1,11 +1,13 @@
-package analytics
+// Package readmodel defines contracts for CQRS read-side projection without
+// coupling ingest paths (CDC, event consumers) to a specific service package.
+package readmodel
 
 import (
 	"context"
 	"time"
 )
 
-// CDCWriter applies command-store row snapshots to the CQRS read model (binlog path).
+// CDCWriter applies command-store row snapshots to the read model (binlog path).
 type CDCWriter interface {
 	UpsertOrderFromCDC(ctx context.Context, orderID, userID, status string, amount int64, createdAt time.Time) error
 	DeleteOrderFromCDC(ctx context.Context, orderID string) error

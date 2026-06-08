@@ -107,6 +107,22 @@ func TestLoginInvalidPassword(t *testing.T) {
 	}
 }
 
+func TestLoginSuccess(t *testing.T) {
+	repo := newMockRepo()
+	svc := NewService(repo, testMetrics())
+	_, err := svc.Register(context.Background(), "dana", "secret", "Dana")
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	user, err := svc.Login(context.Background(), "dana", "secret")
+	if err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	if user.Username != "dana" || user.Nickname != "Dana" {
+		t.Fatalf("unexpected user: %+v", user)
+	}
+}
+
 func TestAddCartItem(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(repo, testMetrics())

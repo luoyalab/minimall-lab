@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OPENAPI = ROOT / "docs" / "openapi.yaml"
-ROUTER = ROOT / "internal" / "gateway" / "router.go"
+GATEWAY_DIR = ROOT / "internal" / "gateway"
 
 
 def parse_openapi_methods(path: Path):
@@ -37,20 +37,21 @@ def normalize_router_path(router_path: str) -> str:
     return re.sub(r":([A-Za-z0-9_]+)", r"{\1}", router_path)
 
 
-def parse_router_methods(path: Path):
-    text = path.read_text(encoding="utf-8")
-    pattern = re.compile(r"\b(r|protected|admin)\.(GET|POST|PUT|PATCH|DELETE)\(\s*\"([^\"]+)\"")
+def parse_router_methods(directory: Path):
     out = set()
-    for scope, method, route in pattern.findall(text):
-        if scope == "admin" and not route.startswith("/admin"):
-            route = "/admin" + route
-        out.add((method.upper(), normalize_router_path(route)))
+    pattern = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\.(GET|POST|PUT|PATCH|DELETE)\(\s*\"([^\"]+)\"")
+    for path in directory.glob("*.go"):
+        text = path.read_text(encoding="utf-8")
+        for scope, method, route in pattern.findall(text):
+            if scope == "admin" and not route.startswith("/admin"):
+                route = "/admin" + route
+            out.add((method.upper(), normalize_router_path(route)))
     return out
 
 
 def main():
     spec_methods = parse_openapi_methods(OPENAPI)
-    router_methods = parse_router_methods(ROUTER)
+    router_methods = parse_router_methods(GATEWAY_DIR)
 
     missing = sorted([m for m in spec_methods if m not in router_methods])
 

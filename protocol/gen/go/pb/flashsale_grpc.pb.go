@@ -19,13 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FlashSaleService_CreateActivity_FullMethodName      = "/minimall.v1.FlashSaleService/CreateActivity"
-	FlashSaleService_PublishActivity_FullMethodName     = "/minimall.v1.FlashSaleService/PublishActivity"
-	FlashSaleService_GetActivity_FullMethodName         = "/minimall.v1.FlashSaleService/GetActivity"
-	FlashSaleService_TryReserve_FullMethodName          = "/minimall.v1.FlashSaleService/TryReserve"
-	FlashSaleService_ConfirmReservation_FullMethodName  = "/minimall.v1.FlashSaleService/ConfirmReservation"
-	FlashSaleService_CancelReservation_FullMethodName   = "/minimall.v1.FlashSaleService/CancelReservation"
-	FlashSaleService_ValidateReservation_FullMethodName = "/minimall.v1.FlashSaleService/ValidateReservation"
+	FlashSaleService_CreateActivity_FullMethodName        = "/minimall.v1.FlashSaleService/CreateActivity"
+	FlashSaleService_PublishActivity_FullMethodName       = "/minimall.v1.FlashSaleService/PublishActivity"
+	FlashSaleService_GetActivity_FullMethodName           = "/minimall.v1.FlashSaleService/GetActivity"
+	FlashSaleService_GetStorefrontActivity_FullMethodName = "/minimall.v1.FlashSaleService/GetStorefrontActivity"
+	FlashSaleService_TryReserve_FullMethodName            = "/minimall.v1.FlashSaleService/TryReserve"
+	FlashSaleService_ConfirmReservation_FullMethodName    = "/minimall.v1.FlashSaleService/ConfirmReservation"
+	FlashSaleService_CancelReservation_FullMethodName     = "/minimall.v1.FlashSaleService/CancelReservation"
+	FlashSaleService_ValidateReservation_FullMethodName   = "/minimall.v1.FlashSaleService/ValidateReservation"
 )
 
 // FlashSaleServiceClient is the client API for FlashSaleService service.
@@ -35,6 +36,7 @@ type FlashSaleServiceClient interface {
 	CreateActivity(ctx context.Context, in *CreateFlashSaleActivityRequest, opts ...grpc.CallOption) (*FlashSaleActivity, error)
 	PublishActivity(ctx context.Context, in *PublishFlashSaleActivityRequest, opts ...grpc.CallOption) (*FlashSaleActivity, error)
 	GetActivity(ctx context.Context, in *GetFlashSaleActivityRequest, opts ...grpc.CallOption) (*FlashSaleActivity, error)
+	GetStorefrontActivity(ctx context.Context, in *GetStorefrontActivityRequest, opts ...grpc.CallOption) (*StorefrontActivityResponse, error)
 	TryReserve(ctx context.Context, in *TryFlashSaleReserveRequest, opts ...grpc.CallOption) (*TryFlashSaleReserveResponse, error)
 	ConfirmReservation(ctx context.Context, in *ConfirmFlashSaleReservationRequest, opts ...grpc.CallOption) (*FlashSaleReservation, error)
 	CancelReservation(ctx context.Context, in *CancelFlashSaleReservationRequest, opts ...grpc.CallOption) (*FlashSaleReservation, error)
@@ -73,6 +75,16 @@ func (c *flashSaleServiceClient) GetActivity(ctx context.Context, in *GetFlashSa
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(FlashSaleActivity)
 	err := c.cc.Invoke(ctx, FlashSaleService_GetActivity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *flashSaleServiceClient) GetStorefrontActivity(ctx context.Context, in *GetStorefrontActivityRequest, opts ...grpc.CallOption) (*StorefrontActivityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StorefrontActivityResponse)
+	err := c.cc.Invoke(ctx, FlashSaleService_GetStorefrontActivity_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -126,6 +138,7 @@ type FlashSaleServiceServer interface {
 	CreateActivity(context.Context, *CreateFlashSaleActivityRequest) (*FlashSaleActivity, error)
 	PublishActivity(context.Context, *PublishFlashSaleActivityRequest) (*FlashSaleActivity, error)
 	GetActivity(context.Context, *GetFlashSaleActivityRequest) (*FlashSaleActivity, error)
+	GetStorefrontActivity(context.Context, *GetStorefrontActivityRequest) (*StorefrontActivityResponse, error)
 	TryReserve(context.Context, *TryFlashSaleReserveRequest) (*TryFlashSaleReserveResponse, error)
 	ConfirmReservation(context.Context, *ConfirmFlashSaleReservationRequest) (*FlashSaleReservation, error)
 	CancelReservation(context.Context, *CancelFlashSaleReservationRequest) (*FlashSaleReservation, error)
@@ -148,6 +161,9 @@ func (UnimplementedFlashSaleServiceServer) PublishActivity(context.Context, *Pub
 }
 func (UnimplementedFlashSaleServiceServer) GetActivity(context.Context, *GetFlashSaleActivityRequest) (*FlashSaleActivity, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetActivity not implemented")
+}
+func (UnimplementedFlashSaleServiceServer) GetStorefrontActivity(context.Context, *GetStorefrontActivityRequest) (*StorefrontActivityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStorefrontActivity not implemented")
 }
 func (UnimplementedFlashSaleServiceServer) TryReserve(context.Context, *TryFlashSaleReserveRequest) (*TryFlashSaleReserveResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TryReserve not implemented")
@@ -232,6 +248,24 @@ func _FlashSaleService_GetActivity_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(FlashSaleServiceServer).GetActivity(ctx, req.(*GetFlashSaleActivityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FlashSaleService_GetStorefrontActivity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStorefrontActivityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FlashSaleServiceServer).GetStorefrontActivity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FlashSaleService_GetStorefrontActivity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FlashSaleServiceServer).GetStorefrontActivity(ctx, req.(*GetStorefrontActivityRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -326,6 +360,10 @@ var FlashSaleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetActivity",
 			Handler:    _FlashSaleService_GetActivity_Handler,
+		},
+		{
+			MethodName: "GetStorefrontActivity",
+			Handler:    _FlashSaleService_GetStorefrontActivity_Handler,
 		},
 		{
 			MethodName: "TryReserve",

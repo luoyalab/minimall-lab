@@ -9,19 +9,19 @@ import (
 	"github.com/go-mysql-org/go-mysql/replication"
 	"github.com/go-mysql-org/go-mysql/schema"
 
-	"minimall-lab/internal/analytics"
+	"minimall-lab/internal/readmodel"
 )
 
 type Handler struct {
 	canal.DummyEventHandler
-	writer     analytics.CDCWriter
+	writer     readmodel.CDCWriter
 	checkpoint *CheckpointStore
 	metrics    *Metrics
 	logger     *slog.Logger
 	stream     string
 }
 
-func NewHandler(writer analytics.CDCWriter, checkpoint *CheckpointStore, metrics *Metrics, logger *slog.Logger, stream string) *Handler {
+func NewHandler(writer readmodel.CDCWriter, checkpoint *CheckpointStore, metrics *Metrics, logger *slog.Logger, stream string) *Handler {
 	if logger == nil {
 		logger = slog.Default()
 	}

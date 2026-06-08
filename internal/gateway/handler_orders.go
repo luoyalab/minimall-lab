@@ -37,10 +37,6 @@ func (h *Handler) createOrder(c *gin.Context) {
 		respondPB(c, nil, err)
 		return
 	}
-	if _, err := h.clients.User.ClearCart(c.Request.Context(), &pb.ClearCartRequest{UserId: body.UserID}); err != nil {
-		respondPB(c, nil, err)
-		return
-	}
 	respondPB(c, resp, nil)
 }
 

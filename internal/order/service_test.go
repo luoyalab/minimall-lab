@@ -54,12 +54,19 @@ type mockUserClient struct{ err error }
 func (m *mockUserClient) GetUser(ctx context.Context, userID string) error { return m.err }
 
 type mockProductClient struct {
-	product *pb.Product
+	product ProductQuote
 	err     error
 }
 
-func (m *mockProductClient) GetProduct(ctx context.Context, productID string) (*pb.Product, error) {
-	return m.product, m.err
+func (m *mockProductClient) GetProduct(ctx context.Context, productID string) (ProductQuote, error) {
+	if m.err != nil {
+		return ProductQuote{}, m.err
+	}
+	p := m.product
+	if p.ID == "" {
+		p.ID = productID
+	}
+	return p, nil
 }
 
 type mockInventoryClient struct {
@@ -90,6 +97,19 @@ func (m *mockPaymentClient) CreatePayment(ctx context.Context, orderID string, a
 	return m.payment, m.err
 }
 
+type mockCartClient struct {
+	cleared []string
+	err     error
+}
+
+func (m *mockCartClient) ClearCart(ctx context.Context, userID string) error {
+	if m.err != nil {
+		return m.err
+	}
+	m.cleared = append(m.cleared, userID)
+	return nil
+}
+
 func TestCreateOrder_UserNotFound(t *testing.T) {
 	svc := NewService(
 		&mockRepo{},
@@ -97,6 +117,7 @@ func TestCreateOrder_UserNotFound(t *testing.T) {
 		&mockProductClient{},
 		&mockInventoryClient{},
 		&mockPaymentClient{},
+		nil,
 		nil,
 		nil,
 	)
@@ -113,9 +134,10 @@ func TestCreateOrder_Success(t *testing.T) {
 	svc := NewService(
 		&mockRepo{},
 		&mockUserClient{},
-		&mockProductClient{product: &pb.Product{Price: 100}},
+		&mockProductClient{product: ProductQuote{Price: 100}},
 		&mockInventoryClient{},
 		&pay,
+		nil,
 		nil,
 		nil,
 	)
@@ -133,14 +155,39 @@ func TestCreateOrder_Success(t *testing.T) {
 	}
 }
 
+func TestCreateOrder_ClearsCart(t *testing.T) {
+	cart := &mockCartClient{}
+	pay := mockPaymentClient{payment: &pb.Payment{PaymentId: "pay-1", Status: "PENDING"}}
+	svc := NewService(
+		&mockRepo{},
+		&mockUserClient{},
+		&mockProductClient{product: ProductQuote{Price: 100}},
+		&mockInventoryClient{},
+		&pay,
+		nil,
+		cart,
+		nil,
+	)
+	_, err := svc.CreateOrder(context.Background(), CreateOrderReq{
+		UserID: "u1", Items: []OrderItemInput{{ProductID: "p1", Quantity: 1}},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(cart.cleared) != 1 || cart.cleared[0] != "u1" {
+		t.Fatalf("expected cart cleared for u1, got %v", cart.cleared)
+	}
+}
+
 func TestCreateOrder_MultiItemRollbackOnSecondFailure(t *testing.T) {
 	inv := &mockInventoryClient{failOnProduct: "p2"}
 	svc := NewService(
 		&mockRepo{},
 		&mockUserClient{},
-		&mockProductClient{product: &pb.Product{Price: 50}},
+		&mockProductClient{product: ProductQuote{Price: 50}},
 		inv,
 		&mockPaymentClient{},
+		nil,
 		nil,
 		nil,
 	)
@@ -165,6 +212,7 @@ func TestGetOrder_NotFound(t *testing.T) {
 		&mockProductClient{},
 		&mockInventoryClient{},
 		&mockPaymentClient{},
+		nil,
 		nil,
 		nil,
 	)

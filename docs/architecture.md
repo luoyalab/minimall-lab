@@ -49,6 +49,8 @@ payment-service: 本地事务 PAID + outbox PaymentSucceeded
 
 CDC（`cdc-sync-service`）从 `order_db` / `payment_db` binlog 同步到 `read_db`，与事件投影双通道互补。
 
+接口与分层约定见 **[backend-architecture.md](./backend-architecture.md)**。
+
 ## 商品 vs 库存：为何分离
 
 | 维度 | product-service | inventory-service |
@@ -67,11 +69,12 @@ CDC（`cdc-sync-service`）从 `order_db` / `payment_db` binlog 同步到 `read_
 |------|------|------|
 | 商品 | `product-service` | ✅ 类目/品牌/SPU/SKU；`product_id`=SKU，兼容订单/库存 |
 | 库存 | `inventory-service` | ✅ 独立库与 gRPC |
-| 用户 | `user-service` | ✅ 基础；❌ 地址/积分 |
-| 订单 | `order-service` | ✅ 创建/查询/状态机雏形 |
+| 用户 | `user-service` | ✅ 认证、地址、服务端购物车 |
+| 订单 | `order-service` | ✅ 创建/查询/状态机；下单后清购物车（CartPort） |
 | 支付 | `payment-service` | ✅ Mock 支付 + Outbox |
 | 秒杀 | `flash-sale-service` | ✅ Redis 原子扣减、幂等预约、独立 `flash_sale_db` |
-| 购物车/营销 | — | ❌ 券/满减待做 |
+| 购物车 | `user-service`（购物车表） | ✅ 服务端 API；演进可拆 cart-service |
+| 营销/券 | — | ❌ 待做 |
 | 物流 | — | ❌ |
 | 评价 | `rating-service` | ✅ 树形回复，已购校验 |
 
