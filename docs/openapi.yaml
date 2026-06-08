@@ -144,16 +144,19 @@ components:
       required: [productID, quantity]
     CreateOrderRequest:
       type: object
+      description: orderID/order_id must not be supplied; the order service generates the order id.
       properties:
         userID:
           type: string
         reservationID:
           type: string
+        idempotencyKey:
+          type: string
         items:
           type: array
           items:
             $ref: "#/components/schemas/OrderItemInput"
-      required: [userID, items]
+      required: [items]
     OrderItem:
       type: object
       properties:

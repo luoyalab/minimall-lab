@@ -104,6 +104,7 @@
 
 - 普通单：`reservationID` 可空。
 - 秒杀单：`reservationID` 必填，且 `items` 必须与预约一致。
+- `orderID/order_id` 不允许由客户端传入；订单号由 order-service 服务端生成。
 - `idempotencyKey` 必填，也可用请求头 `Idempotency-Key` 传入；重复提交返回已有订单，不会重复扣库存或创建支付。
 
 ### 6.2 查询订单
