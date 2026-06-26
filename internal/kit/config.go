@@ -3,10 +3,14 @@ package kit
 import (
 	"flag"
 	"fmt"
+	"os"
 	"strings"
+	"sync"
 
 	"github.com/spf13/viper"
 )
+
+var configFlagOnce sync.Once
 
 type Config struct {
 	Service       ServiceConfig       `mapstructure:"service"`
@@ -83,6 +87,7 @@ type GatewayConfig struct {
 	AdminUsername      string `mapstructure:"adminUsername"`
 	AdminPassword      string `mapstructure:"adminPassword"`
 	EtcdConfigKey      string `mapstructure:"etcdConfigKey"`
+	AllowInsecureAdmin bool   `mapstructure:"allowInsecureAdmin"`
 }
 
 type OutboxConfig struct {
@@ -107,8 +112,19 @@ type CDCConfig struct {
 
 func LoadConfig(defaultPath string) (Config, error) {
 	var path string
-	flag.StringVar(&path, "c", defaultPath, "config file path")
+	configFlagOnce.Do(func() {
+		flag.String("c", defaultPath, "config file path")
+	})
 	flag.Parse()
+	if f := flag.Lookup("c"); f != nil {
+		path = f.Value.String()
+		if path == f.DefValue {
+			path = defaultPath
+		}
+	}
+	if path == "" {
+		path = defaultPath
+	}
 
 	v := viper.New()
 	v.SetConfigFile(path)
@@ -142,7 +158,28 @@ func (c Config) Validate() error {
 	if c.Service.Name == "" {
 		return fmt.Errorf("service.name is required")
 	}
+	if c.Service.Name == ServiceGateway && isStrictRuntime() {
+		if c.Gateway.JWTEnabled && isWeakGatewaySecret(c.Gateway.JWTSecret) {
+			return fmt.Errorf("gateway.jwtSecret must be set to a strong non-default value in strict runtime")
+		}
+		if c.Gateway.AdminAPIKey == "" && (c.Gateway.AdminUsername == "" || c.Gateway.AdminPassword == "") && !c.Gateway.AllowInsecureAdmin {
+			return fmt.Errorf("gateway admin authentication must be configured in strict runtime")
+		}
+		if c.Gateway.AdminAPIKey == "minimall-admin-key" || c.Gateway.AdminPassword == "minimall-admin" {
+			return fmt.Errorf("gateway admin credentials must not use development defaults in strict runtime")
+		}
+	}
 	return nil
+}
+
+func isStrictRuntime() bool {
+	env := strings.ToLower(strings.TrimSpace(os.Getenv("MINIMALL_ENV")))
+	return env == "prod" || env == "production" || env == "staging"
+}
+
+func isWeakGatewaySecret(secret string) bool {
+	secret = strings.TrimSpace(secret)
+	return secret == "" || secret == "minimall-dev-jwt-secret-change-me" || len(secret) < 32
 }
 
 // bindEnvKeys ensures docker-compose MINIMALL_* env vars override yaml during Unmarshal.
@@ -157,6 +194,11 @@ func bindEnvKeys(v *viper.Viper) {
 		"redis.addr",
 		"redis.password",
 		"redis.db",
+		"gateway.jwtSecret",
+		"gateway.adminAPIKey",
+		"gateway.adminUsername",
+		"gateway.adminPassword",
+		"gateway.allowInsecureAdmin",
 	}
 	for _, key := range keys {
 		_ = v.BindEnv(key)
@@ -175,5 +217,20 @@ func applyEnvOverrides(v *viper.Viper, cfg *Config) {
 	}
 	if v.IsSet("outbox.enabled") {
 		cfg.Outbox.Enabled = v.GetBool("outbox.enabled")
+	}
+	if v.IsSet("gateway.jwtSecret") {
+		cfg.Gateway.JWTSecret = v.GetString("gateway.jwtSecret")
+	}
+	if v.IsSet("gateway.adminAPIKey") {
+		cfg.Gateway.AdminAPIKey = v.GetString("gateway.adminAPIKey")
+	}
+	if v.IsSet("gateway.adminUsername") {
+		cfg.Gateway.AdminUsername = v.GetString("gateway.adminUsername")
+	}
+	if v.IsSet("gateway.adminPassword") {
+		cfg.Gateway.AdminPassword = v.GetString("gateway.adminPassword")
+	}
+	if v.IsSet("gateway.allowInsecureAdmin") {
+		cfg.Gateway.AllowInsecureAdmin = v.GetBool("gateway.allowInsecureAdmin")
 	}
 }

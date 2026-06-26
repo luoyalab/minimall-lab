@@ -198,13 +198,58 @@ export default function HomePage() {
     return `${flashPhaseLabel(flashPhaseState)} · ${window}`;
   }, [flashStart, flashEnd, flashPhaseState, nowTick]);
 
+  const formatPrice = (price: number) => `¥${(price / 100).toFixed(2)}`;
+
+  const renderProduct = (p: Product, variant: "flash" | "normal") => {
+    const sku = flashActivity?.skus?.find((s) => (s.productId || s.productID) === p.productID);
+    const flashPrice = sku?.flashPriceCents;
+    const remain = sku?.remaining;
+    const isFlash = variant === "flash";
+    return (
+      <article key={`${variant}-${p.productID}`} className={isFlash ? "product-card flash-card" : "product-card"}>
+        <Link className="product-media" to={`/products/${p.productID}`} aria-label={`查看 ${p.name}`}>
+          {p.imageURL ? <img src={p.imageURL} alt={p.name} /> : <span>{p.name.slice(0, 1).toUpperCase()}</span>}
+        </Link>
+        <div className="product-body">
+          <div className="product-title-row">
+            <h3>{p.name}</h3>
+            {isFlash ? <span className="status-pill danger">秒杀</span> : <span className="status-pill">现货</span>}
+          </div>
+          <p className="product-spec">{p.spec || "标准款"}</p>
+          <p className="mono product-id">{p.productID}</p>
+          <div className="price-row">
+            <strong>{formatPrice(flashPrice ?? p.price)}</strong>
+            {flashPrice != null ? <span>{formatPrice(p.price)}</span> : null}
+          </div>
+          {remain != null ? <p className="stock-line">剩余 {remain} 件</p> : null}
+        </div>
+        <div className="product-actions">
+          <Link to={`/products/${p.productID}`}>详情</Link>
+          {isFlash ? (
+            <button className="primary" onClick={() => reserve(p.productID)} disabled={flashPhaseState !== "active"}>
+              {flashPhaseState === "pending" ? "未开始" : flashPhaseState === "ended" ? "已结束" : "立即抢购"}
+            </button>
+          ) : (
+            <button className="primary" onClick={() => void buyNow(p)}>立即购买</button>
+          )}
+          <button onClick={() => void addProductToCart(p)}>加入购物车</button>
+        </div>
+      </article>
+    );
+  };
+
   return (
     <section className="storefront-home">
-      <div className="storefront-hero">
-        <div>
+      <div className="storefront-hero commerce-hero">
+        <div className="hero-copy">
           <p className="publish-eyebrow">MiniMall Store</p>
-          <h1>发现好物，立即下单</h1>
-          <p className="tip">支持普通购买与秒杀预占，购物车与订单全流程可视化。</p>
+          <h1>精选商品，即刻购买</h1>
+          <p>从选购、购物车、下单到支付，全流程可追踪；后台可发布商品并管理秒杀活动。</p>
+          <div className="hero-metrics">
+            <span><strong>{products.length}</strong> 件在售</span>
+            <span><strong>{flashProducts.length}</strong> 件秒杀</span>
+            <span><strong>{hasUserToken() ? "已登录" : "游客"}</strong> 状态</span>
+          </div>
         </div>
         <div className="hero-actions">
           <Link to="/me">个人中心</Link>
@@ -212,81 +257,43 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="card">
-        <label>
-          搜索商品
-          <input placeholder="输入商品名 / 商品ID" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+      <div className="shop-toolbar">
+        <label className="search-box">
+          <span>搜索商品</span>
+          <input placeholder="输入商品名、规格或商品 ID" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
-        {activityID ? (
-          <>
-            <p className="tip">
-              当前秒杀：<span className="mono">{activityID}</span>
-            </p>
-            {flashTimeHint ? <p className="tip tip-success">{flashTimeHint}</p> : null}
-          </>
-        ) : (
-          <p className="tip">当前暂无可用秒杀活动</p>
-        )}
-        <p className="tip">{message}</p>
+        <div className="flash-summary">
+          <span className={activityID ? "status-pill danger" : "status-pill muted"}>{activityID ? "秒杀开启" : "暂无秒杀"}</span>
+          <p>{activityID ? flashTimeHint || `活动 ${activityID}` : "管理员发布秒杀后会显示在这里"}</p>
+        </div>
+        {message ? <p className="toolbar-message">{message}</p> : null}
       </div>
 
       {flashProducts.length > 0 ? (
-        <div className="card">
-          <h3>限时秒杀</h3>
-          <p className="tip">
-            {flashActivity?.title || "秒杀商品"}
-            {flashTimeHint ? ` · ${flashTimeHint}` : ""}
-          </p>
-          <div className="product-grid">
-            {flashProducts.map((p) => {
-              const sku = flashActivity?.skus?.find((s) => (s.productId || s.productID) === p.productID);
-              const flashPrice = sku?.flashPriceCents;
-              const remain = sku?.remaining;
-              return (
-              <article key={`flash-${p.productID}`} className="card highlight">
-                <h3>{p.name}</h3>
-                {flashPrice != null ? (
-                  <p>
-                    秒杀价: <strong>¥{(flashPrice / 100).toFixed(2)}</strong>
-                    <span className="tip"> 日常价 ¥{(p.price / 100).toFixed(2)}</span>
-                  </p>
-                ) : (
-                  <p>日常价: ¥{(p.price / 100).toFixed(2)}</p>
-                )}
-                {remain != null ? <p className="tip">剩余 {remain} 件</p> : null}
-                <p className="mono">{p.productID}</p>
-                <div className="actions">
-                  <Link to={`/products/${p.productID}`}>查看详情</Link>
-                  <button onClick={() => reserve(p.productID)} disabled={flashPhaseState !== "active"}>
-                    {flashPhaseState === "pending" ? "未开始" : flashPhaseState === "ended" ? "已结束" : "立即秒杀"}
-                  </button>
-                  <button onClick={() => void addProductToCart(p)}>加入购物车</button>
-                </div>
-              </article>
-            );
-            })}
+        <section className="product-section flash-section">
+          <div className="section-heading">
+            <div>
+              <p className="publish-eyebrow">Flash Sale</p>
+              <h2>{flashActivity?.title || "限时秒杀"}</h2>
+            </div>
+            <p>{flashTimeHint}</p>
           </div>
-        </div>
+          <div className="product-grid">{flashProducts.map((p) => renderProduct(p, "flash"))}</div>
+        </section>
       ) : null}
 
-      <div className="product-grid">
-        {normalProducts.map((p) => (
-          <article key={p.productID} className="card">
-            <h3>{p.name}</h3>
-            <p>价格: ¥{(p.price / 100).toFixed(2)}</p>
-            <p className="tip">{p.spec || "标准款"}</p>
-            <p className="mono">{p.productID}</p>
-            <div className="actions">
-              <Link to={`/products/${p.productID}`}>查看详情</Link>
-              <button onClick={() => void addProductToCart(p)}>加入购物车</button>
-              <button onClick={() => void buyNow(p)}>立即购买</button>
-              <button onClick={() => reserve(p.productID)}>秒杀预占</button>
-            </div>
-          </article>
-        ))}
-      </div>
+      <section className="product-section">
+        <div className="section-heading">
+          <div>
+            <p className="publish-eyebrow">Catalog</p>
+            <h2>全部商品</h2>
+          </div>
+          <p>共 {shown.length} 个匹配商品</p>
+        </div>
+        <div className="product-grid">{normalProducts.map((p) => renderProduct(p, "normal"))}</div>
+      </section>
       {shown.length === 0 ? (
-        <div className="card">
+        <div className="empty-state">
           <h3>暂无匹配商品</h3>
           <p className="tip">请调整搜索条件，或由管理员先发布商品。</p>
         </div>

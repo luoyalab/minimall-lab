@@ -112,18 +112,64 @@ export default function CartPage() {
   };
 
   return (
-    <section>
-      <h1>购物车与下单确认</h1>
-      <div className="card">
+    <section className="cart-page">
+      <div className="section-heading">
+        <div>
+          <p className="publish-eyebrow">Shopping Cart</p>
+          <h1>购物车与下单确认</h1>
+        </div>
+        <Link to="/">继续选购</Link>
+      </div>
+      <div className="cart-layout">
+        <div className="cart-items">
+          {items.map((item) => (
+            <article className="cart-item" key={item.productID}>
+              <div className="cart-thumb">{item.name.slice(0, 1)}</div>
+              <div className="cart-info">
+                <h3>{item.name}</h3>
+                <p className="mono">{item.productID}</p>
+                <p>单价: ¥{(item.price / 100).toFixed(2)}</p>
+              </div>
+              <label className="qty-control">
+                <span>数量</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={item.quantity}
+                  disabled={Boolean(reservationID)}
+                  onChange={(e) => void updateQty(item.productID, Number(e.target.value || 1))}
+                />
+              </label>
+              <div className="cart-line-total">
+                <strong>¥{((item.price * item.quantity) / 100).toFixed(2)}</strong>
+                <button disabled={Boolean(reservationID)} onClick={() => void removeItem(item.productID)}>
+                  移除
+                </button>
+              </div>
+            </article>
+          ))}
+          {!loading && items.length === 0 ? (
+            <div className="empty-state">
+              <h3>购物车暂无商品</h3>
+              <p className="tip">去首页挑选商品，或参与正在进行的秒杀活动。</p>
+              <Link to="/">返回商城首页</Link>
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="checkout-panel">
+          <h2>订单摘要</h2>
         {reservationID ? (
           <label>
             秒杀凭证（自动带入）
             <input value={reservationID} onChange={(e) => setReservationID(e.target.value)} />
           </label>
         ) : null}
-        <p className="tip">当前总价：¥{(total / 100).toFixed(2)}</p>
+          <div className="summary-row"><span>商品种类</span><strong>{items.length}</strong></div>
+          <div className="summary-row"><span>商品件数</span><strong>{items.reduce((sum, v) => sum + v.quantity, 0)}</strong></div>
+          <div className="summary-total"><span>当前总价</span><strong>¥{(total / 100).toFixed(2)}</strong></div>
         <div className="actions">
-          <button onClick={createOrder} disabled={loading || items.length === 0}>
+          <button className="primary" onClick={createOrder} disabled={loading || items.length === 0}>
             提交订单
           </button>
           <button onClick={loadCart} disabled={loading}>
@@ -132,35 +178,8 @@ export default function CartPage() {
           <Link to="/orders">我的订单</Link>
         </div>
         <Feedback message={message} type={messageType} />
+        </aside>
       </div>
-      <div className="product-grid">
-        {items.map((item) => (
-          <article className="card" key={item.productID}>
-            <h3>{item.name}</h3>
-            <p className="mono">{item.productID}</p>
-            <p>单价: ¥{(item.price / 100).toFixed(2)}</p>
-            <label>
-              数量
-              <input
-                type="number"
-                min={1}
-                value={item.quantity}
-                disabled={Boolean(reservationID)}
-                onChange={(e) => void updateQty(item.productID, Number(e.target.value || 1))}
-              />
-            </label>
-            <button disabled={Boolean(reservationID)} onClick={() => void removeItem(item.productID)}>
-              移除
-            </button>
-          </article>
-        ))}
-      </div>
-      {!loading && items.length === 0 ? (
-        <div className="card">
-          <p className="tip">购物车暂无商品，去首页挑选吧。</p>
-          <Link to="/">返回商城首页</Link>
-        </div>
-      ) : null}
     </section>
   );
 }

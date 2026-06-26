@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -68,6 +69,9 @@ func RequireAdmin(settings SettingsProvider) gin.HandlerFunc {
 			raw := strings.TrimPrefix(auth, "Bearer ")
 			claims := &AdminClaims{}
 			_, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
+				if t.Method != jwt.SigningMethodHS256 {
+					return nil, fmt.Errorf("unexpected signing method: %s", t.Header["alg"])
+				}
 				return []byte(cfg.JWTSecret), nil
 			})
 			if err == nil && claims.Role == adminRole && claims.Username != "" {
@@ -76,7 +80,7 @@ func RequireAdmin(settings SettingsProvider) gin.HandlerFunc {
 				return
 			}
 		}
-		if cfg.AdminAPIKey == "" && cfg.AdminUsername == "" {
+		if cfg.AdminAPIKey == "" && cfg.AdminUsername == "" && cfg.AllowInsecureAdmin {
 			c.Next()
 			return
 		}
